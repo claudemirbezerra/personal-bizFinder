@@ -1,0 +1,17 @@
+- Vamos montar um planejamento de um sistema, quebrando em Stories e tasks e ordenando cada passo para que eu consiga construir um sistema baseado na arquitetura da Yelp. Abaixo vou explicar a arquitetura, os requerimentos que espero que tenhamos e as técnologias (separe de forma que diferentes agentes consigam atacar, mesmo que eu vá fazer manualmente, quero no futuro fazer por agentes também), em cada task também quero que proponha boas abordagens ou técnologias que podemos utilizar que são bem usadas no mercado.
+- O system design é da seguinte forma:
+    - o cliente (frontend) será um projeto em react, que terá uma opção de login e cadastro de usuário e uma tela principal após logar, onde terá uma busca. Nessa busca é possível ver os negócios de acordo com alguns filtros, um termo, uma localização ou uma categoria. Após a listagem o usuário poderá entrar em um detalhamento do negócio, que traz dados sobre review do negocio e mais detalhes. E na tela de listagem para cada negócio também teremos uma opção de cadastrar uma review para o negócio.
+    - o cliente chamará uma api gateway, quero implementar também validação e autenticação do usuário, me proponha opções de como fazer, se faço no front, aqui no gateway ou uso um keycloak ou outra ferramenta. Também quero implementar rate limiting;
+    - teremos um service que o api gateway comunica que será responsável pela parte do dominio de negócios;
+    - teremos outro service que será responsável pela parte de review;
+    - vou fazer 2 sistemas diferentes pra isso, usando o mesmo database (provavelmente um postgres).
+    - quero usar também elasticSearch para otimizar as buscas, sendo atualizado do database principal por um CDC;
+    - quero aplicar um cache com redis em algumas informações mais utilizadas na busca para otimizar a busca;
+    - quero fazer um ranqueamento de negócios, baseado nas reviews;
+    - quero construir um CI/CD para todos esses projetos utilizando github actions, com as esteiras mais utilizadas no mercado (os projetos terão testes) para publicar na AWS com kubernates, esse passo eu gostaria de começar assim que tiver o primeiro endpoint pronto para me familiarizar mais com CI/CD;
+    - O endpoint de review no service de review tem que ter autenticação e só deve ter uma review de um usuário por negócio;
+    - a estrutura na AWS gostaria de subir com terraform pra aprender, então talvez precisarei criar um projeto disso também pra integrar na esteira de publicação;
+    - estruture as stories e tasks de forma a priorizar começar pelo que faz sentido, deixando o front por último.
+    - quero aprender a subir o que for precisar usar aqui no docker também, para que o deploy seja capaz de fazer o mesmo.
+    - para técnologias, o que pretendo no front é react, no back é golang, redis para cache, postgres para database com elasticSearch para melhorar a busca. Aceito sugestões se considerar algo melhor em algum ponto.
+

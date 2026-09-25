@@ -1,0 +1,83 @@
+package common
+
+import (
+	"os"
+	"strconv"
+	"strings"
+	"time"
+)
+
+var config = map[string]string{
+	"POSTGRES_USER":       "admin",
+	"POSTGRES_PASSWORD":   "personalyelp",
+	"POSTGRES_DB":         "yelp",
+	"HTTP_PORT":           "8080",
+	"LOG_LEVEL":           "debug",
+	"HTTP_READ_TIMEOUT":   "5",
+	"HTTP_WRITE_TIMEOUT":  "10",
+	"HTTP_IDLE_TIMEOUT":   "120",
+	"ENABLE_GO_PROFILING": "false",
+	"ENABLE_PROMETHEUS":   "false",
+	"SWAGGER_HOST":        "localhost:8080",
+	"SWAGGER_URL":         "https://petstore.swagger.io/",
+}
+
+func init() {
+	LoadEnvironment()
+}
+
+func GetEnv(key string) string {
+	return config[key]
+}
+
+func GetEnvInt(key string) int {
+	i := 0
+	i, _ = strconv.Atoi(config[key])
+	return i
+}
+
+func GetEnvFloat(key string) float64 {
+	f, _ := GetFloat(GetEnv(key))
+	return f
+}
+
+func GetFloat(key string) (float64, error) {
+	return strconv.ParseFloat(config[key], 64)
+}
+
+func GetEnvBool(key string) bool {
+	v := GetEnv(key)
+	return strings.EqualFold(v, "true")
+}
+
+func GetEnvDurationMiliseconds(key string) time.Duration {
+	return time.Duration(GetEnvInt(key)) * time.Millisecond
+}
+
+func GetEnvDurationSeconds(key string) time.Duration {
+	return time.Duration(GetEnvInt(key)) * time.Second
+}
+
+func GetEnvDurationHours(key string) time.Duration {
+	return time.Duration(GetEnvInt(key)) * time.Hour
+}
+
+func SetEnv(key string, value string) {
+	config[key] = value
+}
+
+func LoadEnvironment() {
+	envVarsToSet := make(map[string]struct{})
+
+	for _, ev := range os.Environ() {
+		set := strings.Split(ev, "=")
+		envVarsToSet[set[0]] = struct{}{}
+	}
+
+	for k := range config {
+		v := os.Getenv(k)
+		if _, set := envVarsToSet[k]; set {
+			config[k] = v
+		}
+	}
+}

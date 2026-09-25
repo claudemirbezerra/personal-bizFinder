@@ -1,0 +1,96 @@
+# Personal yelp
+- Projeto para simular uma arquitetura que atende o system design da yelp (busca e ranqueamento de empresas na região)
+
+# Create local infra
+- docker compose up -d
+[sobe postgres, redis and elasticsearch localmente]
+
+# Migrations
+
+O Postgres precisa estar no ar. Os alvos do `Makefile` leem `DATABASE_URL` do `.env`. O bash expande `${POSTGRES_USER}`, `${POSTGRES_PASSWORD}` e `${POSTGRES_DB}` na hora de carregar o arquivo.
+
+```
+DATABASE_URL=postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@localhost:5432/${POSTGRES_DB}?sslmode=disable
+```
+
+Requer o CLI [golang-migrate](https://github.com/golang-migrate/migrate). Os SQL ficam em `infra/migrate/migrations`.
+
+- `make migrate-up` — aplica as migrations pendentes.
+- `make migrate-down` — reverte a última migration.
+- `make migration nome_da_migration` — cria o par `up`/`down` numerado.
+
+Se um `up` falhar, o migrate marca essa versão como dirty e recusa o próximo `up` (`Dirty database version N. Fix and force version.`). Force a última versão que aplicou com sucesso. Esse comando só atualiza `schema_migrations`; em seguida rode o `up` de novo.
+
+```
+make migrate-force VERSION=2
+make migrate-up
+```
+
+# Schema
+
+Um único database. Três schemas separam os domínios. As migrations usam nomes qualificados (`auth.users`, `business.businesses`, `review.reviews`), então o `DATABASE_URL` das migrations fica sem `search_path` e a tabela `schema_migrations` permanece em `public`.
+
+Business e review services usam o mesmo `DATABASE_URL` e só mudam o `search_path` (ou qualificam o nome da tabela no SQL).
+
+| Serviço | search_path | Tabelas que lê/escreve |
+|---------|-------------|-------------------------|
+| migrations | `public` (padrão) | todas, com nome qualificado |
+| business | `business` | `businesses` |
+| review | `review` | `reviews`; FKs para `auth.users` e `business.businesses` |
+
+```
+# business service
+postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@localhost:5432/${POSTGRES_DB}?sslmode=disable&options=-csearch_path%3Dbusiness
+
+# review service
+postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@localhost:5432/${POSTGRES_DB}?sslmode=disable&options=-csearch_path%3Dreview
+```
+
+```mermaid
+erDiagram
+  auth_users ||--o{ review_reviews : "user_id RESTRICT"
+  business_businesses ||--o{ review_reviews : "business_id RESTRICT"
+
+  auth_users {
+    bigint id PK
+    citext email UK
+    text password_hash
+    timestamptz created_at
+  }
+
+  business_businesses {
+    bigint id PK
+    varchar name
+    text description
+    varchar category
+    varchar city
+    varchar state
+    varchar country
+    float lat
+    float lng
+    numeric avg_rating
+    int review_count
+    numeric ranking_score
+    timestamptz created_at
+    timestamptz updated_at
+  }
+
+  review_reviews {
+    bigint id PK
+    bigint user_id FK
+    bigint business_id FK
+    smallint rating
+    text comment
+    timestamptz created_at
+    timestamptz updated_at
+  }
+```
+
+| Schema | Tabela | Regras |
+|--------|--------|--------|
+| `auth` | `users` | `email` único (citext); `password_hash` é o bcrypt |
+| `business` | `businesses` | índices em `category`, `city` e GIN `pg_trgm` em `name` |
+| `review` | `reviews` | `rating` entre 1 e 5; `UNIQUE (user_id, business_id)`; `ON DELETE RESTRICT` nas duas FKs |
+
+A migration `000004_seed` insere 2 usuários (`ada@example.com`, `grace@example.com`, senha `password`) e 3 negócios para smoke test local.
+
