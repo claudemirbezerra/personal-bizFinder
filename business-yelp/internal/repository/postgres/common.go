@@ -1,12 +1,14 @@
 package postgres
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"sync"
 
 	sq "github.com/Masterminds/squirrel"
 	"github.com/claudemirbezera/business-yelp/internal/common"
+	"github.com/claudemirbezera/business-yelp/internal/repository"
 	pgx "github.com/jackc/pgx/v5/stdlib"
 	sqltrace "gopkg.in/DataDog/dd-trace-go.v1/contrib/database/sql"
 )
@@ -84,4 +86,24 @@ func getConnectionString(host, port string) string {
 		common.GetEnvInt("DB_TIMEOUT_SECONDS_POSTGRES"), common.GetEnvInt("DB_TIMEOUT_SECONDS_POSTGRES"),
 		common.GetEnvInt(("DB_LOCK_TIMEOUT_MILLIS_POSTGRES")),
 	)
+}
+
+type DatabaseCommonsImpl struct{}
+
+func (d *DatabaseCommonsImpl) BeginTransaction() (repository.Transaction, error) {
+	tx, err := dbInstanceWrite.Begin()
+	if err != nil {
+		return nil, err
+	}
+
+	return &repository.TransactionImpl{Tx: tx}, err
+}
+
+func (d *DatabaseCommonsImpl) BeginTransactionContext(ctx context.Context) (repository.Transaction, error) {
+	tx, err := dbInstanceWrite.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return &repository.TransactionImpl{Tx: tx}, err
 }
