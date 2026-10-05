@@ -1,6 +1,7 @@
 package business
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -75,4 +76,24 @@ func GetBusinessById(c *fiber.Ctx) error {
 	}
 
 	return common.WriteJSONResponse(c, http.StatusOK, resp)
+}
+
+func PostBusiness(c *fiber.Ctx) error {
+	var businessDTO domain.BusinessDTO
+	err := json.Unmarshal(c.Body(), &businessDTO)
+	if err != nil {
+		return common.BadRequest(c, "Invalid request body")
+	}
+
+	err = businessDTO.Validate(http.MethodPost)
+	if err != nil {
+		return common.BadRequest(c, err.Error())
+	}
+
+	resp, err := businessService.InsertBusiness(c.UserContext(), businessDTO)
+	if err != nil {
+		return common.InternalServerError(c, err.Error())
+	}
+
+	return common.WriteJSONResponse(c, http.StatusCreated, resp)
 }

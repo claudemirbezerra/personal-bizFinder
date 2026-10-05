@@ -92,6 +92,7 @@ func CreateApp() *fiber.App {
 	// business handlers
 	app.Get(business.GetBusinessesHandlerPath, business.GetBusinesses)
 	app.Get(business.GetBusinessByIdHandlerPath, business.GetBusinessById)
+	app.Post(business.PostBusinessHandlerPath, business.PostBusiness)
 
 	url := common.GetEnv("SWAGGER_URL")
 	redirectSwaggerFunc := adaptor.HTTPHandlerFunc(func(w http.ResponseWriter, r *http.Request) {

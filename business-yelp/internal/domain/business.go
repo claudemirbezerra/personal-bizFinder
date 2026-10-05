@@ -1,5 +1,7 @@
 package domain
 
+import validation "github.com/go-ozzo/ozzo-validation/v4"
+
 type GetBusinessesRequest struct {
 	Term     string
 	Category string
@@ -8,7 +10,7 @@ type GetBusinessesRequest struct {
 	Size     int
 }
 
-type Business struct {
+type BusinessResponse struct {
 	ID           string  `json:"id"`
 	Name         string  `json:"name"`
 	Description  string  `json:"description"`
@@ -17,4 +19,28 @@ type Business struct {
 	AvgRating    float64 `json:"avg_rating"`
 	ReviewCount  int     `json:"review_count"`
 	RankingScore float64 `json:"ranking_score"`
+}
+
+type BusinessDTO struct {
+	Name         string  `json:"name"`
+	Description  string  `json:"description"`
+	Category     string  `json:"category"`
+	City         string  `json:"city"`
+	State        string  `json:"state"`
+	Country      string  `json:"country"`
+	Lat          float64 `json:"lat"`
+	Lng          float64 `json:"lng"`
+	AvgRating    float64 `json:"avg_rating"`
+	ReviewCount  int     `json:"review_count"`
+	RankingScore float64 `json:"ranking_score"`
+}
+
+func (b *BusinessDTO) Validate(method string) error {
+	return validation.ValidateStruct(b,
+		validation.Field(&b.Name, validation.Required),
+		validation.Field(&b.Category, validation.Required),
+		validation.Field(&b.City, validation.Required),
+		validation.Field(&b.State, validation.Required),
+		validation.Field(&b.Country, validation.Required),
+	)
 }
