@@ -16,7 +16,7 @@ Como **usuário final**, quero **cadastrar/login, buscar negócios com filtros, 
 
 ## Contexto técnico
 
-Última camada. Consome **somente o API Gateway**. Stack: React + TypeScript + Vite. Auth via JWT em memória + `localStorage` (ou cookie httpOnly se o gateway evoluir). Telas: auth, home/busca, detalhe do negócio (reviews), formulário de review na listagem/detalhe.
+Última camada. APIs de negócio e review saem **somente do API Gateway**. Login e cadastro saem do **Keycloak** (realm `yelp`, client público `web`, authorization code + PKCE). Stack: React + TypeScript + Vite + `keycloak-js`. O access token fica na memória do adapter. Telas: entrada (redirect ao Keycloak), home/busca, detalhe do negócio (reviews), formulário de review na listagem/detalhe.
 
 ## Tasks
 
@@ -26,7 +26,7 @@ Como **usuário final**, quero **cadastrar/login, buscar negócios com filtros, 
    - HTTP: **fetch** ou **ky**/axios — preferência **ky** ou fetch wrapper tipado.
 
 2. **Telas**  
-   - **Login / Cadastro** → `POST /auth/login`, `/auth/register`.  
+   - **Login / Cadastro** → `keycloak.login()` e `keycloak.register()` no realm `yelp`. O Bearer nas chamadas ao Kong é o access token do adapter.  
    - **Home / Busca** — inputs: termo, localização, categoria → `GET /api/businesses/search` (ou list).  
    - **Detalhe do negócio** — dados + lista de reviews.  
    - **Criar review** — rating + comentário; token obrigatório; tratar 409 (já revisou).
@@ -39,7 +39,8 @@ Como **usuário final**, quero **cadastrar/login, buscar negócios com filtros, 
    - Não over-engineer design system; UI clara e responsiva.
 
 5. **Env**  
-   - `VITE_API_BASE_URL` apontando para o gateway local/Ingress.
+   - `VITE_API_BASE_URL` apontando para o gateway local/Ingress.  
+   - `VITE_KEYCLOAK_URL`, `VITE_KEYCLOAK_REALM` (`yelp`), `VITE_KEYCLOAK_CLIENT_ID` (`web`).
 
 6. **Dockerfile (nginx)**  
    - Build estático + nginx para servir no cluster (opcional na mesma story se 10 já existir).
@@ -49,7 +50,7 @@ Como **usuário final**, quero **cadastrar/login, buscar negócios com filtros, 
 
 ## Critérios de aceite
 
-- [ ] Fluxo register → login → busca → detalhe funciona contra gateway local.
+- [ ] Fluxo cadastro/login no Keycloak → busca → detalhe funciona contra o gateway local.
 - [ ] Usuário autenticado cria review; segunda tentativa mostra erro amigável (409).
 - [ ] Filtros termo / localização / categoria refletem na API.
 - [ ] Anônimo não consegue POST review.

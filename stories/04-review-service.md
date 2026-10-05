@@ -16,7 +16,7 @@ Como **usuário autenticado**, quero **criar e listar reviews de um negócio, co
 
 ## Contexto técnico
 
-Segundo serviço de domínio, mesmo Postgres, schema/tabelas de review. Autenticação forte fica no Kong (story 08); neste serviço, **confiar no `X-User-Id` injetado pelo Kong** em rotas internas, e rejeitar create sem identidade. A regra de negócio `UNIQUE (user_id, business_id)` é enforced no banco e tratada como 409 no API.
+Segundo serviço de domínio, mesmo Postgres, schema/tabelas de review. Autenticação fica no Keycloak, validada pelo Kong (story 08); neste serviço, **confiar no `X-User-Id` injetado pelo Kong** em rotas internas, e rejeitar create sem identidade. A regra de negócio `UNIQUE (user_id, business_id)` é enforced no banco e tratada como 409 no API.
 
 ## Tasks
 
@@ -29,8 +29,8 @@ Segundo serviço de domínio, mesmo Postgres, schema/tabelas de review. Autentic
    - `GET /reviews/{id}` (opcional)
 
 3. **Identidade do autor**  
-   - Header interno `X-User-Id` obrigatório no POST. Valor: id numérico de `auth.users` em string (o `sub` do JWT).  
-   - Kong (08) será o único que popula esse header a partir do JWT; documentar que o service **não** aceita user_id no body.
+   - Header interno `X-User-Id` obrigatório no POST. Valor: `sub` do access token do Keycloak (UUID). A coluna `reviews.user_id` é esse UUID; a migration que substitui o `bigint` de `auth.users` está na story 08 — não ler `auth.users` nem gravar senha aqui.  
+   - Kong (08) será o único que popula esse header a partir do token; documentar que o service **não** aceita user_id no body.
 
 4. **Regra one-review-per-user-per-business**  
    - Rely on DB unique + mapear erro Postgres `23505` → HTTP 409.  

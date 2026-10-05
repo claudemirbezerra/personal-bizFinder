@@ -32,7 +32,7 @@ Começar **assim que o business service tiver o primeiro endpoint**. Padrão de 
    - MVP de aprendizado: push para **GHCR** (`ghcr.io/<org>/business`) sem AWS;  
    - Em seguida (ou na mesma story se credenciais existirem): **ECR** com `aws-actions/amazon-ecr-login`.
 
-4. **Replicar workflow** para `review` e `auth` quando existirem (matrix ou workflows separados por path filter). Kong não entra nessa esteira: é imagem oficial + `infra/kong/kong.yml`.
+4. **Replicar workflow** para `review` quando existir (matrix ou workflows separados por path filter). Kong e Keycloak não entram nessa esteira: imagens oficiais + `infra/kong/kong.yml` e `infra/keycloak/yelp-realm.json`.
 
 5. **Quality gates**  
    - Falha de teste bloqueia push de imagem.  

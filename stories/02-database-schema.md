@@ -50,3 +50,7 @@ Dois serviços Go usam o **mesmo Postgres**, separados por schema SQL (recomenda
 ## Definition of Done
 
 Schema versionado no repositório; banco local migrado; pronto para story 03 e 04.
+
+## Decisão revisada
+
+Identidade saiu deste banco. O Keycloak (story 08) guarda usuário e senha. `auth.users.password_hash` e o `user_id bigint` deixam de ser o contrato: a story 08 migra `review.reviews.user_id` para o `sub` UUID e remove `auth.users`.

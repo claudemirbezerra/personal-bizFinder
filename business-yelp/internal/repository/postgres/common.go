@@ -1,0 +1,87 @@
+package postgres
+
+import (
+	"database/sql"
+	"fmt"
+	"sync"
+
+	sq "github.com/Masterminds/squirrel"
+	"github.com/claudemirbezera/business-yelp/internal/common"
+	pgx "github.com/jackc/pgx/v5/stdlib"
+	sqltrace "gopkg.in/DataDog/dd-trace-go.v1/contrib/database/sql"
+)
+
+const (
+	TotalPerPageDefault = 200
+	TotalPerPageMax     = 25000
+	PerPageNoLimit      = -9999
+)
+
+type ErrUnchanged struct {
+	detail string
+}
+
+func (e *ErrUnchanged) Error() string {
+	return e.detail
+}
+
+var (
+	setupDb         sync.Once
+	dbInstanceWrite *sql.DB
+	dbInstanceRead  *sql.DB
+
+	psql = sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
+)
+
+func Setup() (err error) {
+	setupDb.Do(func() {
+		dbInstanceWrite, err = setupDbInstance(getWriteConnectionString())
+		if err != nil {
+			return
+		}
+		dbInstanceRead, err = setupDbInstance(getReadConnectionString())
+	})
+	return
+}
+
+func Query(query string, args ...any) (rows *sql.Rows, err error) {
+	return dbInstanceWrite.Query(query, args)
+}
+
+func setupDbInstance(connectionString string) (db *sql.DB, err error) {
+	// TODO habilitar DD depois
+	if common.GetEnvBool("ENABLE_DD_DATABASE_TRACE") {
+		sqltrace.Register("pgx", &pgx.Driver{},
+			sqltrace.WithServiceName("personal-yelp-db"))
+		db, err = sqltrace.Open("pgx", connectionString)
+	} else {
+		db, err = sql.Open("pgx", connectionString)
+		if err != nil {
+			return
+		}
+	}
+
+	db.SetMaxIdleConns(common.GetEnvInt("DB_MAX_IDLE_CONNS_POSTGRES"))
+	db.SetMaxOpenConns(common.GetEnvInt("DB_MAX_OPEN_CONNS_POSTGRES"))
+	db.SetConnMaxLifetime(common.GetEnvDurationSeconds("DB_CONN_MAX_LIFETIME_POSTGRES"))
+
+	err = db.Ping()
+	return
+}
+
+func getWriteConnectionString() string {
+	return getConnectionString(common.GetEnv("DB_HOST_POSTGRES_WRITE"), common.GetEnv("DB_PORT_POSTGRES"))
+}
+
+func getReadConnectionString() string {
+	return getConnectionString(common.GetEnv("DB_HOST_POSTGRES_READ"), common.GetEnv("DB_PORT_POSTGRES"))
+}
+
+func getConnectionString(host, port string) string {
+	return fmt.Sprintf(
+		"host=%v port=%v user=%v password=%v dbname=%v sslmode=disable connect_timeout=%d statement_timeout=%ds lock_timeout=%d",
+		host, port, common.GetEnv("POSTGRES_USER"), common.GetEnv("POSTGRES_PASSWORD"), common.GetEnv("POSTGRES_DB"),
+		common.GetEnvInt("DB_TIMEOUT_SECONDS_POSTGRES"), common.GetEnvInt("DB_TIMEOUT_SECONDS_POSTGRES"),
+		common.GetEnvInt(("DB_LOCK_TIMEOUT_MILLIS_POSTGRES")),
+	)
+}

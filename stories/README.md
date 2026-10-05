@@ -13,7 +13,8 @@ Backlog executável derivado de [`plan.md`](../plan.md). Cada arquivo é **autoc
 | 05 | [Ranking de negócios](05-ranking.md) | `backend-review` / `data` | 03, 04 |
 | 06 | [CDC + Elasticsearch](06-cdc-elasticsearch.md) | `data` | 01, 02, 03, 05 |
 | 07 | [Cache Redis na busca](07-redis-cache.md) | `backend-business` | 06 |
-| 08 | [API Gateway](08-api-gateway.md) | `gateway` | 03, 04 |
+| 08 | [API Gateway + Keycloak](08-api-gateway.md) | `gateway` | 03, 04 |
+| 13 | [Auth nas escritas](13-auth-on-writes.md) | `gateway` / `backend-business` / `backend-review` | 03, 04, 08 |
 | 09 | [CI/CD GitHub Actions](09-cicd-github-actions.md) | `devops` | 03 (primeiro endpoint) |
 | 10 | [Terraform AWS + EKS](10-terraform-aws-k8s.md) | `devops` | 09 |
 | 11 | [Frontend React](11-frontend-react.md) | `frontend` | 08 |
@@ -25,7 +26,7 @@ Backlog executável derivado de [`plan.md`](../plan.md). Cada arquivo é **autoc
 2. Entregar primeiro endpoint do business (03) e **já ligar CI/CD** (09) para aprender a esteira cedo.
 3. Review service (04) em paralelo ou em seguida; ranking (05).
 4. CDC → ES (06) → cache (07).
-5. Kong no edge + auth service com JWT (08); rate limit no Kong.
+5. Kong no edge + Keycloak (08); rate limit no Kong. Em seguida, access token em toda rota que altera negócio ou review (13).
 6. **Observabilidade** (12) assim que 03/08 respondem HTTP — profile `obs` no Compose.
 7. Terraform/AWS (10) quando a imagem já sobe via Actions.
 8. Frontend por último (11).
@@ -42,6 +43,7 @@ flowchart TD
   s06[06_cdc_es]
   s07[07_redis]
   s08[08_gateway]
+  s13[13_auth_writes]
   s09[09_cicd]
   s10[10_terraform]
   s11[11_frontend]
@@ -58,6 +60,9 @@ flowchart TD
   s06 --> s07
   s03 --> s08
   s04 --> s08
+  s03 --> s13
+  s04 --> s13
+  s08 --> s13
   s09 --> s10
   s08 --> s11
   s01 --> s12
@@ -80,9 +85,9 @@ Após **02**, os agentes `backend-business` e `backend-review` podem trabalhar e
 
 | Área | Escolha |
 |------|---------|
-| Auth | Kong OSS valida o JWT. Emissão em `services/auth` (register/login, bcrypt, HS256). Keycloak = evolução pós-MVP |
+| Auth | Keycloak emite o access token (OIDC, RS256, PKCE no front). Kong OSS valida com o plugin `jwt` e a chave pública do realm. Escritas exigem o token; Kong injeta `X-User-Id` = `sub` (story 13). Sem serviço Go de auth |
 | Rate limit | Plugin `rate-limiting` do Kong + Redis (janela fixa; anônimo por IP, autenticado por token) |
-| Services | 3 APIs Go (auth, business, review), mesmo Postgres, schemas separados. Edge = Kong, sem gateway em Go |
+| Services | 2 APIs Go (business, review), mesmo Postgres, schemas separados. Identidade no Keycloak. Edge = Kong, sem gateway em Go |
 | Busca | Postgres → Debezium → Kafka → Elasticsearch |
 | Cache | Redis em hot queries de busca |
 | Review | Auth obrigatória + `UNIQUE (user_id, business_id)` |
@@ -96,9 +101,9 @@ Após **02**, os agentes `backend-business` e `backend-review` podem trabalhar e
 |--------|---------|
 | `infra` | 01 |
 | `data` | 02, 05 (parte), 06 |
-| `backend-business` | 03, 07 |
-| `backend-review` | 04, 05 |
-| `gateway` | 08 |
+| `backend-business` | 03, 07, 13 |
+| `backend-review` | 04, 05, 13 |
+| `gateway` | 08, 13 |
 | `devops` | 09, 10, 12 |
 | `platform` | 12 |
 | `frontend` | 11 |
