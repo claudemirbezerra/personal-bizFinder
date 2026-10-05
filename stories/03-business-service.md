@@ -31,7 +31,7 @@ Primeiro serviço de domínio. Expõe HTTP REST em Go, lê/escreve tabelas de `b
    - `GET /health`  
    - `GET /businesses` — query params: `q`, `category`, `location` (city/state)  
    - `GET /businesses/{id}`  
-   - `POST /businesses` (protegido depois pelo gateway; por ora interno/dev)
+   - `POST /businesses` (JWT no Kong e `X-User-Id` no service ficam na [story 13](13-auth-on-writes.md); até lá, interno/dev)
 
 4. **Acesso a dados**  
    - Tecnologia: **pgx** + SQL explícito (ou sqlc). Evitar ORM pesado no MVP.
@@ -47,6 +47,9 @@ Primeiro serviço de domínio. Expõe HTTP REST em Go, lê/escreve tabelas de `b
 
 8. **Contrato JSON estável**  
    - Documentar campos (`id`, `name`, `category`, `location`, `avg_rating`, `review_count`, `ranking_score`) para gateway e front.
+
+9. **Adicionar swagger para endpoints**
+   - Inicialmente checar se o Swaggo atende o que precisamos e aplicar.
 
 ## Critérios de aceite
 

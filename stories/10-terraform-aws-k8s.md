@@ -27,7 +27,7 @@ Projeto Terraform separado (ou pasta `infra/terraform`) versionado e integrado �
 2. **Módulos essenciais**  
    - VPC (subnets públicas/privadas, NAT).  
    - **EKS** (módulo oficial `terraform-aws-modules/eks/aws`).  
-   - **ECR** repositories para business, review e auth. Kong usa a imagem oficial; a config declarativa vai em ConfigMap.  
+   - **ECR** repositories para business e review. Kong e Keycloak usam a imagem oficial; a config do Kong e o realm vão em ConfigMap. Keycloak tem volume ou banco próprio, fora dos schemas `business` e `review`.  
    - IAM IRSA para pods puxarem secrets/params se necessário.
 
 3. **Dados (fase MVP)**  
@@ -36,7 +36,7 @@ Projeto Terraform separado (ou pasta `infra/terraform`) versionado e integrado �
 
 4. **Manifests Kubernetes**  
    - Deployments + Services + Ingress (AWS Load Balancer Controller).  
-   - ConfigMaps/Secrets para `DATABASE_URL`, JWT, URLs internas.  
+   - ConfigMaps/Secrets para `DATABASE_URL`, admin do Keycloak, URLs internas. Sem `JWT_SECRET` de serviço Go.  
    - Tecnologia: manifests plain YAML ou **Helm** charts mínimos — preferência: Helm para parametrizar `image.tag`.
 
 5. **Integração com GitHub Actions**  

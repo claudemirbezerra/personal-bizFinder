@@ -18,7 +18,7 @@ Como **desenvolvedor/operador**, quero **logs estruturados, métricas e traces d
 
 Stack de mercado: **OpenTelemetry** para traces (e métricas onde couber), **Prometheus** para scrape de métricas HTTP/RED, **Grafana** para dashboards, logs JSON stdout (agregação futura com Loki). No local, tudo sobe no Docker Compose (profile `obs`). No EKS (story 10), o mesmo padrão se repete com Prometheus Operator / Grafana depois.
 
-Instrumentar cedo o **auth service** e o **business service** (busca/cache); review service na sequência. No edge, Kong entra com o plugin Prometheus e o plugin `correlation-id` (`X-Request-Id`), sem serviço Go de gateway.
+Instrumentar cedo o **business service** (busca/cache); review service na sequência. Keycloak expõe `/metrics` para o Prometheus, sem serviço Go de auth. No edge, Kong entra com o plugin Prometheus e o plugin `correlation-id` (`X-Request-Id`), sem serviço Go de gateway.
 
 ## Tasks
 
@@ -39,7 +39,7 @@ Instrumentar cedo o **auth service** e o **business service** (busca/cache); rev
 
 4. **Tracing OpenTelemetry**  
    - Tecnologia: `go.opentelemetry.io/otel` + OTLP exporter para o Collector.  
-   - Spans: auth/business/review (HTTP + DB com otelsql/pgx instrumentation leve). Kong no trace fica como evolução (plugin OpenTelemetry); no MVP o elo é o `X-Request-Id`.  
+   - Spans: business/review (HTTP + DB com otelsql/pgx instrumentation leve). Kong no trace fica como evolução (plugin OpenTelemetry); no MVP o elo é o `X-Request-Id`. Keycloak não entra no trace OTel dos serviços Go.  
    - Sampler: `AlwaysOn` em local; `ParentBased` + ratio em prod.
 
 5. **Dashboards Grafana provisionados**  

@@ -8,7 +8,9 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/claudemirbezera/business-yelp/internal/business"
 	"github.com/claudemirbezera/business-yelp/internal/common"
+	"github.com/claudemirbezera/business-yelp/internal/repository/postgres"
 	"github.com/gofiber/adaptor/v2"
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/compress"
@@ -46,7 +48,10 @@ var corsConfig = cors.Config{
 
 func startHttp() error {
 	// TODO ddTrace no futuro
-	// TODO setup deps quando começar a escrever os repositorios
+	err := postgres.Setup()
+	if err != nil {
+		return err
+	}
 
 	app := CreateApp()
 
@@ -83,6 +88,9 @@ func CreateApp() *fiber.App {
 
 	app.Get("/metrics", adaptor.HTTPHandler(promhttp.Handler()))
 	app.Get(HealthHandlerPath, HealthHandler)
+
+	// business handlers
+	app.Get(business.GetBusinessesHandlerPath, business.GetBusinesses)
 
 	url := common.GetEnv("SWAGGER_URL")
 	redirectSwaggerFunc := adaptor.HTTPHandlerFunc(func(w http.ResponseWriter, r *http.Request) {

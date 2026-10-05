@@ -88,7 +88,7 @@ erDiagram
 
 | Schema | Tabela | Regras |
 |--------|--------|--------|
-| `auth` | `users` | `email` único (citext); `password_hash` é o bcrypt |
+| `auth` | `users` | schema atual do MVP anterior: `email` único e `password_hash` bcrypt. A story 08 remove esta tabela; login passa a ser Keycloak |
 | `business` | `businesses` | índices em `category`, `city` e GIN `pg_trgm` em `name` |
 | `review` | `reviews` | `rating` entre 1 e 5; `UNIQUE (user_id, business_id)`; `ON DELETE RESTRICT` nas duas FKs |
 
