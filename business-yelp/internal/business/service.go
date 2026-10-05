@@ -9,6 +9,7 @@ import (
 
 type BusinessService interface {
 	GetBusinesses(ctx context.Context, request domain.GetBusinessesRequest) ([]domain.Business, error)
+	GetBusinessById(ctx context.Context, id string) (domain.Business, error)
 }
 
 type BusinessServiceImpl struct {
@@ -37,4 +38,9 @@ func (b *BusinessServiceImpl) GetBusinesses(ctx context.Context, request domain.
 
 	businesses, err := b.businessRepository.GetBusinesses(ctx, defaultQuery, nil)
 	return businesses, err
+}
+
+func (b *BusinessServiceImpl) GetBusinessById(ctx context.Context, id string) (domain.Business, error) {
+	business, err := b.businessRepository.GetBusinessById(ctx, id, nil)
+	return business, err
 }

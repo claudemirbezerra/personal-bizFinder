@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/claudemirbezera/business-yelp/internal/common"
 	"github.com/claudemirbezera/business-yelp/internal/domain"
@@ -11,9 +12,9 @@ import (
 )
 
 const (
-	GetBusinessesHandlerPath     = "/businesses"
-	GetBusinessesByIdHandlerPath = "/businesses/:id"
-	PostBusinessHandlerPath      = "/businesses"
+	GetBusinessesHandlerPath   = "/businesses"
+	GetBusinessByIdHandlerPath = "/businesses/:id"
+	PostBusinessHandlerPath    = "/businesses"
 )
 
 var (
@@ -57,6 +58,20 @@ func GetBusinesses(c *fiber.Ctx) error {
 
 	if len(resp) == 0 {
 		return common.NotFound(c)
+	}
+
+	return common.WriteJSONResponse(c, http.StatusOK, resp)
+}
+
+func GetBusinessById(c *fiber.Ctx) error {
+	Id := strings.TrimSpace(c.Params("id"))
+
+	resp, err := businessService.GetBusinessById(c.UserContext(), Id)
+	if err != nil {
+		if strings.Contains(err.Error(), "not found") {
+			return common.NotFound(c)
+		}
+		return common.InternalServerError(c, err.Error())
 	}
 
 	return common.WriteJSONResponse(c, http.StatusOK, resp)
