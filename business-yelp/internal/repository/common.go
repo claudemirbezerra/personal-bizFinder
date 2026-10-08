@@ -34,7 +34,7 @@ func (t *TransactionImpl) QueryRow(query string, args ...interface{}) *sql.Row {
 }
 
 func (t *TransactionImpl) Exec(query string, args ...interface{}) (sql.Result, error) {
-	return t.Exec(query, args...)
+	return t.Tx.Exec(query, args...)
 }
 
 func (t *TransactionImpl) QueryContext(ctx context.Context, query string, args ...interface{}) (*sql.Rows, error) {
@@ -46,7 +46,7 @@ func (t *TransactionImpl) QueryRowContext(ctx context.Context, query string, arg
 }
 
 func (t *TransactionImpl) ExecContext(ctx context.Context, query string, args ...interface{}) (sql.Result, error) {
-	return t.ExecContext(ctx, query, args...)
+	return t.Tx.ExecContext(ctx, query, args...)
 }
 
 func (t *TransactionImpl) Commit() error {

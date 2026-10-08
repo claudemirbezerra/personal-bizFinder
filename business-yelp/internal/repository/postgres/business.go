@@ -3,16 +3,20 @@ package postgres
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"sync"
 
+	sq "github.com/Masterminds/squirrel"
 	"github.com/claudemirbezera/business-yelp/internal/common"
 	"github.com/claudemirbezera/business-yelp/internal/domain"
 	"github.com/claudemirbezera/business-yelp/internal/repository"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
-
-	sq "github.com/Masterminds/squirrel"
 )
+
+// businessResponseColumns matches scanBusiness. pgx returns bigint as int64 and
+// numeric as text, so the casts keep values in the types database/sql expects.
+const businessResponseColumns = "id::text, name, description, category, city, avg_rating::float8, review_count, ranking_score::float8"
 
 type BusinessQuery struct {
 	Term     string
@@ -65,12 +69,10 @@ func (r businessRepositoryImpl) GetBusinesses(ctx context.Context, queryParams B
 	} else {
 		rows, err = dbInstanceRead.QueryContext(ctx, query, values...)
 	}
-	defer rows.Close()
-
 	if err != nil {
-		err = fmt.Errorf("get businesses, error: %v", err)
-		return
+		return nil, fmt.Errorf("get businesses, error: %v", err)
 	}
+	defer rows.Close()
 
 	for rows.Next() {
 		var business domain.BusinessResponse
@@ -80,6 +82,9 @@ func (r businessRepositoryImpl) GetBusinesses(ctx context.Context, queryParams B
 		}
 		businesses = append(businesses, business)
 	}
+	if err = rows.Err(); err != nil {
+		return businesses, fmt.Errorf("get businesses, error: %v", err)
+	}
 	return
 }
 
@@ -87,7 +92,7 @@ func (r businessRepositoryImpl) GetBusinessById(ctx context.Context, id string, 
 	ctx, cancel := context.WithTimeout(ctx, common.GetEnvDurationMiliseconds("DB_TIMEOUT_MILLIS_POSTGRES"))
 	defer cancel()
 
-	query := "SELECT id, name, description, category, city, avg_rating, review_count, ranking_score FROM business.businesses WHERE id = $1"
+	query := "SELECT " + businessResponseColumns + " FROM business.businesses WHERE id = $1::bigint"
 
 	var row *sql.Row
 	if tx != nil {
@@ -98,7 +103,7 @@ func (r businessRepositoryImpl) GetBusinessById(ctx context.Context, id string, 
 
 	business, err = scanBusiness(row)
 	if err != nil {
-		if err == sql.ErrNoRows {
+		if errors.Is(err, sql.ErrNoRows) {
 			return business, fmt.Errorf("business with id %s not found", id)
 		}
 		return business, fmt.Errorf("error scanning business row: %v", err)
@@ -125,7 +130,7 @@ func (r businessRepositoryImpl) InsertBusiness(ctx context.Context, business dom
 
 	insertQuery := `INSERT INTO business.businesses (name, description, category, city, state, country, lat, lng, avg_rating, review_count, ranking_score)
 	VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-	RETURNING id, name, description, category, city, avg_rating, review_count, ranking_score`
+	RETURNING ` + businessResponseColumns
 
 	var row *sql.Row
 	if tx != nil {
@@ -141,7 +146,7 @@ func (r businessRepositoryImpl) InsertBusiness(ctx context.Context, business dom
 }
 
 func buildQueryGetBusinesses(queryParams BusinessQuery) (string, []interface{}, error) {
-	fields := "id, name, description, category, city, avg_rating, review_count, ranking_score"
+	fields := businessResponseColumns
 
 	queryBuilder := psql.Select(fields).
 		From("business.businesses")
@@ -171,6 +176,7 @@ type scanner interface {
 
 func scanBusiness(s scanner) (domain.BusinessResponse, error) {
 	var business domain.BusinessResponse
+	var description sql.NullString
 	var avgRating sql.NullFloat64
 	var reviewCount sql.NullInt32
 	var rankingScore sql.NullFloat64
@@ -178,7 +184,7 @@ func scanBusiness(s scanner) (domain.BusinessResponse, error) {
 	err := s.Scan(
 		&business.ID,
 		&business.Name,
-		&business.Description,
+		&description,
 		&business.Category,
 		&business.City,
 		&avgRating,
@@ -189,6 +195,9 @@ func scanBusiness(s scanner) (domain.BusinessResponse, error) {
 		return business, err
 	}
 
+	if description.Valid {
+		business.Description = description.String
+	}
 	if avgRating.Valid {
 		business.AvgRating = avgRating.Float64
 	}
