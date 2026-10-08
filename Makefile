@@ -33,6 +33,10 @@ deps/down:
 run/business:
 	@$(LOAD_ENV); cd business-yelp && go run main.go api
 
+.PHONY: test/integration
+test/integration:
+	@cd business-yelp && go test -tags=integration ./internal/repository/postgres/ -count=1
+
 # Extra goal is the migration name: make migration create_reviews
 %:
 	@:

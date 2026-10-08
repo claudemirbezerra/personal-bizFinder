@@ -47,7 +47,7 @@ func Setup() (err error) {
 }
 
 func Query(query string, args ...any) (rows *sql.Rows, err error) {
-	return dbInstanceWrite.Query(query, args)
+	return dbInstanceWrite.Query(query, args...)
 }
 
 func setupDbInstance(connectionString string) (db *sql.DB, err error) {
