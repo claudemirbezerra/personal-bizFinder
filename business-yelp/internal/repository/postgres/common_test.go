@@ -6,31 +6,21 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"path/filepath"
-	"runtime"
 	"testing"
 	"time"
 
-	"github.com/claudemirbezera/business-yelp/internal/common"
 	"github.com/claudemirbezera/business-yelp/internal/repository"
-	"github.com/jackc/pgx/v5"
-	postgrescontainer "github.com/testcontainers/testcontainers-go/modules/postgres"
+	"github.com/claudemirbezera/business-yelp/internal/testutil"
 )
 
 // Integration tests use a disposable Postgres 16 container and the SQL migrations
 // in infra/migrate. They are behind the integration build tag so `go test ./...`
-// stays a unit-test run and does not need Docker.
+// stays a unit-test run and does not need Docker. The container bootstrap is
+// shared with the business end-to-end tests through internal/testutil.
 //
 //	go test -tags=integration ./internal/repository/postgres/ -count=1
 
-// Credentials exist only inside the disposable test container.
-const (
-	pgUser     = "test"
-	pgPassword = "test"
-	pgDatabase = "business_test"
-
-	insertBusinessNameSQL = `INSERT INTO business.businesses (name, category, city, state, country) VALUES ($1, 'cafe', 'Sao Paulo', 'SP', 'BR')`
-)
+const insertBusinessNameSQL = `INSERT INTO business.businesses (name, category, city, state, country) VALUES ($1, 'cafe', 'Sao Paulo', 'SP', 'BR')`
 
 func TestMain(m *testing.M) {
 	code := 1
@@ -39,18 +29,22 @@ func TestMain(m *testing.M) {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	defer cancel()
 
-	container, err := startPostgres(ctx)
-	if container != nil {
+	pg, err := testutil.StartPostgres(ctx)
+	if pg != nil {
 		defer func() {
 			termCtx, termCancel := context.WithTimeout(context.Background(), 30*time.Second)
 			defer termCancel()
-			if termErr := container.Terminate(termCtx); termErr != nil {
+			if termErr := pg.Terminate(termCtx); termErr != nil {
 				fmt.Fprintf(os.Stderr, "terminate postgres: %v\n", termErr)
 			}
 		}()
 	}
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "postgres integration setup: %v\n", err)
+		return
+	}
+	if err := Setup(); err != nil {
+		fmt.Fprintf(os.Stderr, "postgres setup: %v\n", err)
 		return
 	}
 
@@ -189,87 +183,9 @@ func TestDatabaseTransactions(t *testing.T) {
 	}
 }
 
-func startPostgres(ctx context.Context) (*postgrescontainer.PostgresContainer, error) {
-	container, err := postgrescontainer.Run(ctx, "postgres:16.3",
-		postgrescontainer.WithDatabase(pgDatabase),
-		postgrescontainer.WithUsername(pgUser),
-		postgrescontainer.WithPassword(pgPassword),
-		postgrescontainer.BasicWaitStrategies(),
-	)
-	if err != nil {
-		return container, err
-	}
-
-	connString, err := container.ConnectionString(ctx, "sslmode=disable")
-	if err != nil {
-		return container, err
-	}
-	if err := applyMigrations(ctx, connString); err != nil {
-		return container, err
-	}
-
-	host, err := container.Host(ctx)
-	if err != nil {
-		return container, err
-	}
-	port, err := container.MappedPort(ctx, "5432/tcp")
-	if err != nil {
-		return container, err
-	}
-
-	common.SetEnv("DB_HOST_POSTGRES_WRITE", host)
-	common.SetEnv("DB_HOST_POSTGRES_READ", host)
-	common.SetEnv("DB_PORT_POSTGRES", port.Port())
-	common.SetEnv("POSTGRES_USER", pgUser)
-	common.SetEnv("POSTGRES_PASSWORD", pgPassword)
-	common.SetEnv("POSTGRES_DB", pgDatabase)
-	common.SetEnv("ENABLE_DD_DATABASE_TRACE", "false")
-
-	if err := Setup(); err != nil {
-		return container, err
-	}
-	return container, nil
-}
-
-func applyMigrations(ctx context.Context, connString string) error {
-	conn, err := pgx.Connect(ctx, connString)
-	if err != nil {
-		return err
-	}
-	defer conn.Close(ctx)
-
-	for _, name := range []string{
-		"000001_create_users.up.sql",
-		"000002_create_businesses.up.sql",
-		"000003_create_reviews.up.sql",
-	} {
-		body, err := migrationSQL(name)
-		if err != nil {
-			return err
-		}
-		if _, err := conn.PgConn().Exec(ctx, body).ReadAll(); err != nil {
-			return fmt.Errorf("apply %s: %w", name, err)
-		}
-	}
-	return nil
-}
-
-func migrationSQL(name string) (string, error) {
-	_, file, _, ok := runtime.Caller(0)
-	if !ok {
-		return "", fmt.Errorf("locate migration %s", name)
-	}
-	path := filepath.Join(filepath.Dir(file), "..", "..", "..", "..", "infra", "migrate", "migrations", name)
-	body, err := os.ReadFile(path)
-	if err != nil {
-		return "", err
-	}
-	return string(body), nil
-}
-
 func resetTables(t *testing.T) {
 	t.Helper()
-	_, err := dbInstanceWrite.Exec(`TRUNCATE review.reviews, business.businesses, auth.users RESTART IDENTITY CASCADE`)
+	_, err := dbInstanceWrite.Exec(testutil.TruncateTablesSQL)
 	if err != nil {
 		t.Fatalf("reset tables: %v", err)
 	}
