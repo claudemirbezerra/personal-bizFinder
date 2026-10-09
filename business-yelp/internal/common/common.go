@@ -19,7 +19,6 @@ var config = map[string]string{
 	"ENABLE_GO_PROFILING":             "false",
 	"ENABLE_PROMETHEUS":               "false",
 	"SWAGGER_HOST":                    "localhost:8080",
-	"SWAGGER_URL":                     "https://petstore.swagger.io/",
 	"DB_TIMEOUT_SECONDS_POSTGRES":     "120",
 	"DB_TIMEOUT_MILLIS_POSTGRES":      "2000",
 	"DB_LOCK_TIMEOUT_MILLIS_POSTGRES": "120000",

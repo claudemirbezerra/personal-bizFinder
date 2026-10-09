@@ -3,11 +3,11 @@ package cmd
 import (
 	"context"
 	"log"
-	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
 
+	"github.com/claudemirbezera/business-yelp/docs"
 	"github.com/claudemirbezera/business-yelp/internal/business"
 	"github.com/claudemirbezera/business-yelp/internal/common"
 	"github.com/claudemirbezera/business-yelp/internal/repository/postgres"
@@ -17,6 +17,7 @@ import (
 	"github.com/gofiber/fiber/v2/middleware/cors"
 	"github.com/gofiber/fiber/v2/middleware/pprof"
 	"github.com/gofiber/fiber/v2/middleware/recover"
+	"github.com/gofiber/swagger"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/spf13/cobra"
 	"golang.org/x/sync/errgroup"
@@ -94,21 +95,14 @@ func CreateApp() *fiber.App {
 	app.Get(business.GetBusinessByIdHandlerPath, business.GetBusinessById)
 	app.Post(business.PostBusinessHandlerPath, business.PostBusiness)
 
-	url := common.GetEnv("SWAGGER_URL")
-	redirectSwaggerFunc := adaptor.HTTPHandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		http.Redirect(w, r, url, http.StatusMovedPermanently)
+	docs.SwaggerInfo.Host = common.GetEnv("SWAGGER_HOST")
+	app.Get("/swagger", func(c *fiber.Ctx) error {
+		return c.Redirect("/swagger/index.html", fiber.StatusMovedPermanently)
 	})
-
-	// TODO Add swagger docs depois
-	app.Get("/swagger", redirectSwaggerFunc)
-	app.Get("/docs/swagger.json", redirectSwaggerFunc)
-	app.Get("/docs/", redirectSwaggerFunc)
-	app.Get("/docs/swagger/index.html", redirectSwaggerFunc)
-	app.Get("/", redirectSwaggerFunc)
-
-	app.Get("/docs/swagger/swagger.json", adaptor.HTTPHandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		http.ServeFile(w, r, "./docs/swagger/swaggger.json")
-	}))
+	app.Get("/swagger/*", swagger.HandlerDefault)
+	app.Get("/", func(c *fiber.Ctx) error {
+		return c.Redirect("/swagger/index.html", fiber.StatusMovedPermanently)
+	})
 
 	return app
 }

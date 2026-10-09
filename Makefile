@@ -30,7 +30,23 @@ deps/up:
 deps/down:
 	@cd infra && $(COMPOSE) down -v
 
-run/business:
+# Regenera o Swagger quando um .go do business-yelp muda ou entra no pacote.
+# go:generate em business-yelp/main.go é a fonte do comando do swag.
+SWAGGER_SPEC := business-yelp/docs/docs.go
+SWAGGER_SOURCES := $(filter-out %_test.go business-yelp/docs/%,$(wildcard \
+	business-yelp/*.go \
+	business-yelp/*/*.go \
+	business-yelp/*/*/*.go \
+	business-yelp/*/*/*/*.go \
+	business-yelp/*/*/*/*/*.go))
+
+.PHONY: docs/business
+docs/business: $(SWAGGER_SPEC)
+
+$(SWAGGER_SPEC): $(SWAGGER_SOURCES)
+	@cd business-yelp && go generate ./...
+
+run/business: docs/business
 	@$(LOAD_ENV); cd business-yelp && go run main.go api
 
 .PHONY: test/integration

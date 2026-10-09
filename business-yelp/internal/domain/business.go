@@ -22,12 +22,12 @@ type BusinessResponse struct {
 }
 
 type BusinessDTO struct {
-	Name         string  `json:"name"`
+	Name         string  `json:"name" validate:"required"`
 	Description  string  `json:"description"`
-	Category     string  `json:"category"`
-	City         string  `json:"city"`
-	State        string  `json:"state"`
-	Country      string  `json:"country"`
+	Category     string  `json:"category" validate:"required"`
+	City         string  `json:"city" validate:"required"`
+	State        string  `json:"state" validate:"required"`
+	Country      string  `json:"country" validate:"required"`
 	Lat          float64 `json:"lat"`
 	Lng          float64 `json:"lng"`
 	AvgRating    float64 `json:"avg_rating"`

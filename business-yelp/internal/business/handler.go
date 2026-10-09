@@ -26,6 +26,22 @@ func init() {
 	businessService = NewService()
 }
 
+// GetBusinesses godoc
+//
+//	@Summary		List businesses
+//	@Description	Search businesses by term, category and location. An empty result returns 404.
+//	@Tags			businesses
+//	@Produce		json
+//	@Param			term		query		string	false	"Search term"
+//	@Param			category	query		string	false	"Business category"
+//	@Param			location	query		string	false	"City or location"
+//	@Param			page		query		int		false	"Page number"
+//	@Param			size		query		int		false	"Page size"
+//	@Success		200			{array}		domain.BusinessResponse
+//	@Failure		400			{object}	common.DefaultResponse
+//	@Failure		404
+//	@Failure		500			{object}	common.DefaultResponse
+//	@Router			/businesses [get]
 func GetBusinesses(c *fiber.Ctx) error {
 	// TODO implement the logic to get businesses
 	term := c.Query("term")
@@ -64,6 +80,17 @@ func GetBusinesses(c *fiber.Ctx) error {
 	return common.WriteJSONResponse(c, http.StatusOK, resp)
 }
 
+// GetBusinessById godoc
+//
+//	@Summary		Get a business by ID
+//	@Description	Returns a single business.
+//	@Tags			businesses
+//	@Produce		json
+//	@Param			id	path		string	true	"Business ID"
+//	@Success		200	{object}	domain.BusinessResponse
+//	@Failure		404
+//	@Failure		500	{object}	common.DefaultResponse
+//	@Router			/businesses/{id} [get]
 func GetBusinessById(c *fiber.Ctx) error {
 	Id := strings.TrimSpace(c.Params("id"))
 
@@ -78,6 +105,18 @@ func GetBusinessById(c *fiber.Ctx) error {
 	return common.WriteJSONResponse(c, http.StatusOK, resp)
 }
 
+// PostBusiness godoc
+//
+//	@Summary		Create a business
+//	@Description	Inserts a new business. Name, category, city, state and country are required.
+//	@Tags			businesses
+//	@Accept			json
+//	@Produce		json
+//	@Param			business	body		domain.BusinessDTO	true	"Business payload"
+//	@Success		201			{object}	domain.BusinessResponse
+//	@Failure		400			{object}	common.DefaultResponse
+//	@Failure		500			{object}	common.DefaultResponse
+//	@Router			/businesses [post]
 func PostBusiness(c *fiber.Ctx) error {
 	var businessDTO domain.BusinessDTO
 	err := json.Unmarshal(c.Body(), &businessDTO)
