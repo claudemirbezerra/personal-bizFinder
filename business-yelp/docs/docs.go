@@ -17,7 +17,7 @@ const docTemplate = `{
     "paths": {
         "/businesses": {
             "get": {
-                "description": "Search businesses by term, category and location. An empty result returns 404.",
+                "description": "Search businesses by name, category and city. The term matches when the name contains the value. Category and location must match exactly. Page size defaults to 10. An empty result returns 404.",
                 "produces": [
                     "application/json"
                 ],
@@ -28,7 +28,7 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Search term",
+                        "description": "Name contains",
                         "name": "term",
                         "in": "query"
                     },
@@ -40,19 +40,19 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "City or location",
+                        "description": "City",
                         "name": "location",
                         "in": "query"
                     },
                     {
                         "type": "integer",
-                        "description": "Page number",
+                        "description": "Page number, starting at 1",
                         "name": "page",
                         "in": "query"
                     },
                     {
                         "type": "integer",
-                        "description": "Page size",
+                        "description": "Page size. Defaults to 10",
                         "name": "size",
                         "in": "query"
                     }

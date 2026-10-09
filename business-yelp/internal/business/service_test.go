@@ -84,6 +84,36 @@ var getBusinessesTests = []struct {
 		expectedError:  errGetBusinesses,
 	},
 	{
+		about: "A missing page and size become the first page of 10",
+		name:  "Default page size",
+		request: domain.GetBusinessesRequest{
+			Term:     "restaurant",
+			Category: "food",
+			Location: "New York",
+		},
+		postgresDatabaseCommons: postgres.MockDatabaseCommons{},
+		businessRepository: postgres.MockBusiness{
+			GetBusinessesFunc: func(ctx context.Context, queryParams postgres.BusinessQuery, tx repository.Transaction) (result []domain.BusinessResponse, err error) {
+				if tx != nil {
+					return nil, errors.New("expected nil transaction")
+				}
+				want := postgres.BusinessQuery{
+					Term:     "restaurant",
+					Category: "food",
+					City:     "New York",
+					Page:     1,
+					Size:     postgres.DefaultBusinessPageSize,
+				}
+				if diff := cmp.Diff(want, queryParams); diff != "" {
+					return nil, fmt.Errorf("unexpected query (-want +got):\n%s", diff)
+				}
+				return []domain.BusinessResponse{sampleBusiness}, nil
+			},
+		},
+		expectedResult: []domain.BusinessResponse{sampleBusiness},
+		expectedError:  nil,
+	},
+	{
 		about: "Negative page is normalized to 1 before querying",
 		name:  "Negative page",
 		request: domain.GetBusinessesRequest{

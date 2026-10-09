@@ -59,7 +59,7 @@ func GetEnvBool(key string) bool {
 	return strings.EqualFold(v, "true")
 }
 
-func GetEnvDurationMiliseconds(key string) time.Duration {
+func GetEnvDurationMilliseconds(key string) time.Duration {
 	return time.Duration(GetEnvInt(key)) * time.Millisecond
 }
 

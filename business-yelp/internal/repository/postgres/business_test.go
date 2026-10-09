@@ -4,6 +4,7 @@ package postgres
 
 import (
 	"context"
+	"fmt"
 	"sort"
 	"strings"
 	"testing"
@@ -88,13 +89,14 @@ func TestGetBusinessByIDNullDescription(t *testing.T) {
 	}
 }
 
-func TestGetBusinessesFiltersByExactName(t *testing.T) {
+func TestGetBusinessesNameContains(t *testing.T) {
 	resetTables(t)
 	repo := NewBusinessRepository()
 
 	padaria := sampleBusinessDTO("Padaria Estrela")
 	cafe := sampleBusinessDTO("Cafe do Porto")
 	cafe.Category = "cafe"
+	cafe.City = "Porto"
 
 	if _, err := repo.InsertBusiness(t.Context(), padaria, nil); err != nil {
 		t.Fatalf("insert padaria: %v", err)
@@ -103,7 +105,7 @@ func TestGetBusinessesFiltersByExactName(t *testing.T) {
 		t.Fatalf("insert cafe: %v", err)
 	}
 
-	got, err := repo.GetBusinesses(t.Context(), BusinessQuery{Term: padaria.Name}, nil)
+	got, err := repo.GetBusinesses(t.Context(), BusinessQuery{Term: "estrela"}, nil)
 	if err != nil {
 		t.Fatalf("get businesses: %v", err)
 	}
@@ -111,6 +113,99 @@ func TestGetBusinessesFiltersByExactName(t *testing.T) {
 		t.Fatalf("len = %d, want 1", len(got))
 	}
 	assertBusiness(t, responseFromDTO(got[0].ID, padaria), got[0])
+}
+
+func TestGetBusinessesFiltersByCategoryAndCity(t *testing.T) {
+	resetTables(t)
+	repo := NewBusinessRepository()
+
+	padaria := sampleBusinessDTO("Padaria Estrela")
+	cafe := sampleBusinessDTO("Cafe do Porto")
+	cafe.Category = "cafe"
+	cafe.City = "Porto"
+
+	if _, err := repo.InsertBusiness(t.Context(), padaria, nil); err != nil {
+		t.Fatalf("insert padaria: %v", err)
+	}
+	insertedCafe, err := repo.InsertBusiness(t.Context(), cafe, nil)
+	if err != nil {
+		t.Fatalf("insert cafe: %v", err)
+	}
+
+	byCategory, err := repo.GetBusinesses(t.Context(), BusinessQuery{Category: "cafe"}, nil)
+	if err != nil {
+		t.Fatalf("filter by category: %v", err)
+	}
+	if len(byCategory) != 1 || byCategory[0].ID != insertedCafe.ID {
+		t.Fatalf("category filter = %+v, want id %s", byCategory, insertedCafe.ID)
+	}
+
+	partialCategory, err := repo.GetBusinesses(t.Context(), BusinessQuery{Category: "caf"}, nil)
+	if err != nil {
+		t.Fatalf("partial category: %v", err)
+	}
+	if len(partialCategory) != 0 {
+		t.Fatalf("partial category len = %d, want 0", len(partialCategory))
+	}
+
+	byCity, err := repo.GetBusinesses(t.Context(), BusinessQuery{City: "Sao Paulo"}, nil)
+	if err != nil {
+		t.Fatalf("filter by city: %v", err)
+	}
+	if len(byCity) != 1 || byCity[0].Name != padaria.Name {
+		t.Fatalf("city filter = %+v, want %s", byCity, padaria.Name)
+	}
+
+	partialCity, err := repo.GetBusinesses(t.Context(), BusinessQuery{City: "paulo"}, nil)
+	if err != nil {
+		t.Fatalf("partial city: %v", err)
+	}
+	if len(partialCity) != 0 {
+		t.Fatalf("partial city len = %d, want 0", len(partialCity))
+	}
+
+	combined, err := repo.GetBusinesses(t.Context(), BusinessQuery{Term: "cafe", Category: "cafe", City: "Porto"}, nil)
+	if err != nil {
+		t.Fatalf("combined filter: %v", err)
+	}
+	if len(combined) != 1 || combined[0].ID != insertedCafe.ID {
+		t.Fatalf("combined filter = %+v, want id %s", combined, insertedCafe.ID)
+	}
+}
+
+func TestGetBusinessesDefaultsSizeToTen(t *testing.T) {
+	resetTables(t)
+	repo := NewBusinessRepository()
+
+	const total = 12
+	for i := 1; i <= total; i++ {
+		dto := sampleBusinessDTO(fmt.Sprintf("Business %02d", i))
+		if _, err := repo.InsertBusiness(t.Context(), dto, nil); err != nil {
+			t.Fatalf("insert %d: %v", i, err)
+		}
+	}
+
+	firstPage, err := repo.GetBusinesses(t.Context(), BusinessQuery{}, nil)
+	if err != nil {
+		t.Fatalf("default page: %v", err)
+	}
+	if len(firstPage) != DefaultBusinessPageSize {
+		t.Fatalf("len = %d, want %d", len(firstPage), DefaultBusinessPageSize)
+	}
+	if firstPage[0].Name != "Business 01" || firstPage[len(firstPage)-1].Name != "Business 10" {
+		t.Fatalf("default page names = %s .. %s", firstPage[0].Name, firstPage[len(firstPage)-1].Name)
+	}
+
+	secondPage, err := repo.GetBusinesses(t.Context(), BusinessQuery{Page: 2, Size: DefaultBusinessPageSize}, nil)
+	if err != nil {
+		t.Fatalf("second page: %v", err)
+	}
+	if len(secondPage) != total-DefaultBusinessPageSize {
+		t.Fatalf("second page len = %d, want %d", len(secondPage), total-DefaultBusinessPageSize)
+	}
+	if secondPage[0].Name != "Business 11" {
+		t.Fatalf("second page starts at %s", secondPage[0].Name)
+	}
 }
 
 func TestGetBusinessesEmptyTermReturnsAll(t *testing.T) {

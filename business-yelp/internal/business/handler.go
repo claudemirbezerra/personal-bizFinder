@@ -29,21 +29,20 @@ func init() {
 // GetBusinesses godoc
 //
 //	@Summary		List businesses
-//	@Description	Search businesses by term, category and location. An empty result returns 404.
+//	@Description	Search businesses by name, category and city. The term matches when the name contains the value. Category and location must match exactly. Page size defaults to 10. An empty result returns 404.
 //	@Tags			businesses
 //	@Produce		json
-//	@Param			term		query		string	false	"Search term"
+//	@Param			term		query		string	false	"Name contains"
 //	@Param			category	query		string	false	"Business category"
-//	@Param			location	query		string	false	"City or location"
-//	@Param			page		query		int		false	"Page number"
-//	@Param			size		query		int		false	"Page size"
+//	@Param			location	query		string	false	"City"
+//	@Param			page		query		int		false	"Page number, starting at 1"
+//	@Param			size		query		int		false	"Page size. Defaults to 10"
 //	@Success		200			{array}		domain.BusinessResponse
 //	@Failure		400			{object}	common.DefaultResponse
 //	@Failure		404
 //	@Failure		500			{object}	common.DefaultResponse
 //	@Router			/businesses [get]
 func GetBusinesses(c *fiber.Ctx) error {
-	// TODO implement the logic to get businesses
 	term := c.Query("term")
 	category := c.Query("category")
 	location := c.Query("location")

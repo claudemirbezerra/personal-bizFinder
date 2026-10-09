@@ -28,8 +28,13 @@ func NewService() *BusinessServiceImpl {
 
 func (b *BusinessServiceImpl) GetBusinesses(ctx context.Context, request domain.GetBusinessesRequest) ([]domain.BusinessResponse, error) {
 	page := request.Page
-	if page < 0 {
+	if page < 1 {
 		page = 1
+	}
+
+	size := request.Size
+	if size < 1 {
+		size = postgres.DefaultBusinessPageSize
 	}
 
 	defaultQuery := postgres.BusinessQuery{
@@ -37,7 +42,7 @@ func (b *BusinessServiceImpl) GetBusinesses(ctx context.Context, request domain.
 		Category: request.Category,
 		City:     request.Location,
 		Page:     page,
-		Size:     request.Size,
+		Size:     size,
 	}
 
 	businesses, err := b.businessRepository.GetBusinesses(ctx, defaultQuery, nil)

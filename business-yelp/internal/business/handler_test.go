@@ -121,7 +121,7 @@ func TestE2EGetBusinessesFiltersByTerm(t *testing.T) {
 	cafe := postBusiness(t, cafeDTO)
 
 	byName := url.Values{}
-	byName.Set("term", padariaDTO.Name)
+	byName.Set("term", "estrela")
 	got := getBusinesses(t, byName)
 	assertBusiness(t, []domain.BusinessResponse{padaria}, got)
 
@@ -132,6 +132,11 @@ func TestE2EGetBusinessesFiltersByTerm(t *testing.T) {
 	got = getBusinesses(t, withPage)
 	assertBusiness(t, []domain.BusinessResponse{padaria}, got)
 
+	byCategory := url.Values{}
+	byCategory.Set("category", "cafe")
+	got = getBusinesses(t, byCategory)
+	assertBusiness(t, []domain.BusinessResponse{cafe}, got)
+
 	all := sortedByName(getBusinesses(t, nil))
 	want := sortedByName([]domain.BusinessResponse{cafe, padaria})
 	assertBusiness(t, want, all)
@@ -140,6 +145,62 @@ func TestE2EGetBusinessesFiltersByTerm(t *testing.T) {
 	missing.Set("term", "missing")
 	status, header, body := request(t, http.MethodGet, GetBusinessesHandlerPath+"?"+missing.Encode(), "")
 	assertNotFound(t, status, header, body)
+}
+
+func TestE2EGetBusinessesFiltersByLocation(t *testing.T) {
+	t.Log("The location query parameter matches the city exactly")
+	resetTables(t)
+
+	saoPaulo := sampleBusinessDTO("Padaria Estrela")
+	porto := sampleBusinessDTO("Cafe do Porto")
+	porto.City = "Porto"
+	porto.Category = "cafe"
+
+	createdSaoPaulo := postBusiness(t, saoPaulo)
+	createdPorto := postBusiness(t, porto)
+
+	byCity := url.Values{}
+	byCity.Set("location", "Sao Paulo")
+	got := getBusinesses(t, byCity)
+	assertBusiness(t, []domain.BusinessResponse{createdSaoPaulo}, got)
+
+	partial := url.Values{}
+	partial.Set("location", "paulo")
+	status, header, body := request(t, http.MethodGet, GetBusinessesHandlerPath+"?"+partial.Encode(), "")
+	assertNotFound(t, status, header, body)
+
+	combined := url.Values{}
+	combined.Set("term", "cafe")
+	combined.Set("category", "cafe")
+	combined.Set("location", "Porto")
+	got = getBusinesses(t, combined)
+	assertBusiness(t, []domain.BusinessResponse{createdPorto}, got)
+}
+
+func TestE2EGetBusinessesDefaultsSizeToTen(t *testing.T) {
+	t.Log("Omitting size returns at most 10 businesses, and page walks the rest")
+	resetTables(t)
+
+	const total = 12
+	for i := 1; i <= total; i++ {
+		postBusiness(t, sampleBusinessDTO(fmt.Sprintf("Business %02d", i)))
+	}
+
+	firstPage := getBusinesses(t, nil)
+	if len(firstPage) != 10 {
+		t.Fatalf("len = %d, want 10", len(firstPage))
+	}
+	if firstPage[0].Name != "Business 01" || firstPage[9].Name != "Business 10" {
+		t.Fatalf("first page = %s .. %s", firstPage[0].Name, firstPage[9].Name)
+	}
+
+	second := url.Values{}
+	second.Set("page", "2")
+	second.Set("size", "10")
+	secondPage := getBusinesses(t, second)
+	if len(secondPage) != 2 || secondPage[0].Name != "Business 11" || secondPage[1].Name != "Business 12" {
+		t.Fatalf("second page = %+v", secondPage)
+	}
 }
 
 func TestE2EPostBusinessRejectsInvalidBody(t *testing.T) {

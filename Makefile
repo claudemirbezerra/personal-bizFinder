@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 MIGRATIONS_PATH := infra/migrate/migrations
 COMPOSE := docker compose --env-file ../.env
-# .env no Windows costuma vir com CRLF; o \r quebra usuário, senha e DATABASE_URL.
+# .env on Windows often has CRLF; the \r breaks user, password and DATABASE_URL.
 LOAD_ENV = envfile=$$(mktemp); sed 's/\r$$//' .env > "$$envfile"; set -a; . "$$envfile"; set +a; rm -f "$$envfile"
 
 .PHONY: migrate-create
@@ -30,8 +30,8 @@ deps/up:
 deps/down:
 	@cd infra && $(COMPOSE) down -v
 
-# Regenera o Swagger quando um .go do business-yelp muda ou entra no pacote.
-# go:generate em business-yelp/main.go é a fonte do comando do swag.
+# Regenerates Swagger when a business-yelp .go file changes or is added.
+# go:generate in business-yelp/main.go is the source of the swag command.
 SWAGGER_SPEC := business-yelp/docs/docs.go
 SWAGGER_SOURCES := $(filter-out %_test.go business-yelp/docs/%,$(wildcard \
 	business-yelp/*.go \
