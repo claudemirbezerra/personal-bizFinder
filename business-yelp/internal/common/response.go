@@ -7,6 +7,7 @@ import (
 	"github.com/gofiber/fiber/v2"
 )
 
+// DefaultResponse is the JSON body returned for request errors.
 type DefaultResponse struct {
 	Message string `json:"message"`
 	Code    string `json:"code,omitempty"`
