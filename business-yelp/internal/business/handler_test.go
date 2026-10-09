@@ -1,1 +1,445 @@
+//go:build e2e
+
 package business
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"sort"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/claudemirbezera/business-yelp/internal/common"
+	"github.com/claudemirbezera/business-yelp/internal/domain"
+	"github.com/claudemirbezera/business-yelp/internal/repository/postgres"
+	"github.com/claudemirbezera/business-yelp/internal/testutil"
+	"github.com/gofiber/fiber/v2"
+	"github.com/google/go-cmp/cmp"
+)
+
+// End-to-end tests send HTTP requests through the business handlers, the real
+// service, and Postgres. They are behind the e2e build tag so `go test ./...`
+// stays a unit-test run and does not need Docker.
+//
+//	go test -tags=e2e ./internal/business/ -run TestE2E -count=1
+
+var (
+	pg  *testutil.Postgres
+	app *fiber.App
+)
+
+func TestMain(m *testing.M) {
+	code := 1
+	defer func() { os.Exit(code) }()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	defer cancel()
+
+	var err error
+	pg, err = testutil.StartPostgres(ctx)
+	if pg != nil {
+		defer func() {
+			termCtx, termCancel := context.WithTimeout(context.Background(), 30*time.Second)
+			defer termCancel()
+			if termErr := pg.Terminate(termCtx); termErr != nil {
+				fmt.Fprintf(os.Stderr, "terminate postgres: %v\n", termErr)
+			}
+		}()
+	}
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "postgres e2e setup: %v\n", err)
+		return
+	}
+
+	// Handlers call the service created in init. That service reads the pools
+	// postgres.Setup opens, so the container has to be ready before any request.
+	if err := postgres.Setup(); err != nil {
+		fmt.Fprintf(os.Stderr, "postgres setup: %v\n", err)
+		return
+	}
+	app = newBusinessApp()
+
+	code = m.Run()
+}
+
+func TestE2EPostAndGetBusinessByID(t *testing.T) {
+	t.Log("Create a business over HTTP and read the same record back by id")
+	resetTables(t)
+
+	dto := sampleBusinessDTO("Padaria Estrela")
+	created := postBusiness(t, dto)
+	if created.ID == "" {
+		t.Fatal("created business has an empty id")
+	}
+	assertBusiness(t, responseFromDTO(created.ID, dto), created)
+
+	got := getBusinessByID(t, created.ID)
+	assertBusiness(t, created, got)
+}
+
+func TestE2EGetBusinessByIDNotFound(t *testing.T) {
+	t.Log("A missing numeric id returns 404 with an empty body")
+	resetTables(t)
+
+	status, header, body := request(t, http.MethodGet, businessByIDPath("999999"), "")
+	assertNotFound(t, status, header, body)
+}
+
+func TestE2EGetBusinessByIDNonNumeric(t *testing.T) {
+	t.Log("A non-numeric id reaches Postgres and comes back as an internal error")
+	resetTables(t)
+
+	status, header, body := request(t, http.MethodGet, businessByIDPath("not-a-number"), "")
+	assertErrorContains(t, status, header, body, http.StatusInternalServerError, "error scanning business row")
+}
+
+func TestE2EGetBusinessesEmpty(t *testing.T) {
+	t.Log("Listing businesses when the table is empty returns 404")
+	resetTables(t)
+
+	status, header, body := request(t, http.MethodGet, GetBusinessesHandlerPath, "")
+	assertNotFound(t, status, header, body)
+}
+
+func TestE2EGetBusinessesFiltersByTerm(t *testing.T) {
+	t.Log("The term query parameter filters the list that was stored through POST")
+	resetTables(t)
+
+	padariaDTO := sampleBusinessDTO("Padaria Estrela")
+	cafeDTO := sampleBusinessDTO("Cafe do Porto")
+	cafeDTO.Category = "cafe"
+
+	padaria := postBusiness(t, padariaDTO)
+	cafe := postBusiness(t, cafeDTO)
+
+	byName := url.Values{}
+	byName.Set("term", padariaDTO.Name)
+	got := getBusinesses(t, byName)
+	assertBusiness(t, []domain.BusinessResponse{padaria}, got)
+
+	withPage := url.Values{}
+	withPage.Set("term", padariaDTO.Name)
+	withPage.Set("page", "1")
+	withPage.Set("size", "10")
+	got = getBusinesses(t, withPage)
+	assertBusiness(t, []domain.BusinessResponse{padaria}, got)
+
+	all := sortedByName(getBusinesses(t, nil))
+	want := sortedByName([]domain.BusinessResponse{cafe, padaria})
+	assertBusiness(t, want, all)
+
+	missing := url.Values{}
+	missing.Set("term", "missing")
+	status, header, body := request(t, http.MethodGet, GetBusinessesHandlerPath+"?"+missing.Encode(), "")
+	assertNotFound(t, status, header, body)
+}
+
+func TestE2EPostBusinessRejectsInvalidBody(t *testing.T) {
+	tests := []struct {
+		about string
+		name  string
+		body  string
+	}{
+		{
+			about: "Malformed JSON is rejected before the database",
+			name:  "Malformed JSON",
+			body:  "{",
+		},
+		{
+			about: "An empty object fails domain validation",
+			name:  "Missing fields",
+			body:  "{}",
+		},
+		{
+			about: "A body with only the name fails domain validation",
+			name:  "Incomplete body",
+			body:  `{"name":"Padaria Estrela"}`,
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			t.Log(test.about)
+			resetTables(t)
+
+			wantMessage := "Invalid request body"
+			var dto domain.BusinessDTO
+			if err := json.Unmarshal([]byte(test.body), &dto); err == nil {
+				verr := dto.Validate(http.MethodPost)
+				if verr == nil {
+					t.Fatal("fixture should fail validation")
+				}
+				wantMessage = verr.Error()
+			}
+
+			status, header, body := request(t, http.MethodPost, PostBusinessHandlerPath, test.body)
+			assertError(t, status, header, body, http.StatusBadRequest, wantMessage)
+
+			status, header, body = request(t, http.MethodGet, GetBusinessesHandlerPath, "")
+			assertNotFound(t, status, header, body)
+		})
+	}
+}
+
+func TestE2EGetBusinessesRejectsInvalidPagination(t *testing.T) {
+	tests := []struct {
+		about           string
+		name            string
+		query           string
+		expectedMessage string
+	}{
+		{
+			about:           "A non-integer page is rejected",
+			name:            "Invalid page",
+			query:           "page=abc",
+			expectedMessage: "abc is not a valid integer for page",
+		},
+		{
+			about:           "A non-integer size is rejected",
+			name:            "Invalid size",
+			query:           "size=nope",
+			expectedMessage: "nope is not a valid integer for size",
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			t.Log(test.about)
+			resetTables(t)
+
+			status, header, body := request(t, http.MethodGet, GetBusinessesHandlerPath+"?"+test.query, "")
+			assertError(t, status, header, body, http.StatusBadRequest, test.expectedMessage)
+		})
+	}
+}
+
+func newBusinessApp() *fiber.App {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Get(GetBusinessesHandlerPath, GetBusinesses)
+	app.Get(GetBusinessByIdHandlerPath, GetBusinessById)
+	app.Post(PostBusinessHandlerPath, PostBusiness)
+	return app
+}
+
+func resetTables(t *testing.T) {
+	t.Helper()
+	if err := pg.Truncate(t.Context()); err != nil {
+		t.Fatalf("reset tables: %v", err)
+	}
+}
+
+func postBusiness(t *testing.T, dto domain.BusinessDTO) domain.BusinessResponse {
+	t.Helper()
+	payload, err := json.Marshal(dto)
+	if err != nil {
+		t.Fatalf("marshal business: %v", err)
+	}
+
+	status, header, body := request(t, http.MethodPost, PostBusinessHandlerPath, string(payload))
+	if status != http.StatusCreated {
+		t.Fatalf("status = %d, want %d, body = %s", status, http.StatusCreated, body)
+	}
+	return decodeBusiness(t, header, body)
+}
+
+func getBusinessByID(t *testing.T, id string) domain.BusinessResponse {
+	t.Helper()
+	status, header, body := request(t, http.MethodGet, businessByIDPath(id), "")
+	if status != http.StatusOK {
+		t.Fatalf("status = %d, want %d, body = %s", status, http.StatusOK, body)
+	}
+	return decodeBusiness(t, header, body)
+}
+
+func getBusinesses(t *testing.T, query url.Values) []domain.BusinessResponse {
+	t.Helper()
+	path := GetBusinessesHandlerPath
+	if len(query) > 0 {
+		path += "?" + query.Encode()
+	}
+
+	status, header, body := request(t, http.MethodGet, path, "")
+	if status != http.StatusOK {
+		t.Fatalf("status = %d, want %d, body = %s", status, http.StatusOK, body)
+	}
+	assertJSONContentType(t, header)
+
+	var raw []map[string]any
+	if err := json.Unmarshal(body, &raw); err != nil {
+		t.Fatalf("decode business list: %v\nbody = %s", err, body)
+	}
+	for i, item := range raw {
+		assertBusinessKeys(t, item, fmt.Sprintf("item %d", i))
+	}
+
+	var got []domain.BusinessResponse
+	if err := json.Unmarshal(body, &got); err != nil {
+		t.Fatalf("decode business list: %v\nbody = %s", err, body)
+	}
+	return got
+}
+
+func decodeBusiness(t *testing.T, header http.Header, body []byte) domain.BusinessResponse {
+	t.Helper()
+	assertJSONContentType(t, header)
+
+	var raw map[string]any
+	if err := json.Unmarshal(body, &raw); err != nil {
+		t.Fatalf("decode business: %v\nbody = %s", err, body)
+	}
+	assertBusinessKeys(t, raw, "business")
+
+	var got domain.BusinessResponse
+	if err := json.Unmarshal(body, &got); err != nil {
+		t.Fatalf("decode business: %v\nbody = %s", err, body)
+	}
+	return got
+}
+
+func request(t *testing.T, method, path, body string) (int, http.Header, []byte) {
+	t.Helper()
+
+	var reader io.Reader
+	if body != "" {
+		reader = strings.NewReader(body)
+	}
+	req := httptest.NewRequest(method, path, reader)
+	if body != "" {
+		req.Header.Set("Content-Type", "application/json")
+	}
+
+	resp, err := app.Test(req, -1)
+	if err != nil {
+		t.Fatalf("%s %s: %v", method, path, err)
+	}
+	defer resp.Body.Close()
+
+	payload, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatalf("read body: %v", err)
+	}
+	return resp.StatusCode, resp.Header, payload
+}
+
+func assertError(t *testing.T, status int, header http.Header, body []byte, wantStatus int, wantMessage string) {
+	t.Helper()
+	if status != wantStatus {
+		t.Fatalf("status = %d, want %d, body = %s", status, wantStatus, body)
+	}
+	assertJSONContentType(t, header)
+
+	var got common.DefaultResponse
+	if err := json.Unmarshal(body, &got); err != nil {
+		t.Fatalf("decode error body: %v\nbody = %s", err, body)
+	}
+	want := common.DefaultResponse{Message: wantMessage}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Fatalf("error body mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func assertErrorContains(t *testing.T, status int, header http.Header, body []byte, wantStatus int, fragment string) {
+	t.Helper()
+	if status != wantStatus {
+		t.Fatalf("status = %d, want %d, body = %s", status, wantStatus, body)
+	}
+	assertJSONContentType(t, header)
+
+	var got common.DefaultResponse
+	if err := json.Unmarshal(body, &got); err != nil {
+		t.Fatalf("decode error body: %v\nbody = %s", err, body)
+	}
+	if !strings.Contains(got.Message, fragment) {
+		t.Fatalf("message = %q, want it to contain %q", got.Message, fragment)
+	}
+	if got.Code != "" {
+		t.Fatalf("code = %q, want empty", got.Code)
+	}
+}
+
+func assertNotFound(t *testing.T, status int, header http.Header, body []byte) {
+	t.Helper()
+	if status != http.StatusNotFound {
+		t.Fatalf("status = %d, want %d, body = %s", status, http.StatusNotFound, body)
+	}
+	if len(bytes.TrimSpace(body)) != 0 {
+		t.Fatalf("body = %q, want empty", body)
+	}
+	if got := header.Get("X-Content-Type-Options"); got != "nosniff" {
+		t.Fatalf("X-Content-Type-Options = %q, want nosniff", got)
+	}
+}
+
+func assertJSONContentType(t *testing.T, header http.Header) {
+	t.Helper()
+	if got := header.Get("Content-Type"); got != "application/json" {
+		t.Fatalf("Content-Type = %q, want application/json", got)
+	}
+}
+
+func assertBusinessKeys(t *testing.T, raw map[string]any, what string) {
+	t.Helper()
+	got := make([]string, 0, len(raw))
+	for key := range raw {
+		got = append(got, key)
+	}
+	sort.Strings(got)
+	want := []string{"avg_rating", "category", "city", "description", "id", "name", "ranking_score", "review_count"}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Fatalf("%s json fields mismatch (-want +got):\n%s", what, diff)
+	}
+}
+
+func assertBusiness[T any](t *testing.T, want, got T) {
+	t.Helper()
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Fatalf("business mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func businessByIDPath(id string) string {
+	return "/businesses/" + url.PathEscape(id)
+}
+
+func sampleBusinessDTO(name string) domain.BusinessDTO {
+	return domain.BusinessDTO{
+		Name:         name,
+		Description:  "Pão e café da manhã",
+		Category:     "bakery",
+		City:         "Sao Paulo",
+		State:        "SP",
+		Country:      "BR",
+		Lat:          -23.5505,
+		Lng:          -46.6333,
+		AvgRating:    4.5,
+		ReviewCount:  3,
+		RankingScore: 12.25,
+	}
+}
+
+func responseFromDTO(id string, dto domain.BusinessDTO) domain.BusinessResponse {
+	return domain.BusinessResponse{
+		ID:           id,
+		Name:         dto.Name,
+		Description:  dto.Description,
+		Category:     dto.Category,
+		City:         dto.City,
+		AvgRating:    dto.AvgRating,
+		ReviewCount:  dto.ReviewCount,
+		RankingScore: dto.RankingScore,
+	}
+}
+
+func sortedByName(businesses []domain.BusinessResponse) []domain.BusinessResponse {
+	out := append([]domain.BusinessResponse(nil), businesses...)
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	return out
+}

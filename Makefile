@@ -37,6 +37,10 @@ run/business:
 test/integration:
 	@cd business-yelp && go test -tags=integration ./internal/repository/postgres/ -count=1
 
+.PHONY: test/e2e
+test/e2e:
+	@cd business-yelp && go test -tags=e2e ./internal/business/ -run TestE2E -count=1
+
 # Extra goal is the migration name: make migration create_reviews
 %:
 	@:
