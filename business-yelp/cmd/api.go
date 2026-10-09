@@ -48,7 +48,7 @@ var corsConfig = cors.Config{
 }
 
 func startHttp() error {
-	// TODO ddTrace no futuro
+	// TODO add Datadog tracing later
 	err := postgres.Setup()
 	if err != nil {
 		return err
@@ -82,7 +82,7 @@ func CreateApp() *fiber.App {
 		app.Use(pprof.New())
 	}
 
-	// TODO Add dd trace depois
+	// TODO add Datadog tracing later
 
 	app.Use(compress.New())
 	app.Use(recover.New())
@@ -127,7 +127,7 @@ func subscribeShutdown(start, stop func(ctx context.Context) error) {
 	})
 
 	if err := g.Wait(); err != nil {
-		// TODO implementar logger
+		// TODO implement a logger
 		//logger.Errorf(context.Background(), "exit reason: %v", err)
 		log.Println("exit reason: ", err)
 	}

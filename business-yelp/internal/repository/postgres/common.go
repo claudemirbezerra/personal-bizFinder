@@ -51,7 +51,7 @@ func Query(query string, args ...any) (rows *sql.Rows, err error) {
 }
 
 func setupDbInstance(connectionString string) (db *sql.DB, err error) {
-	// TODO habilitar DD depois
+	// TODO enable Datadog tracing later
 	if common.GetEnvBool("ENABLE_DD_DATABASE_TRACE") {
 		sqltrace.Register("pgx", &pgx.Driver{},
 			sqltrace.WithServiceName("personal-yelp-db"))

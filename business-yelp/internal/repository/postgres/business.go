@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 	"sync"
 
 	sq "github.com/Masterminds/squirrel"
@@ -17,6 +18,10 @@ import (
 // businessResponseColumns matches scanBusiness. pgx returns bigint as int64 and
 // numeric as text, so the casts keep values in the types database/sql expects.
 const businessResponseColumns = "id::text, name, description, category, city, avg_rating::float8, review_count, ranking_score::float8"
+
+// DefaultBusinessPageSize caps a search when the caller omits size, so a list
+// request cannot scan the whole table.
+const DefaultBusinessPageSize = 10
 
 type BusinessQuery struct {
 	Term     string
@@ -43,7 +48,7 @@ var (
 )
 
 type businessRepositoryImpl struct {
-	// TODO add redis depois
+	// TODO add redis later
 }
 
 func NewBusinessRepository() BusinessRepository {
@@ -54,7 +59,7 @@ func NewBusinessRepository() BusinessRepository {
 }
 
 func (r businessRepositoryImpl) GetBusinesses(ctx context.Context, queryParams BusinessQuery, tx repository.Transaction) (businesses []domain.BusinessResponse, err error) {
-	ctx, cancel := context.WithTimeout(ctx, common.GetEnvDurationMiliseconds("DB_TIMEOUT_MILLIS_POSTGRES"))
+	ctx, cancel := context.WithTimeout(ctx, common.GetEnvDurationMilliseconds("DB_TIMEOUT_MILLIS_POSTGRES"))
 	defer cancel()
 
 	query, values, err := buildQueryGetBusinesses(queryParams)
@@ -89,7 +94,7 @@ func (r businessRepositoryImpl) GetBusinesses(ctx context.Context, queryParams B
 }
 
 func (r businessRepositoryImpl) GetBusinessById(ctx context.Context, id string, tx repository.Transaction) (business domain.BusinessResponse, err error) {
-	ctx, cancel := context.WithTimeout(ctx, common.GetEnvDurationMiliseconds("DB_TIMEOUT_MILLIS_POSTGRES"))
+	ctx, cancel := context.WithTimeout(ctx, common.GetEnvDurationMilliseconds("DB_TIMEOUT_MILLIS_POSTGRES"))
 	defer cancel()
 
 	query := "SELECT " + businessResponseColumns + " FROM business.businesses WHERE id = $1::bigint"
@@ -112,7 +117,7 @@ func (r businessRepositoryImpl) GetBusinessById(ctx context.Context, id string, 
 }
 
 func (r businessRepositoryImpl) InsertBusiness(ctx context.Context, business domain.BusinessDTO, tx repository.Transaction) (businessResponse domain.BusinessResponse, err error) {
-	ctx, cancel := context.WithTimeout(ctx, common.GetEnvDurationMiliseconds("DB_TIMEOUT_MILLIS_POSTGRES"))
+	ctx, cancel := context.WithTimeout(ctx, common.GetEnvDurationMilliseconds("DB_TIMEOUT_MILLIS_POSTGRES"))
 	defer cancel()
 	args := []interface{}{
 		business.Name,
@@ -146,28 +151,43 @@ func (r businessRepositoryImpl) InsertBusiness(ctx context.Context, business dom
 }
 
 func buildQueryGetBusinesses(queryParams BusinessQuery) (string, []interface{}, error) {
-	fields := businessResponseColumns
+	page, size := normalizeBusinessPage(queryParams)
 
-	queryBuilder := psql.Select(fields).
+	queryBuilder := psql.Select(businessResponseColumns).
 		From("business.businesses")
 
-	operationDefault := []sq.Eq{}
-
-	// TODO melhorar para contain depois
 	if queryParams.Term != "" {
-		operationDefault = append(operationDefault, sq.Eq{"name": queryParams.Term})
+		queryBuilder = queryBuilder.Where(sq.ILike{"name": likeContains(queryParams.Term)})
+	}
+	if queryParams.Category != "" {
+		queryBuilder = queryBuilder.Where(sq.Eq{"category": queryParams.Category})
+	}
+	if queryParams.City != "" {
+		queryBuilder = queryBuilder.Where(sq.Eq{"city": queryParams.City})
 	}
 
-	// TODO fazer outros filtros depois
+	return queryBuilder.
+		OrderBy("name ASC", "id ASC").
+		Limit(uint64(size)).
+		Offset(uint64((page - 1) * size)).
+		ToSql()
+}
 
-	operationsDefault := sq.And{}
-	for _, v := range operationDefault {
-		operationsDefault = append(operationsDefault, v)
+func normalizeBusinessPage(queryParams BusinessQuery) (page, size int) {
+	page = queryParams.Page
+	if page < 1 {
+		page = 1
 	}
+	size = queryParams.Size
+	if size < 1 {
+		size = DefaultBusinessPageSize
+	}
+	return page, size
+}
 
-	queryBuilder = queryBuilder.Where(operationsDefault)
-
-	return queryBuilder.ToSql()
+func likeContains(value string) string {
+	escaped := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(value)
+	return "%" + escaped + "%"
 }
 
 type scanner interface {

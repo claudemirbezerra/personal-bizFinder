@@ -66,10 +66,11 @@ info:
 paths:
   /businesses:
     get:
-      description: Search businesses by term, category and location. An empty result
-        returns 404.
+      description: Search businesses by name, category and city. The term matches
+        when the name contains the value. Category and location must match exactly.
+        Page size defaults to 10. An empty result returns 404.
       parameters:
-      - description: Search term
+      - description: Name contains
         in: query
         name: term
         type: string
@@ -77,15 +78,15 @@ paths:
         in: query
         name: category
         type: string
-      - description: City or location
+      - description: City
         in: query
         name: location
         type: string
-      - description: Page number
+      - description: Page number, starting at 1
         in: query
         name: page
         type: integer
-      - description: Page size
+      - description: Page size. Defaults to 10
         in: query
         name: size
         type: integer
