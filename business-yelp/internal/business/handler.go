@@ -29,12 +29,13 @@ func init() {
 // GetBusinesses godoc
 //
 //	@Summary		List businesses
-//	@Description	Search businesses by name, category and city. The term matches when the name contains the value. Category and location must match exactly. Page size defaults to 10. An empty result returns 404.
+//	@Description	Search businesses by name, category and location. q matches when the name contains the value. term is an alias of q; q wins when both are set. Category must match exactly. location matches city or state exactly. Page size defaults to 10. An empty result returns 404.
 //	@Tags			businesses
 //	@Produce		json
-//	@Param			term		query		string	false	"Name contains"
+//	@Param			q			query		string	false	"Name contains"
+//	@Param			term		query		string	false	"Alias of q"
 //	@Param			category	query		string	false	"Business category"
-//	@Param			location	query		string	false	"City"
+//	@Param			location	query		string	false	"City or state, exact match"
 //	@Param			page		query		int		false	"Page number, starting at 1"
 //	@Param			size		query		int		false	"Page size. Defaults to 10"
 //	@Success		200			{array}		domain.BusinessResponse
@@ -43,9 +44,9 @@ func init() {
 //	@Failure		500			{object}	common.DefaultResponse
 //	@Router			/businesses [get]
 func GetBusinesses(c *fiber.Ctx) error {
-	term := c.Query("term")
-	category := c.Query("category")
-	location := c.Query("location")
+	term := queryTerm(c)
+	category := strings.TrimSpace(c.Query("category"))
+	location := strings.TrimSpace(c.Query("location"))
 	pageQuery := c.Query("page")
 	sizeQuery := c.Query("size")
 
@@ -134,4 +135,11 @@ func PostBusiness(c *fiber.Ctx) error {
 	}
 
 	return common.WriteJSONResponse(c, http.StatusCreated, resp)
+}
+
+func queryTerm(c *fiber.Ctx) string {
+	if q := strings.TrimSpace(c.Query("q")); q != "" {
+		return q
+	}
+	return strings.TrimSpace(c.Query("term"))
 }

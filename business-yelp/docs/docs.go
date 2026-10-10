@@ -17,7 +17,7 @@ const docTemplate = `{
     "paths": {
         "/businesses": {
             "get": {
-                "description": "Search businesses by name, category and city. The term matches when the name contains the value. Category and location must match exactly. Page size defaults to 10. An empty result returns 404.",
+                "description": "Search businesses by name, category and location. q matches when the name contains the value. term is an alias of q; q wins when both are set. Category must match exactly. location matches city or state exactly. Page size defaults to 10. An empty result returns 404.",
                 "produces": [
                     "application/json"
                 ],
@@ -29,6 +29,12 @@ const docTemplate = `{
                     {
                         "type": "string",
                         "description": "Name contains",
+                        "name": "q",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Alias of q",
                         "name": "term",
                         "in": "query"
                     },
@@ -40,7 +46,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "City",
+                        "description": "City or state, exact match",
                         "name": "location",
                         "in": "query"
                     },
@@ -251,6 +257,9 @@ const docTemplate = `{
                 },
                 "review_count": {
                     "type": "integer"
+                },
+                "state": {
+                    "type": "string"
                 }
             }
         }

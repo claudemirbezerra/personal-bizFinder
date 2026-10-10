@@ -17,7 +17,7 @@ import (
 
 // businessResponseColumns matches scanBusiness. pgx returns bigint as int64 and
 // numeric as text, so the casts keep values in the types database/sql expects.
-const businessResponseColumns = "id::text, name, description, category, city, avg_rating::float8, review_count, ranking_score::float8"
+const businessResponseColumns = "id::text, name, description, category, city, state, avg_rating::float8, review_count, ranking_score::float8"
 
 // DefaultBusinessPageSize caps a search when the caller omits size, so a list
 // request cannot scan the whole table.
@@ -163,7 +163,10 @@ func buildQueryGetBusinesses(queryParams BusinessQuery) (string, []interface{}, 
 		queryBuilder = queryBuilder.Where(sq.Eq{"category": queryParams.Category})
 	}
 	if queryParams.City != "" {
-		queryBuilder = queryBuilder.Where(sq.Eq{"city": queryParams.City})
+		queryBuilder = queryBuilder.Where(sq.Or{
+			sq.Eq{"city": queryParams.City},
+			sq.Eq{"state": queryParams.City},
+		})
 	}
 
 	return queryBuilder.
@@ -207,6 +210,7 @@ func scanBusiness(s scanner) (domain.BusinessResponse, error) {
 		&description,
 		&business.Category,
 		&business.City,
+		&business.State,
 		&avgRating,
 		&reviewCount,
 		&rankingScore,

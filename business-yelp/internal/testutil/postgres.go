@@ -64,6 +64,7 @@ func StartPostgres(ctx context.Context) (*Postgres, error) {
 		return pg, fmt.Errorf("container port: %w", err)
 	}
 
+	common.SetEnv("DATABASE_URL", connString)
 	common.SetEnv("DB_HOST_POSTGRES_WRITE", host)
 	common.SetEnv("DB_HOST_POSTGRES_READ", host)
 	common.SetEnv("DB_PORT_POSTGRES", port.Port())

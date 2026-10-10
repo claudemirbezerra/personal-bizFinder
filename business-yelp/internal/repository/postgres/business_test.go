@@ -123,6 +123,7 @@ func TestGetBusinessesFiltersByCategoryAndCity(t *testing.T) {
 	cafe := sampleBusinessDTO("Cafe do Porto")
 	cafe.Category = "cafe"
 	cafe.City = "Porto"
+	cafe.State = "PT"
 
 	if _, err := repo.InsertBusiness(t.Context(), padaria, nil); err != nil {
 		t.Fatalf("insert padaria: %v", err)
@@ -162,6 +163,14 @@ func TestGetBusinessesFiltersByCategoryAndCity(t *testing.T) {
 	}
 	if len(partialCity) != 0 {
 		t.Fatalf("partial city len = %d, want 0", len(partialCity))
+	}
+
+	byState, err := repo.GetBusinesses(t.Context(), BusinessQuery{City: "SP"}, nil)
+	if err != nil {
+		t.Fatalf("filter by state: %v", err)
+	}
+	if len(byState) != 1 || byState[0].Name != padaria.Name {
+		t.Fatalf("state filter = %+v, want %s", byState, padaria.Name)
 	}
 
 	combined, err := repo.GetBusinesses(t.Context(), BusinessQuery{Term: "cafe", Category: "cafe", City: "Porto"}, nil)
@@ -334,6 +343,7 @@ func responseFromDTO(id string, dto domain.BusinessDTO) domain.BusinessResponse 
 		Description:  dto.Description,
 		Category:     dto.Category,
 		City:         dto.City,
+		State:        dto.State,
 		AvgRating:    dto.AvgRating,
 		ReviewCount:  dto.ReviewCount,
 		RankingScore: dto.RankingScore,

@@ -56,6 +56,8 @@ definitions:
         type: number
       review_count:
         type: integer
+      state:
+        type: string
     type: object
 host: localhost:8080
 info:
@@ -66,11 +68,16 @@ info:
 paths:
   /businesses:
     get:
-      description: Search businesses by name, category and city. The term matches
-        when the name contains the value. Category and location must match exactly.
-        Page size defaults to 10. An empty result returns 404.
+      description: Search businesses by name, category and location. q matches when
+        the name contains the value. term is an alias of q; q wins when both are set.
+        Category must match exactly. location matches city or state exactly. Page
+        size defaults to 10. An empty result returns 404.
       parameters:
       - description: Name contains
+        in: query
+        name: q
+        type: string
+      - description: Alias of q
         in: query
         name: term
         type: string
@@ -78,7 +85,7 @@ paths:
         in: query
         name: category
         type: string
-      - description: City
+      - description: City or state, exact match
         in: query
         name: location
         type: string
