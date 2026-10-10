@@ -11,6 +11,7 @@ var config = map[string]string{
 	"POSTGRES_USER":                   "admin",
 	"POSTGRES_PASSWORD":               "personalyelp",
 	"POSTGRES_DB":                     "yelp",
+	"DATABASE_URL":                    "",
 	"HTTP_PORT":                       "8080",
 	"LOG_LEVEL":                       "debug",
 	"HTTP_READ_TIMEOUT":               "5",

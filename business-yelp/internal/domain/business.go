@@ -16,6 +16,7 @@ type BusinessResponse struct {
 	Description  string  `json:"description"`
 	Category     string  `json:"category"`
 	City         string  `json:"city"`
+	State        string  `json:"state"`
 	AvgRating    float64 `json:"avg_rating"`
 	ReviewCount  int     `json:"review_count"`
 	RankingScore float64 `json:"ranking_score"`

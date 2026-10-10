@@ -148,12 +148,13 @@ func TestE2EGetBusinessesFiltersByTerm(t *testing.T) {
 }
 
 func TestE2EGetBusinessesFiltersByLocation(t *testing.T) {
-	t.Log("The location query parameter matches the city exactly")
+	t.Log("location matches city or state exactly, and q filters the name")
 	resetTables(t)
 
 	saoPaulo := sampleBusinessDTO("Padaria Estrela")
 	porto := sampleBusinessDTO("Cafe do Porto")
 	porto.City = "Porto"
+	porto.State = "PT"
 	porto.Category = "cafe"
 
 	createdSaoPaulo := postBusiness(t, saoPaulo)
@@ -162,6 +163,16 @@ func TestE2EGetBusinessesFiltersByLocation(t *testing.T) {
 	byCity := url.Values{}
 	byCity.Set("location", "Sao Paulo")
 	got := getBusinesses(t, byCity)
+	assertBusiness(t, []domain.BusinessResponse{createdSaoPaulo}, got)
+
+	byState := url.Values{}
+	byState.Set("location", "SP")
+	got = getBusinesses(t, byState)
+	assertBusiness(t, []domain.BusinessResponse{createdSaoPaulo}, got)
+
+	byQuery := url.Values{}
+	byQuery.Set("q", "estrela")
+	got = getBusinesses(t, byQuery)
 	assertBusiness(t, []domain.BusinessResponse{createdSaoPaulo}, got)
 
 	partial := url.Values{}
@@ -453,7 +464,7 @@ func assertBusinessKeys(t *testing.T, raw map[string]any, what string) {
 		got = append(got, key)
 	}
 	sort.Strings(got)
-	want := []string{"avg_rating", "category", "city", "description", "id", "name", "ranking_score", "review_count"}
+	want := []string{"avg_rating", "category", "city", "description", "id", "name", "ranking_score", "review_count", "state"}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Fatalf("%s json fields mismatch (-want +got):\n%s", what, diff)
 	}
@@ -493,6 +504,7 @@ func responseFromDTO(id string, dto domain.BusinessDTO) domain.BusinessResponse 
 		Description:  dto.Description,
 		Category:     dto.Category,
 		City:         dto.City,
+		State:        dto.State,
 		AvgRating:    dto.AvgRating,
 		ReviewCount:  dto.ReviewCount,
 		RankingScore: dto.RankingScore,

@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"strings"
 	"sync"
 
 	sq "github.com/Masterminds/squirrel"
@@ -72,11 +73,21 @@ func setupDbInstance(connectionString string) (db *sql.DB, err error) {
 }
 
 func getWriteConnectionString() string {
+	if url := databaseURL(); url != "" {
+		return url
+	}
 	return getConnectionString(common.GetEnv("DB_HOST_POSTGRES_WRITE"), common.GetEnv("DB_PORT_POSTGRES"))
 }
 
 func getReadConnectionString() string {
+	if url := databaseURL(); url != "" {
+		return url
+	}
 	return getConnectionString(common.GetEnv("DB_HOST_POSTGRES_READ"), common.GetEnv("DB_PORT_POSTGRES"))
+}
+
+func databaseURL() string {
+	return strings.TrimSpace(common.GetEnv("DATABASE_URL"))
 }
 
 func getConnectionString(host, port string) string {

@@ -2,9 +2,10 @@ package cmd
 
 import (
 	"context"
-	"log"
+	"log/slog"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 
 	"github.com/claudemirbezera/business-yelp/docs"
@@ -48,6 +49,8 @@ var corsConfig = cors.Config{
 }
 
 func startHttp() error {
+	configureLogger()
+
 	// TODO add Datadog tracing later
 	err := postgres.Setup()
 	if err != nil {
@@ -55,9 +58,11 @@ func startHttp() error {
 	}
 
 	app := CreateApp()
+	addr := listenAddr()
 
 	subscribeShutdown(func(ctx context.Context) error {
-		return app.Listen(":8080")
+		slog.Info("http server listening", "addr", addr)
+		return app.Listen(addr)
 	}, func(ctx context.Context) error {
 		return app.Shutdown()
 	})
@@ -127,8 +132,30 @@ func subscribeShutdown(start, stop func(ctx context.Context) error) {
 	})
 
 	if err := g.Wait(); err != nil {
-		// TODO implement a logger
-		//logger.Errorf(context.Background(), "exit reason: %v", err)
-		log.Println("exit reason: ", err)
+		slog.Error("http server stopped", "err", err)
 	}
+}
+
+func listenAddr() string {
+	port := strings.TrimSpace(common.GetEnv("HTTP_PORT"))
+	if port == "" {
+		port = "8080"
+	}
+	if strings.HasPrefix(port, ":") {
+		return port
+	}
+	return ":" + port
+}
+
+func configureLogger() {
+	level := slog.LevelInfo
+	switch strings.ToLower(strings.TrimSpace(common.GetEnv("LOG_LEVEL"))) {
+	case "debug":
+		level = slog.LevelDebug
+	case "warn", "warning":
+		level = slog.LevelWarn
+	case "error":
+		level = slog.LevelError
+	}
+	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: level})))
 }
