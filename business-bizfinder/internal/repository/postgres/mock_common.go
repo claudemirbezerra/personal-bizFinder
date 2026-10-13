@@ -4,7 +4,7 @@ import (
 	"context"
 	"database/sql"
 
-	"github.com/claudemirbezera/business-yelp/internal/repository"
+	"github.com/claudemirbezera/business-bizfinder/internal/repository"
 )
 
 type MockDatabaseCommons struct {

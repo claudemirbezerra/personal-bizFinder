@@ -9,9 +9,9 @@ import (
 	"sync"
 
 	sq "github.com/Masterminds/squirrel"
-	"github.com/claudemirbezera/business-yelp/internal/common"
-	"github.com/claudemirbezera/business-yelp/internal/domain"
-	"github.com/claudemirbezera/business-yelp/internal/repository"
+	"github.com/claudemirbezera/business-bizfinder/internal/common"
+	"github.com/claudemirbezera/business-bizfinder/internal/domain"
+	"github.com/claudemirbezera/business-bizfinder/internal/repository"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
 

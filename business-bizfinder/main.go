@@ -1,8 +1,8 @@
 package main
 
-import "github.com/claudemirbezera/business-yelp/cmd"
+import "github.com/claudemirbezera/business-bizfinder/cmd"
 
-// @title       Business Yelp API
+// @title       Business Bizfinder API
 // @version     1.0
 // @description API that provides business information and reviews.
 // @host        localhost:8080

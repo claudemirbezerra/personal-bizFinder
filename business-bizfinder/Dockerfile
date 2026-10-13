@@ -10,13 +10,13 @@ COPY . .
 RUN CGO_ENABLED=0 GOOS=linux go build \
     -trimpath \
     -ldflags="-s -w" \
-    -o /out/business-yelp .
+    -o /out/business-bizfinder .
 
 FROM gcr.io/distroless/static-debian12:nonroot
 
-COPY --from=build /out/business-yelp /business-yelp
+COPY --from=build /out/business-bizfinder /business-bizfinder
 
 EXPOSE 8080
 
-ENTRYPOINT ["/business-yelp"]
+ENTRYPOINT ["/business-bizfinder"]
 CMD ["api"]

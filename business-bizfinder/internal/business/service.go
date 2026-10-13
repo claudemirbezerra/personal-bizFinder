@@ -3,9 +3,9 @@ package business
 import (
 	"context"
 
-	"github.com/claudemirbezera/business-yelp/internal/domain"
-	"github.com/claudemirbezera/business-yelp/internal/repository"
-	"github.com/claudemirbezera/business-yelp/internal/repository/postgres"
+	"github.com/claudemirbezera/business-bizfinder/internal/domain"
+	"github.com/claudemirbezera/business-bizfinder/internal/repository"
+	"github.com/claudemirbezera/business-bizfinder/internal/repository/postgres"
 )
 
 type BusinessService interface {

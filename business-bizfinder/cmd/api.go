@@ -8,10 +8,10 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/claudemirbezera/business-yelp/docs"
-	"github.com/claudemirbezera/business-yelp/internal/business"
-	"github.com/claudemirbezera/business-yelp/internal/common"
-	"github.com/claudemirbezera/business-yelp/internal/repository/postgres"
+	"github.com/claudemirbezera/business-bizfinder/docs"
+	"github.com/claudemirbezera/business-bizfinder/internal/business"
+	"github.com/claudemirbezera/business-bizfinder/internal/common"
+	"github.com/claudemirbezera/business-bizfinder/internal/repository/postgres"
 	"github.com/gofiber/adaptor/v2"
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/compress"
@@ -26,8 +26,8 @@ import (
 
 var apiCmd = &cobra.Command{
 	Use:   "api",
-	Short: "Start the Business Yelp API server",
-	Long:  `Start the Business Yelp API server to handle incoming requests and provide business information and reviews.`,
+	Short: "Start the Business Bizfinder API server",
+	Long:  `Start the Business Bizfinder API server to handle incoming requests and provide business information and reviews.`,
 	RunE:  apiExecute,
 }
 

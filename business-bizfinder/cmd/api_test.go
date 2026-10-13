@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/claudemirbezera/business-yelp/cmd"
+	"github.com/claudemirbezera/business-bizfinder/cmd"
 	"github.com/google/go-cmp/cmp"
 )
 

@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/claudemirbezera/business-yelp/internal/common"
-	"github.com/claudemirbezera/business-yelp/internal/domain"
+	"github.com/claudemirbezera/business-bizfinder/internal/common"
+	"github.com/claudemirbezera/business-bizfinder/internal/domain"
 	"github.com/gofiber/fiber/v2"
 )
 

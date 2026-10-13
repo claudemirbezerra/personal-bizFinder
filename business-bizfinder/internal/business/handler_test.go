@@ -17,10 +17,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/claudemirbezera/business-yelp/internal/common"
-	"github.com/claudemirbezera/business-yelp/internal/domain"
-	"github.com/claudemirbezera/business-yelp/internal/repository/postgres"
-	"github.com/claudemirbezera/business-yelp/internal/testutil"
+	"github.com/claudemirbezera/business-bizfinder/internal/common"
+	"github.com/claudemirbezera/business-bizfinder/internal/domain"
+	"github.com/claudemirbezera/business-bizfinder/internal/repository/postgres"
+	"github.com/claudemirbezera/business-bizfinder/internal/testutil"
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/go-cmp/cmp"
 )

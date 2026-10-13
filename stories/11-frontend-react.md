@@ -12,11 +12,11 @@
 
 ## User story
 
-Como **usuário final**, quero **cadastrar/login, buscar negócios com filtros, ver detalhes/reviews e criar uma review**, para **usar o produto Yelp-like de ponta a ponta**.
+Como **usuário final**, quero **cadastrar/login, buscar negócios com filtros, ver detalhes/reviews e criar uma review**, para **usar o produto Bizfinder-like de ponta a ponta**.
 
 ## Contexto técnico
 
-Última camada. APIs de negócio e review saem **somente do API Gateway**. Login e cadastro saem do **Keycloak** (realm `yelp`, client público `web`, authorization code + PKCE). Stack: React + TypeScript + Vite + `keycloak-js`. O access token fica na memória do adapter. Telas: entrada (redirect ao Keycloak), home/busca, detalhe do negócio (reviews), formulário de review na listagem/detalhe.
+Última camada. APIs de negócio e review saem **somente do API Gateway**. Login e cadastro saem do **Keycloak** (realm `bizfinder`, client público `web`, authorization code + PKCE). Stack: React + TypeScript + Vite + `keycloak-js`. O access token fica na memória do adapter. Telas: entrada (redirect ao Keycloak), home/busca, detalhe do negócio (reviews), formulário de review na listagem/detalhe.
 
 ## Tasks
 
@@ -26,7 +26,7 @@ Como **usuário final**, quero **cadastrar/login, buscar negócios com filtros, 
    - HTTP: **fetch** ou **ky**/axios — preferência **ky** ou fetch wrapper tipado.
 
 2. **Telas**  
-   - **Login / Cadastro** → `keycloak.login()` e `keycloak.register()` no realm `yelp`. O Bearer nas chamadas ao Kong é o access token do adapter.  
+   - **Login / Cadastro** → `keycloak.login()` e `keycloak.register()` no realm `bizfinder`. O Bearer nas chamadas ao Kong é o access token do adapter.  
    - **Home / Busca** — inputs: termo, localização, categoria → `GET /api/businesses/search` (ou list).  
    - **Detalhe do negócio** — dados + lista de reviews.  
    - **Criar review** — rating + comentário; token obrigatório; tratar 409 (já revisou).
@@ -40,7 +40,7 @@ Como **usuário final**, quero **cadastrar/login, buscar negócios com filtros, 
 
 5. **Env**  
    - `VITE_API_BASE_URL` apontando para o gateway local/Ingress.  
-   - `VITE_KEYCLOAK_URL`, `VITE_KEYCLOAK_REALM` (`yelp`), `VITE_KEYCLOAK_CLIENT_ID` (`web`).
+   - `VITE_KEYCLOAK_URL`, `VITE_KEYCLOAK_REALM` (`bizfinder`), `VITE_KEYCLOAK_CLIENT_ID` (`web`).
 
 6. **Dockerfile (nginx)**  
    - Build estático + nginx para servir no cluster (opcional na mesma story se 10 já existir).

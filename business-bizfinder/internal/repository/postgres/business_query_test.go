@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/claudemirbezera/business-yelp/internal/common"
+	"github.com/claudemirbezera/business-bizfinder/internal/common"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -50,7 +50,7 @@ func TestConnectionStringPrefersDatabaseURL(t *testing.T) {
 	previous := common.GetEnv("DATABASE_URL")
 	t.Cleanup(func() { common.SetEnv("DATABASE_URL", previous) })
 
-	const url = "postgres://user:pass@db:5432/yelp?sslmode=disable"
+	const url = "postgres://user:pass@db:5432/bizfinder?sslmode=disable"
 	common.SetEnv("DATABASE_URL", "  "+url+"  ")
 
 	if got := getWriteConnectionString(); got != url {

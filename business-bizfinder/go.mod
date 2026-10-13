@@ -1,4 +1,4 @@
-module github.com/claudemirbezera/business-yelp
+module github.com/claudemirbezera/business-bizfinder
 
 go 1.26.3
 

@@ -63,7 +63,7 @@ host: localhost:8080
 info:
   contact: {}
   description: API that provides business information and reviews.
-  title: Business Yelp API
+  title: Business Bizfinder API
   version: "1.0"
 paths:
   /businesses:

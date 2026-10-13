@@ -3,8 +3,8 @@ package postgres
 import (
 	"context"
 
-	"github.com/claudemirbezera/business-yelp/internal/domain"
-	"github.com/claudemirbezera/business-yelp/internal/repository"
+	"github.com/claudemirbezera/business-bizfinder/internal/domain"
+	"github.com/claudemirbezera/business-bizfinder/internal/repository"
 )
 
 type MockBusiness struct {
