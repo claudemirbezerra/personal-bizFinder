@@ -1,4 +1,4 @@
-# Stories — Personal Yelp
+# Stories — Personal Bizfinder
 
 Backlog executável derivado de [`plan.md`](../plan.md). Cada arquivo é **autocontido** para um agente (humano ou automatizado) atacar sem depender de contexto externo além das dependências listadas.
 

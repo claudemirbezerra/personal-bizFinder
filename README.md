@@ -1,5 +1,5 @@
-# Personal yelp
-- Projeto para simular uma arquitetura que atende o system design da yelp (busca e ranqueamento de empresas na região)
+# Personal bizfinder
+- Projeto para simular uma arquitetura que atende o system design da bizfinder (busca e ranqueamento de empresas na região)
 
 # Create local infra
 - docker compose up -d

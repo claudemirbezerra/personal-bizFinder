@@ -22,7 +22,7 @@ Primeiro serviço de domínio. Expõe HTTP REST em Go, lê/escreve tabelas de `b
 
 1. **Scaffold do módulo Go**  
    - Layout: `cmd/server`, `internal/domain/handler.go`, `internal/domain/service.go`, `internal/domain/service_test.go`,  `internal/domain/repository.go`, ...  
-   - Tecnologia: Go 1.22+, módulo `github.com/.../business-yelp`.
+   - Tecnologia: Go 1.22+, módulo `github.com/.../business-bizfinder`.
 
 2. **HTTP framework**  
    - Tecnologia: **chi** ou **echo** (leve, idiomático). Preferência deste backlog: **chi** + `net/http` stdlib.

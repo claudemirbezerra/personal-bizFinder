@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"runtime"
 
-	"github.com/claudemirbezera/business-yelp/internal/common"
+	"github.com/claudemirbezera/business-bizfinder/internal/common"
 	"github.com/jackc/pgx/v5"
 	_ "github.com/jackc/pgx/v5/stdlib"
 	postgrescontainer "github.com/testcontainers/testcontainers-go/modules/postgres"

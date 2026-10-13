@@ -30,32 +30,32 @@ deps/up:
 deps/down:
 	@cd infra && $(COMPOSE) down -v
 
-# Regenerates Swagger when a business-yelp .go file changes or is added.
-# go:generate in business-yelp/main.go is the source of the swag command.
-SWAGGER_SPEC := business-yelp/docs/docs.go
-SWAGGER_SOURCES := $(filter-out %_test.go business-yelp/docs/%,$(wildcard \
-	business-yelp/*.go \
-	business-yelp/*/*.go \
-	business-yelp/*/*/*.go \
-	business-yelp/*/*/*/*.go \
-	business-yelp/*/*/*/*/*.go))
+# Regenerates Swagger when a business-bizfinder .go file changes or is added.
+# go:generate in business-bizfinder/main.go is the source of the swag command.
+SWAGGER_SPEC := business-bizfinder/docs/docs.go
+SWAGGER_SOURCES := $(filter-out %_test.go business-bizfinder/docs/%,$(wildcard \
+	business-bizfinder/*.go \
+	business-bizfinder/*/*.go \
+	business-bizfinder/*/*/*.go \
+	business-bizfinder/*/*/*/*.go \
+	business-bizfinder/*/*/*/*/*.go))
 
 .PHONY: docs/business
 docs/business: $(SWAGGER_SPEC)
 
 $(SWAGGER_SPEC): $(SWAGGER_SOURCES)
-	@cd business-yelp && go generate ./...
+	@cd business-bizfinder && go generate ./...
 
 run/business: docs/business
-	@$(LOAD_ENV); cd business-yelp && go run main.go api
+	@$(LOAD_ENV); cd business-bizfinder && go run main.go api
 
 .PHONY: test/integration
 test/integration:
-	@cd business-yelp && go test -tags=integration ./internal/repository/postgres/ -count=1
+	@cd business-bizfinder && go test -tags=integration ./internal/repository/postgres/ -count=1
 
 .PHONY: test/e2e
 test/e2e:
-	@cd business-yelp && go test -tags=e2e ./internal/business/ -run TestE2E -count=1
+	@cd business-bizfinder && go test -tags=e2e ./internal/business/ -run TestE2E -count=1
 
 # Extra goal is the migration name: make migration create_reviews
 %:

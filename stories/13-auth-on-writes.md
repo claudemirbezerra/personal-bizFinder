@@ -20,7 +20,7 @@ A autenticação está decidida na [story 08](08-api-gateway.md): **Keycloak** e
 
 A story 08 liga o plugin `jwt` nas escritas e prova o caso do `POST` de review. O `POST /businesses` da story 03 continua marcado como “protegido depois”. Esta story fecha esse buraco para **toda rota HTTP que muda estado**.
 
-Leitura permanece pública. Login e cadastro são telas e endpoints do Keycloak, fora do Kong. Não há papéis no MVP: qualquer access token válido do realm `yelp` autoriza a escrita.
+Leitura permanece pública. Login e cadastro são telas e endpoints do Keycloak, fora do Kong. Não há papéis no MVP: qualquer access token válido do realm `bizfinder` autoriza a escrita.
 
 O ranking (story 05) recalcula agregados dentro do processo do review service, na mesma transação do write. Esse caminho interno não passa pelo Kong e não ganha checagem de token.
 

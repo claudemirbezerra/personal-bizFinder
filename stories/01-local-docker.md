@@ -16,7 +16,7 @@ Como **desenvolvedor**, quero **subir Postgres, Redis e Elasticsearch (e depois 
 
 ## Contexto técnico
 
-O sistema Yelp-like depende de vários data stores. Antes de serviços e CI/CD, o ambiente local deve espelhar o essencial da produção via Docker Compose. Começamos com Postgres, Redis e Elasticsearch; Kafka + Debezium entram quando a story de CDC estiver ativa, mas o Compose já deve reservar serviço/placeholder documentado.
+O sistema Bizfinder-like depende de vários data stores. Antes de serviços e CI/CD, o ambiente local deve espelhar o essencial da produção via Docker Compose. Começamos com Postgres, Redis e Elasticsearch; Kafka + Debezium entram quando a story de CDC estiver ativa, mas o Compose já deve reservar serviço/placeholder documentado.
 
 ## Tasks
 

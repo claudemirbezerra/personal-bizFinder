@@ -21,7 +21,7 @@ Ranking materializado nas colunas `avg_rating`, `review_count` e `ranking_score`
 ## Tasks
 
 1. **Definir fórmula de `ranking_score`**  
-   - Abordagem de mercado (Yelp-like simplificado): média bayesiana  
+   - Abordagem de mercado (Bizfinder-like simplificado): média bayesiana  
      `score = (C * m + sum_ratings) / (C + review_count)`  
      onde `m` = média global, `C` = confiança (ex.: 10).  
    - Persistir também `avg_rating` e `review_count` crus.

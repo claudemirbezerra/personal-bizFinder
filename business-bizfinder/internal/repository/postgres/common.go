@@ -8,8 +8,8 @@ import (
 	"sync"
 
 	sq "github.com/Masterminds/squirrel"
-	"github.com/claudemirbezera/business-yelp/internal/common"
-	"github.com/claudemirbezera/business-yelp/internal/repository"
+	"github.com/claudemirbezera/business-bizfinder/internal/common"
+	"github.com/claudemirbezera/business-bizfinder/internal/repository"
 	pgx "github.com/jackc/pgx/v5/stdlib"
 	sqltrace "gopkg.in/DataDog/dd-trace-go.v1/contrib/database/sql"
 )
@@ -55,7 +55,7 @@ func setupDbInstance(connectionString string) (db *sql.DB, err error) {
 	// TODO enable Datadog tracing later
 	if common.GetEnvBool("ENABLE_DD_DATABASE_TRACE") {
 		sqltrace.Register("pgx", &pgx.Driver{},
-			sqltrace.WithServiceName("personal-yelp-db"))
+			sqltrace.WithServiceName("personal-bizfinder-db"))
 		db, err = sqltrace.Open("pgx", connectionString)
 	} else {
 		db, err = sql.Open("pgx", connectionString)

@@ -9,8 +9,8 @@ import (
 
 var config = map[string]string{
 	"POSTGRES_USER":                   "admin",
-	"POSTGRES_PASSWORD":               "personalyelp",
-	"POSTGRES_DB":                     "yelp",
+	"POSTGRES_PASSWORD":               "personalbizfinder",
+	"POSTGRES_DB":                     "bizfinder",
 	"DATABASE_URL":                    "",
 	"HTTP_PORT":                       "8080",
 	"LOG_LEVEL":                       "debug",

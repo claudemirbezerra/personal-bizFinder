@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/claudemirbezera/business-yelp/internal/domain"
-	"github.com/claudemirbezera/business-yelp/internal/repository"
-	"github.com/claudemirbezera/business-yelp/internal/repository/postgres"
+	"github.com/claudemirbezera/business-bizfinder/internal/domain"
+	"github.com/claudemirbezera/business-bizfinder/internal/repository"
+	"github.com/claudemirbezera/business-bizfinder/internal/repository/postgres"
 	"github.com/google/go-cmp/cmp"
 )
 

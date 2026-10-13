@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/claudemirbezera/business-yelp/internal/repository"
-	"github.com/claudemirbezera/business-yelp/internal/testutil"
+	"github.com/claudemirbezera/business-bizfinder/internal/repository"
+	"github.com/claudemirbezera/business-bizfinder/internal/testutil"
 )
 
 // Integration tests use a disposable Postgres 16 container and the SQL migrations

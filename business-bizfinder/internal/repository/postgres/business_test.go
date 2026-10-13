@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/claudemirbezera/business-yelp/internal/domain"
+	"github.com/claudemirbezera/business-bizfinder/internal/domain"
 	"github.com/google/go-cmp/cmp"
 )
 
