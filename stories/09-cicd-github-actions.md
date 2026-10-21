@@ -12,11 +12,13 @@
 
 ## User story
 
-Como **desenvolvedor**, quero **uma esteira que testa, builda e publica imagens a cada push**, para **aprender CI/CD de mercado e preparar deploy na AWS**.
+Como **desenvolvedor**, quero **uma esteira que testa, builda e publica imagens a cada push**, para **aprender CI/CD de mercado e preparar o deploy no minikube (story 10)**.
 
 ## Contexto técnico
 
-Começar **assim que o business service tiver o primeiro endpoint**. Padrão de mercado: lint/test → build Docker → push para **Amazon ECR** (ou GHCR no início). Deploy em EKS fica completo com a story 10; aqui a esteira já produz artefato versionado (`git sha` tag).
+Começar **assim que o business service tiver o primeiro endpoint**. Padrão de mercado: lint/test → build Docker → push para **GHCR**. Deploy no cluster (minikube, padrões EKS-like) fica na story 10; aqui a esteira já produz artefato versionado (`git sha` tag).
+
+**Registry:** GHCR é o alvo do MVP (sem conta AWS / ECR). Um workflow ECR legado no repo, se existir, fica fora do escopo desta story até uma eventual fase cloud.
 
 ## Tasks
 
@@ -30,8 +32,8 @@ Começar **assim que o business service tiver o primeiro endpoint**. Padrão de 
    - Cache de módulos Go (`actions/cache` ou setup-go cache).
 
 3. **Registry**  
-   - MVP de aprendizado: push para **GHCR** (`ghcr.io/<org>/business`) sem AWS;  
-   - Em seguida (ou na mesma story se credenciais existirem): **ECR** com `aws-actions/amazon-ecr-login`.
+   - Push para **GHCR** (`ghcr.io/<org>/business`, etc.) com `GITHUB_TOKEN` / `packages: write`.  
+   - Não bloquear a story em ECR ou credenciais AWS.
 
 4. **Replicar workflow** para `review` quando existir (matrix ou workflows separados por path filter, com a pasta do review + `infra/migrate/**` no PR). Kong e Keycloak não entram nessa esteira: imagens oficiais + `infra/kong/kong.yml` e `infra/keycloak/bizfinder-realm.json`.  
    - Imagem `migrate` (`infra/migrate/Dockerfile`: `FROM migrate/migrate` + `COPY migrations /migrations`). PR em `infra/migrate/**` só builda, sem push.  
@@ -42,7 +44,7 @@ Começar **assim que o business service tiver o primeiro endpoint**. Padrão de 
    - Opcional: `golangci-lint` action.
 
 6. **Secrets documentados**  
-   - `GITHUB_TOKEN` (GHCR) ou `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `AWS_REGION` para ECR.  
+   - `GITHUB_TOKEN` (padrão do Actions) para GHCR.  
    - Nunca commitar credenciais.
 
 7. **Badge / status no README**  
@@ -52,13 +54,13 @@ Começar **assim que o business service tiver o primeiro endpoint**. Padrão de 
 
 - [ ] PR no business service roda testes unitários e de integração no Actions.
 - [ ] PR que altera só `infra/migrate/**` roda os testes de integração e falha se uma migration quebrar.
-- [ ] Merge em `main` publica business, review (quando existir) e `migrate`, todas com o mesmo SHA.
+- [ ] Merge em `main` publica business, review (quando existir) e `migrate`, todas com o mesmo SHA no GHCR.
 - [ ] Workflow falha se testes falharem.
 - [ ] Documentação de secrets e como rodar localmente o mesmo Dockerfile.
 
 ## Definition of Done
 
-Esteira verde no business service; template reutilizável para os outros serviços; artefato pronto para EKS (story 10).
+Esteira verde no business service; template reutilizável para os outros serviços; artefato no GHCR pronto para o minikube (story 10).
 
 ## Nota de timing
 
