@@ -16,7 +16,7 @@ Backlog executável derivado de [`plan.md`](../plan.md). Cada arquivo é **autoc
 | 08 | [API Gateway + Keycloak](08-api-gateway.md) | `gateway` | 03, 04 |
 | 13 | [Auth nas escritas](13-auth-on-writes.md) | `gateway` / `backend-business` / `backend-review` | 03, 04, 08 |
 | 09 | [CI/CD GitHub Actions](09-cicd-github-actions.md) | `devops` | 03 (primeiro endpoint) |
-| 10 | [Terraform AWS + EKS](10-terraform-aws-k8s.md) | `devops` | 09 |
+| 10 | [Minikube + Kubernetes](10-minikube-k8s.md) | `devops` | 09 |
 | 11 | [Frontend React](11-frontend-react.md) | `frontend` | 08 |
 | 12 | [Observabilidade](12-observability.md) | `devops` / `platform` | 01; idealmente 03 e 08 |
 
@@ -28,7 +28,7 @@ Backlog executável derivado de [`plan.md`](../plan.md). Cada arquivo é **autoc
 4. CDC → ES (06) → cache (07).
 5. Kong no edge + Keycloak (08); rate limit no Kong. Em seguida, access token em toda rota que altera negócio ou review (13).
 6. **Observabilidade** (12) assim que 03/08 respondem HTTP — profile `obs` no Compose.
-7. Terraform/AWS (10) quando a imagem já sobe via Actions.
+7. Minikube/K8s (10) quando a imagem já sobe via Actions (GHCR).
 8. Frontend por último (11).
 
 ## Paralelismo para agentes
@@ -45,7 +45,7 @@ flowchart TD
   s08[08_gateway]
   s13[13_auth_writes]
   s09[09_cicd]
-  s10[10_terraform]
+  s10[10_minikube]
   s11[11_frontend]
   s12[12_observability]
 
@@ -91,7 +91,7 @@ Após **02**, os agentes `backend-business` e `backend-review` podem trabalhar e
 | Busca | Postgres → Debezium → Kafka → Elasticsearch |
 | Cache | Redis em hot queries de busca |
 | Review | Auth obrigatória + `UNIQUE (user_id, business_id)` |
-| Deploy | Docker → GitHub Actions → ECR → EKS (Terraform) |
+| Deploy | Docker → GitHub Actions → GHCR → minikube (Helm); EKS/Terraform como evolução futura |
 | Front | React por último |
 | Observabilidade | OpenTelemetry + Prometheus + Grafana + Jaeger (Compose profile `obs`); logs JSON |
 

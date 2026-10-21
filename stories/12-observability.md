@@ -16,7 +16,7 @@ Como **desenvolvedor/operador**, quero **logs estruturados, métricas e traces d
 
 ## Contexto técnico
 
-Stack de mercado: **OpenTelemetry** para traces (e métricas onde couber), **Prometheus** para scrape de métricas HTTP/RED, **Grafana** para dashboards, logs JSON stdout (agregação futura com Loki). No local, tudo sobe no Docker Compose (profile `obs`). No EKS (story 10), o mesmo padrão se repete com Prometheus Operator / Grafana depois.
+Stack de mercado: **OpenTelemetry** para traces (e métricas onde couber), **Prometheus** para scrape de métricas HTTP/RED, **Grafana** para dashboards, logs JSON stdout (agregação futura com Loki). No local, tudo sobe no Docker Compose (profile `obs`). No minikube (story 10), o mesmo padrão se repete com Prometheus Operator / Grafana no cluster depois.
 
 Instrumentar cedo o **business service** (busca/cache); review service na sequência. Keycloak expõe `/metrics` para o Prometheus, sem serviço Go de auth. No edge, Kong entra com o plugin Prometheus e o plugin `correlation-id` (`X-Request-Id`), sem serviço Go de gateway.
 
@@ -67,7 +67,7 @@ Instrumentar cedo o **business service** (busca/cache); review service na sequê
 
 ## Definition of Done
 
-Observabilidade local reproduzível; instrumentação padronizada nos serviços Go; dashboards versionados; caminho claro para repetir no EKS após story 10.
+Observabilidade local reproduzível; instrumentação padronizada nos serviços Go; dashboards versionados; caminho claro para repetir no minikube após story 10.
 
 ## Nota de timing
 

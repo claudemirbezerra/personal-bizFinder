@@ -8,9 +8,9 @@
     - quero usar também elasticSearch para otimizar as buscas, sendo atualizado do database principal por um CDC;
     - quero aplicar um cache com redis em algumas informações mais utilizadas na busca para otimizar a busca;
     - quero fazer um ranqueamento de negócios, baseado nas reviews;
-    - quero construir um CI/CD para todos esses projetos utilizando github actions, com as esteiras mais utilizadas no mercado (os projetos terão testes) para publicar na AWS com kubernates, esse passo eu gostaria de começar assim que tiver o primeiro endpoint pronto para me familiarizar mais com CI/CD;
+    - quero construir um CI/CD para todos esses projetos utilizando github actions, com as esteiras mais utilizadas no mercado (os projetos terão testes) para publicar imagens (GHCR) e deployar em Kubernetes; esse passo eu gostaria de começar assim que tiver o primeiro endpoint pronto para me familiarizar mais com CI/CD;
     - O endpoint de review no service de review tem que ter autenticação e só deve ter uma review de um usuário por negócio;
-    - a estrutura na AWS gostaria de subir com terraform pra aprender, então talvez precisarei criar um projeto disso também pra integrar na esteira de publicação;
+    - para o cluster Kubernetes, o MVP de estudo usa **minikube** (gratuito, local) com Helm/manifests no estilo EKS, em vez de EKS/Terraform na AWS de verdade; Terraform + EKS fica como evolução futura quando fizer sentido pagar cloud;
     - estruture as stories e tasks de forma a priorizar começar pelo que faz sentido, deixando o front por último.
     - quero aprender a subir o que for precisar usar aqui no docker também, para que o deploy seja capaz de fazer o mesmo.
     - para técnologias, o que pretendo no front é react, no back é golang, redis para cache, postgres para database com elasticSearch para melhorar a busca. Aceito sugestões se considerar algo melhor em algum ponto.
