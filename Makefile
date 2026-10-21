@@ -57,6 +57,16 @@ test/integration:
 test/e2e:
 	@cd business-bizfinder && go test -tags=e2e ./internal/business/ -run TestE2E -count=1
 
+IMAGE_TAG ?= local
+
+.PHONY: docker/build-business
+docker/build-business:
+	docker build -f business-bizfinder/Dockerfile -t business:$(IMAGE_TAG) business-bizfinder
+
+.PHONY: docker/build-migrate
+docker/build-migrate:
+	docker build -f infra/migrate/Dockerfile -t migrate:$(IMAGE_TAG) infra/migrate
+
 # Extra goal is the migration name: make migration create_reviews
 %:
 	@:
