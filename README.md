@@ -94,3 +94,30 @@ erDiagram
 
 A migration `000004_seed` insere 2 usuários (`ada@example.com`, `grace@example.com`, senha `password`) e 3 negócios para smoke test local.
 
+# CI/CD
+
+[![Business CI](https://github.com/claudemirbezerra/personal-yelp/actions/workflows/business-ci.yml/badge.svg)](https://github.com/claudemirbezerra/personal-yelp/actions/workflows/business-ci.yml)
+
+Workflow: [`.github/workflows/business-ci.yml`](.github/workflows/business-ci.yml)
+
+| Evento | Comportamento |
+|--------|----------------|
+| **Pull request** em `business-bizfinder/**` ou `infra/migrate/**` | unit, integration e e2e; build das imagens **sem** push |
+| **Push em `main`** (sem path filter) | mesmos testes; push de `business` e `migrate` para o GHCR com a mesma tag `${{ github.sha }}` |
+
+Imagens GHCR (tag = SHA do commit):
+
+- `ghcr.io/<owner>/business:<sha>`
+- `ghcr.io/<owner>/migrate:<sha>`
+
+Auth: só o `GITHUB_TOKEN` padrão do Actions, com `packages: write` no job de build/push. Nenhum secret extra.
+
+Builds locais (paridade com o CI):
+
+```
+make docker/build-business
+make docker/build-migrate
+```
+
+Tag padrão `local` (`business:local`, `migrate:local`). Override: `make docker/build-business IMAGE_TAG=dev`.
+
