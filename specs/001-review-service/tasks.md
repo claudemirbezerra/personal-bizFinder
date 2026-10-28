@@ -33,13 +33,13 @@ description: "Task list for review service implementation"
 
 **Purpose**: Shared runtime pieces every story needs — **blocks all user stories**
 
-- [ ] T005 Adapt env + HTTP helpers into `review-bizfinder/internal/common/` (LoadEnvironment, GetEnv*, WriteJSONResponse, BadRequest, NotFound, Unauthorized, DefaultResponse) from `business-bizfinder/internal/common/`
-- [ ] T006 [P] Implement Postgres dual read/write pool setup in `review-bizfinder/internal/repository/postgres/` (`Setup`, timeouts, `DATABASE_URL` / `POSTGRES_*`) scoped to schema `review`
-- [ ] T007 [P] Define repository transaction interfaces in `review-bizfinder/internal/repository/`
-- [ ] T008 Create Cobra root + `api` command in `review-bizfinder/cmd/root.go` and `review-bizfinder/cmd/api.go` with `CreateApp()`, Fiber middleware (cors, compress, recover), graceful shutdown; register routes as stories land
-- [ ] T009 [P] Add testcontainers helper in `review-bizfinder/internal/testutil/` (`//go:build integration || e2e`) applying migrations `000001`–`000004` from `infra/migrate/migrations`
-- [ ] T010 Define `OnReviewChanged(ctx, businessID int64) error` in `review-bizfinder/internal/review/` with default no-op implementation (FR-010 / story 05 hook)
-- [ ] T011 [P] Add domain skeleton in `review-bizfinder/internal/domain/` for shared Review response types (`id`/`user_id`/`business_id` as JSON strings for parity with business)
+- [X] T005 Adapt env + HTTP helpers into `review-bizfinder/internal/common/` (LoadEnvironment, GetEnv*, WriteJSONResponse, BadRequest, NotFound, Unauthorized, DefaultResponse) from `business-bizfinder/internal/common/`
+- [X] T006 [P] Implement Postgres dual read/write pool setup in `review-bizfinder/internal/repository/postgres/` (`Setup`, timeouts, `DATABASE_URL` / `POSTGRES_*`) scoped to schema `review`
+- [X] T007 [P] Define repository transaction interfaces in `review-bizfinder/internal/repository/`
+- [X] T008 Create Cobra root + `api` command in `review-bizfinder/cmd/root.go` and `review-bizfinder/cmd/api.go` with `CreateApp()`, Fiber middleware (cors, compress, recover), graceful shutdown; register routes as stories land
+- [X] T009 [P] Add testcontainers helper in `review-bizfinder/internal/testutil/` (`//go:build integration || e2e`) applying migrations `000001`–`000004` from `infra/migrate/migrations`
+- [X] T010 Define `OnReviewChanged(ctx, businessID int64) error` in `review-bizfinder/internal/review/` with default no-op implementation (FR-010 / story 05 hook)
+- [X] T011 [P] Add domain skeleton in `review-bizfinder/internal/domain/` for shared Review response types (`id`/`user_id`/`business_id` as JSON strings for parity with business)
 
 **Checkpoint**: `go run main.go api` boots (even with only placeholder routes); foundation ready for stories
 

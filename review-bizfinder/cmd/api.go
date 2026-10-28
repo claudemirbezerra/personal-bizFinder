@@ -1,0 +1,133 @@
+package cmd
+
+import (
+	"context"
+	"log/slog"
+	"os"
+	"os/signal"
+	"strings"
+	"syscall"
+
+	"github.com/claudemirbezera/review-bizfinder/internal/common"
+	"github.com/claudemirbezera/review-bizfinder/internal/repository/postgres"
+	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/middleware/compress"
+	"github.com/gofiber/fiber/v2/middleware/cors"
+	"github.com/gofiber/fiber/v2/middleware/pprof"
+	"github.com/gofiber/fiber/v2/middleware/recover"
+	"github.com/spf13/cobra"
+	"golang.org/x/sync/errgroup"
+)
+
+var apiCmd = &cobra.Command{
+	Use:   "api",
+	Short: "Start the Review Bizfinder API server",
+	Long:  `Start the Review Bizfinder API server to create and list reviews.`,
+	RunE:  apiExecute,
+}
+
+func apiExecute(cmd *cobra.Command, args []string) error {
+	return startHttp()
+}
+
+func init() {
+	rootCmd.AddCommand(apiCmd)
+}
+
+var corsConfig = cors.Config{
+	AllowOrigins: "https://*.swagger.io, https://*.swaggerhub.com, http://localhost:3000, http://localhost:8081",
+	AllowMethods: "GET,POST,PUT,DELETE,OPTIONS",
+}
+
+func startHttp() error {
+	configureLogger()
+
+	// TODO add Datadog tracing later
+	err := postgres.Setup()
+	if err != nil {
+		return err
+	}
+
+	app := CreateApp()
+	addr := listenAddr()
+
+	subscribeShutdown(func(ctx context.Context) error {
+		slog.Info("http server listening", "addr", addr)
+		return app.Listen(addr)
+	}, func(ctx context.Context) error {
+		return app.Shutdown()
+	})
+
+	return nil
+}
+
+func CreateApp() *fiber.App {
+	app := fiber.New(fiber.Config{
+		ReadTimeout:           common.GetEnvDurationSeconds("HTTP_READ_TIMEOUT"),
+		WriteTimeout:          common.GetEnvDurationSeconds("HTTP_WRITE_TIMEOUT"),
+		DisableStartupMessage: true,
+	})
+
+	app.Use(cors.New(corsConfig))
+
+	if common.GetEnvBool("ENABLE_GO_PROFILING") {
+		app.Use(pprof.New())
+	}
+
+	// TODO add Datadog tracing later
+
+	app.Use(compress.New())
+	app.Use(recover.New())
+
+	// Story routes register here as each user story lands.
+
+	return app
+}
+
+func subscribeShutdown(start, stop func(ctx context.Context) error) {
+	ctx, cancel := context.WithCancel(context.Background())
+	go func() {
+		c := make(chan os.Signal, 1)
+		signal.Notify(c, os.Interrupt, syscall.SIGTERM)
+
+		<-c
+		cancel()
+	}()
+
+	g, gCtx := errgroup.WithContext(ctx)
+	g.Go(func() error {
+		return start(ctx)
+	})
+	g.Go(func() error {
+		<-gCtx.Done()
+		return stop(ctx)
+	})
+
+	if err := g.Wait(); err != nil {
+		slog.Error("http server stopped", "err", err)
+	}
+}
+
+func listenAddr() string {
+	port := strings.TrimSpace(common.GetEnv("HTTP_PORT"))
+	if port == "" {
+		port = "8081"
+	}
+	if strings.HasPrefix(port, ":") {
+		return port
+	}
+	return ":" + port
+}
+
+func configureLogger() {
+	level := slog.LevelInfo
+	switch strings.ToLower(strings.TrimSpace(common.GetEnv("LOG_LEVEL"))) {
+	case "debug":
+		level = slog.LevelDebug
+	case "warn", "warning":
+		level = slog.LevelWarn
+	case "error":
+		level = slog.LevelError
+	}
+	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: level})))
+}
