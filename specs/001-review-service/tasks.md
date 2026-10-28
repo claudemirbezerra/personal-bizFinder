@@ -53,16 +53,16 @@ description: "Task list for review service implementation"
 
 ### Tests for User Story 1
 
-- [ ] T012 [P] [US1] Unit tests for create validation and identity rules in `review-bizfinder/internal/review/service_test.go` (rating required integer 1–5; comment optional ≤ 2000 runes; blank comment → null; no user_id from body)
-- [ ] T013 [P] [US1] Integration tests for insert + unique conflict (`23505` → conflict error) in `review-bizfinder/internal/repository/postgres/` (`//go:build integration`)
-- [ ] T014 [US1] E2E tests in `review-bizfinder/internal/review/` (`//go:build e2e`): create success, missing `X-User-Id` → 401, invalid `X-User-Id` → 401, duplicate → 409, rating out of range → 400, missing business FK → 404
+- [X] T012 [P] [US1] Unit tests for create validation and identity rules in `review-bizfinder/internal/review/service_test.go` (rating required integer 1–5; comment optional ≤ 2000 runes; blank comment → null; no user_id from body)
+- [X] T013 [P] [US1] Integration tests for insert + unique conflict (`23505` → conflict error) in `review-bizfinder/internal/repository/postgres/` (`//go:build integration`)
+- [X] T014 [US1] E2E tests in `review-bizfinder/internal/review/` (`//go:build e2e`): create success, missing `X-User-Id` → 401, invalid `X-User-Id` → 401, duplicate → 409, rating out of range → 400, missing business FK → 404
 
 ### Implementation for User Story 1
 
-- [ ] T015 [P] [US1] Implement `CreateReviewRequest` (rating required 1–5; comment optional max 2000 runes; **omit user_id**) and `ReviewResponse` validation/mapping in `review-bizfinder/internal/domain/`
-- [ ] T016 [US1] Implement postgres `CreateReview` in `review-bizfinder/internal/repository/postgres/` against `review.reviews`; map Postgres `23505` to conflict; map business/user FK violations to not-found/invalid
-- [ ] T017 [US1] Implement review service `Create` in `review-bizfinder/internal/review/` (begin/commit tx, set `user_id` only from trusted identity, call `OnReviewChanged` after successful commit)
-- [ ] T018 [US1] Implement `X-User-Id` extraction (required positive int64) and `POST /businesses/:businessId/reviews` handler in `review-bizfinder/internal/review/`; register route in `review-bizfinder/cmd/api.go`; never trust author from JSON body; statuses 201/400/401/404/409 per `specs/001-review-service/contracts/openapi.yaml`
+- [X] T015 [P] [US1] Implement `CreateReviewRequest` (rating required 1–5; comment optional max 2000 runes; **omit user_id**) and `ReviewResponse` validation/mapping in `review-bizfinder/internal/domain/`
+- [X] T016 [US1] Implement postgres `CreateReview` in `review-bizfinder/internal/repository/postgres/` against `review.reviews`; map Postgres `23505` to conflict; map business/user FK violations to not-found/invalid
+- [X] T017 [US1] Implement review service `Create` in `review-bizfinder/internal/review/` (begin/commit tx, set `user_id` only from trusted identity, call `OnReviewChanged` after successful commit)
+- [X] T018 [US1] Implement `X-User-Id` extraction (required positive int64) and `POST /businesses/:businessId/reviews` handler in `review-bizfinder/internal/review/`; register route in `review-bizfinder/cmd/api.go`; never trust author from JSON body; statuses 201/400/401/404/409 per `specs/001-review-service/contracts/openapi.yaml`
 
 **Checkpoint**: US1 MVP — create path works with Make/deps up; unit/integration/e2e for create green
 
