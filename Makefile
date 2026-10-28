@@ -49,19 +49,50 @@ $(SWAGGER_SPEC): $(SWAGGER_SOURCES)
 run/business: docs/business
 	@$(LOAD_ENV); cd business-bizfinder && go run main.go api
 
+# Regenerates Swagger when a review-bizfinder .go file changes or is added.
+# go:generate in review-bizfinder/main.go is the source of the swag command.
+REVIEW_SWAGGER_SPEC := review-bizfinder/docs/docs.go
+REVIEW_SWAGGER_SOURCES := $(filter-out %_test.go review-bizfinder/docs/%,$(wildcard \
+	review-bizfinder/*.go \
+	review-bizfinder/*/*.go \
+	review-bizfinder/*/*/*.go \
+	review-bizfinder/*/*/*/*.go \
+	review-bizfinder/*/*/*/*/*.go))
+
+.PHONY: docs/review
+docs/review: $(REVIEW_SWAGGER_SPEC)
+
+$(REVIEW_SWAGGER_SPEC): $(REVIEW_SWAGGER_SOURCES)
+	@cd review-bizfinder && go generate ./...
+
+run/review: docs/review
+	@$(LOAD_ENV); cd review-bizfinder && HTTP_PORT="$${REVIEW_HTTP_PORT:-8081}" go run main.go api
+
 .PHONY: test/integration
 test/integration:
 	@cd business-bizfinder && go test -tags=integration ./internal/repository/postgres/ -count=1
 
+.PHONY: test/integration-review
+test/integration-review:
+	@cd review-bizfinder && go test -tags=integration ./internal/repository/postgres/ -count=1
+
 .PHONY: test/e2e
 test/e2e:
 	@cd business-bizfinder && go test -tags=e2e ./internal/business/ -run TestE2E -count=1
+
+.PHONY: test/e2e-review
+test/e2e-review:
+	@cd review-bizfinder && go test -tags=e2e ./internal/review/ -run TestE2E -count=1
 
 IMAGE_TAG ?= local
 
 .PHONY: docker/build-business
 docker/build-business:
 	docker build -f business-bizfinder/Dockerfile -t business:$(IMAGE_TAG) business-bizfinder
+
+.PHONY: docker/build-review
+docker/build-review:
+	docker build -f review-bizfinder/Dockerfile -t review:$(IMAGE_TAG) review-bizfinder
 
 .PHONY: docker/build-migrate
 docker/build-migrate:
