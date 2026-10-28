@@ -1,0 +1,177 @@
+openapi: 3.0.3
+info:
+  title: Review BizFinder API
+  version: 0.1.0
+  description: >
+    Review domain service. Creates and lists reviews. Author identity on writes
+    comes from trusted edge header X-User-Id (lab: seed auth.users id). No JWT
+    parsing in this service.
+servers:
+  - url: http://localhost:{port}
+    variables:
+      port:
+        default: "8081"
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: Liveness/health
+      responses:
+        "200":
+          description: Service is up
+  /businesses/{businessId}/reviews:
+    get:
+      operationId: listReviewsByBusiness
+      summary: List reviews for a business (newest first)
+      parameters:
+        - $ref: "#/components/parameters/businessId"
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        "200":
+          description: Paginated list (empty array if none)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReviewListResponse"
+        "400":
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: createReview
+      summary: Create a review (requires X-User-Id)
+      parameters:
+        - $ref: "#/components/parameters/businessId"
+        - name: X-User-Id
+          in: header
+          required: true
+          schema:
+            type: string
+            description: Trusted author id (bigint string matching auth.users.id)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateReviewRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReviewResponse"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "404":
+          description: Business not found (FK)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "409":
+          description: Author already reviewed this business
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+  /reviews/{id}:
+    get:
+      operationId: getReviewById
+      summary: Get a single review
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReviewResponse"
+        "404":
+          $ref: "#/components/responses/Error"
+components:
+  parameters:
+    businessId:
+      name: businessId
+      in: path
+      required: true
+      schema:
+        type: string
+  schemas:
+    CreateReviewRequest:
+      type: object
+      required: [rating]
+      properties:
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        comment:
+          type: string
+          maxLength: 2000
+          nullable: true
+      additionalProperties: false
+    ReviewResponse:
+      type: object
+      required: [id, user_id, business_id, rating, created_at, updated_at]
+      properties:
+        id:
+          type: string
+        user_id:
+          type: string
+        business_id:
+          type: string
+        rating:
+          type: integer
+        comment:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    ReviewListResponse:
+      type: object
+      required: [items, limit, offset]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReviewResponse"
+        limit:
+          type: integer
+        offset:
+          type: integer
+    ErrorBody:
+      type: object
+      properties:
+        message:
+          type: string
+        code:
+          type: string
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorBody"
