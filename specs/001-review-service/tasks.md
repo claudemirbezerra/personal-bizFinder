@@ -22,10 +22,10 @@ description: "Task list for review service implementation"
 
 **Purpose**: Scaffold `review-bizfinder` as a sibling of `business-bizfinder`
 
-- [ ] T001 Replace stub under `review-bizfinder/` with layout from plan: `main.go`, `cmd/`, `internal/{common,domain,review,repository,repository/postgres,testutil}/`, `docs/`, `Dockerfile`
-- [ ] T002 Initialize Go module `github.com/claudemirbezera/review-bizfinder` in `review-bizfinder/go.mod` (Go 1.26.3) and add deps mirroring business: Fiber v2, Cobra, pgx/v5, Squirrel, ozzo-validation/v4, swag, prometheus, testcontainers, go-cmp
-- [ ] T003 [P] Add multi-stage `review-bizfinder/Dockerfile` (golang bookworm → distroless nonroot, `ENTRYPOINT` binary, `CMD ["api"]`) and `.dockerignore`
-- [ ] T004 [P] Wire root `Makefile` targets `docs/review`, `run/review`, `docker/build-review` (and review-scoped test helpers if needed) following `run/business` / `docker/build-business` patterns; default review `HTTP_PORT` 8081 in `.env.example`
+- [X] T001 Replace stub under `review-bizfinder/` with layout from plan: `main.go`, `cmd/`, `internal/{common,domain,review,repository,repository/postgres,testutil}/`, `docs/`, `Dockerfile`
+- [X] T002 Initialize Go module `github.com/claudemirbezera/review-bizfinder` in `review-bizfinder/go.mod` (Go 1.26.3) and add deps mirroring business: Fiber v2, Cobra, pgx/v5, Squirrel, ozzo-validation/v4, swag, prometheus, testcontainers, go-cmp
+- [X] T003 [P] Add multi-stage `review-bizfinder/Dockerfile` (golang bookworm → distroless nonroot, `ENTRYPOINT` binary, `CMD ["api"]`) and `.dockerignore`
+- [X] T004 [P] Wire root `Makefile` targets `docs/review`, `run/review`, `docker/build-review` (and review-scoped test helpers if needed) following `run/business` / `docker/build-business` patterns; default review `HTTP_PORT` 8081 in `.env.example`
 
 ---
 
