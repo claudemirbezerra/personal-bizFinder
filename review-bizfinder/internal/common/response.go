@@ -62,3 +62,7 @@ func NotFound(c *fiber.Ctx) error {
 func Unauthorized(c *fiber.Ctx, message string) error {
 	return writeDefaultResponse(c, fiber.StatusUnauthorized, message, "")
 }
+
+func Conflict(c *fiber.Ctx, message string) error {
+	return writeDefaultResponse(c, fiber.StatusConflict, message, "")
+}

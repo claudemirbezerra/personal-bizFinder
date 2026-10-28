@@ -10,6 +10,7 @@ import (
 
 	"github.com/claudemirbezera/review-bizfinder/internal/common"
 	"github.com/claudemirbezera/review-bizfinder/internal/repository/postgres"
+	"github.com/claudemirbezera/review-bizfinder/internal/review"
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/compress"
 	"github.com/gofiber/fiber/v2/middleware/cors"
@@ -79,7 +80,7 @@ func CreateApp() *fiber.App {
 	app.Use(compress.New())
 	app.Use(recover.New())
 
-	// Story routes register here as each user story lands.
+	app.Post(review.PostReviewHandlerPath, review.PostReview)
 
 	return app
 }
