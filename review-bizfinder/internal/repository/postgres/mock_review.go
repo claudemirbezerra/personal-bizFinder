@@ -10,6 +10,7 @@ import (
 type MockReview struct {
 	CreateReviewFunc     func(ctx context.Context, userID, businessID int64, rating int, comment *string, tx repository.Transaction) (domain.ReviewResponse, error)
 	ListByBusinessIDFunc func(ctx context.Context, businessID int64, limit, offset int, tx repository.Transaction) ([]domain.ReviewResponse, error)
+	GetByIDFunc          func(ctx context.Context, id string, tx repository.Transaction) (domain.ReviewResponse, error)
 }
 
 func (m MockReview) CreateReview(ctx context.Context, userID, businessID int64, rating int, comment *string, tx repository.Transaction) (domain.ReviewResponse, error) {
@@ -24,4 +25,11 @@ func (m MockReview) ListByBusinessID(ctx context.Context, businessID int64, limi
 		return nil, nil
 	}
 	return m.ListByBusinessIDFunc(ctx, businessID, limit, offset, tx)
+}
+
+func (m MockReview) GetByID(ctx context.Context, id string, tx repository.Transaction) (domain.ReviewResponse, error) {
+	if m.GetByIDFunc == nil {
+		return domain.ReviewResponse{}, nil
+	}
+	return m.GetByIDFunc(ctx, id, tx)
 }

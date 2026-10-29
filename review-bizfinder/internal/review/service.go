@@ -11,6 +11,7 @@ import (
 type ReviewService interface {
 	Create(ctx context.Context, userID, businessID int64, req domain.CreateReviewRequest) (domain.ReviewResponse, error)
 	ListByBusiness(ctx context.Context, req domain.ListReviewsRequest) (domain.ReviewListResponse, error)
+	GetByID(ctx context.Context, id string) (domain.ReviewResponse, error)
 }
 
 type ReviewServiceImpl struct {
@@ -77,4 +78,8 @@ func (s *ReviewServiceImpl) ListByBusiness(ctx context.Context, req domain.ListR
 		Limit:  limit,
 		Offset: offset,
 	}, nil
+}
+
+func (s *ReviewServiceImpl) GetByID(ctx context.Context, id string) (domain.ReviewResponse, error) {
+	return s.reviewRepository.GetByID(ctx, id, nil)
 }
