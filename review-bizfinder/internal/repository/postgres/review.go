@@ -22,6 +22,7 @@ const reviewResponseColumns = "id::text, user_id::text, business_id::text, ratin
 type ReviewRepository interface {
 	CreateReview(ctx context.Context, userID, businessID int64, rating int, comment *string, tx repository.Transaction) (domain.ReviewResponse, error)
 	ListByBusinessID(ctx context.Context, businessID int64, limit, offset int, tx repository.Transaction) ([]domain.ReviewResponse, error)
+	GetByID(ctx context.Context, id string, tx repository.Transaction) (domain.ReviewResponse, error)
 }
 
 var (
@@ -100,6 +101,29 @@ func (r reviewRepositoryImpl) ListByBusinessID(ctx context.Context, businessID i
 		return nil, fmt.Errorf("list reviews: rows: %w", err)
 	}
 	return items, nil
+}
+
+func (r reviewRepositoryImpl) GetByID(ctx context.Context, id string, tx repository.Transaction) (domain.ReviewResponse, error) {
+	ctx, cancel := context.WithTimeout(ctx, common.GetEnvDurationMilliseconds("DB_TIMEOUT_MILLIS_POSTGRES"))
+	defer cancel()
+
+	query := "SELECT " + reviewResponseColumns + " FROM review.reviews WHERE id = $1::bigint"
+
+	var row *sql.Row
+	if tx != nil {
+		row = tx.QueryRowContext(ctx, query, id)
+	} else {
+		row = dbInstanceRead.QueryRowContext(ctx, query, id)
+	}
+
+	review, err := scanReview(row)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return domain.ReviewResponse{}, ErrReviewNotFound
+		}
+		return domain.ReviewResponse{}, fmt.Errorf("get review by id: %w", err)
+	}
+	return review, nil
 }
 
 func mapCreateError(err error) error {

@@ -261,10 +261,35 @@ func TestE2EListReviewsRejectsInvalidQuery(t *testing.T) {
 	assertError(t, status, header, body, http.StatusBadRequest, "limit is not a valid integer")
 }
 
+func TestE2EGetReviewByID(t *testing.T) {
+	t.Log("GET /reviews/{id} returns the created review")
+	resetTables(t)
+	userID, businessID := seedUserAndBusiness(t)
+	created := postReview(t, userID, businessID, `{"rating":5,"comment":"by id"}`)
+
+	status, header, body := request(t, http.MethodGet, reviewByIDPath(created.ID), "", "")
+	if status != http.StatusOK {
+		t.Fatalf("status = %d, want %d, body = %s", status, http.StatusOK, body)
+	}
+	got := decodeReview(t, header, body)
+	if got.ID != created.ID || got.Rating != 5 {
+		t.Fatalf("got = %+v, want id %s rating 5", got, created.ID)
+	}
+}
+
+func TestE2EGetReviewByIDNotFound(t *testing.T) {
+	t.Log("Unknown review id returns 404")
+	resetTables(t)
+
+	status, header, body := request(t, http.MethodGet, reviewByIDPath("999999"), "", "")
+	assertNotFound(t, status, header, body)
+}
+
 func newReviewApp() *fiber.App {
 	app := fiber.New(fiber.Config{DisableStartupMessage: true})
 	app.Post(PostReviewHandlerPath, PostReview)
 	app.Get(GetReviewsByBusinessHandlerPath, GetReviewsByBusiness)
+	app.Get(GetReviewByIDHandlerPath, GetReviewByID)
 	return app
 }
 
@@ -443,6 +468,10 @@ func assertReviewCount(t *testing.T, want int) {
 
 func reviewPath(businessID int64) string {
 	return "/businesses/" + strconv.FormatInt(businessID, 10) + "/reviews"
+}
+
+func reviewByIDPath(id string) string {
+	return "/reviews/" + url.PathEscape(id)
 }
 
 func userIDHeaderValue(userID int64) string {

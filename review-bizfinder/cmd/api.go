@@ -80,10 +80,20 @@ func CreateApp() *fiber.App {
 	app.Use(compress.New())
 	app.Use(recover.New())
 
+	app.Get(HealthHandlerPath, HealthHandler)
 	app.Post(review.PostReviewHandlerPath, review.PostReview)
 	app.Get(review.GetReviewsByBusinessHandlerPath, review.GetReviewsByBusiness)
+	app.Get(review.GetReviewByIDHandlerPath, review.GetReviewByID)
 
 	return app
+}
+
+const (
+	HealthHandlerPath = "/health"
+)
+
+func HealthHandler(c *fiber.Ctx) error {
+	return c.SendStatus(fiber.StatusOK)
 }
 
 func subscribeShutdown(start, stop func(ctx context.Context) error) {

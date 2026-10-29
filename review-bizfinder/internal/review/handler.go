@@ -18,6 +18,7 @@ import (
 const (
 	PostReviewHandlerPath           = "/businesses/:businessId/reviews"
 	GetReviewsByBusinessHandlerPath = "/businesses/:businessId/reviews"
+	GetReviewByIDHandlerPath        = "/reviews/:id"
 	userIDHeader                    = "X-User-Id"
 )
 
@@ -102,6 +103,35 @@ func GetReviewsByBusiness(c *fiber.Ctx) error {
 		Offset:     offset,
 	})
 	if err != nil {
+		return common.InternalServerError(c, err.Error())
+	}
+
+	return common.WriteJSONResponse(c, http.StatusOK, resp)
+}
+
+// GetReviewByID godoc
+//
+//	@Summary		Get a review by ID
+//	@Description	Returns a single review. Unknown ids return 404.
+//	@Tags			reviews
+//	@Produce		json
+//	@Param			id	path		string	true	"Review ID"
+//	@Success		200	{object}	domain.ReviewResponse
+//	@Failure		400	{object}	common.DefaultResponse
+//	@Failure		404
+//	@Failure		500	{object}	common.DefaultResponse
+//	@Router			/reviews/{id} [get]
+func GetReviewByID(c *fiber.Ctx) error {
+	id := strings.TrimSpace(c.Params("id"))
+	if _, err := parsePositiveInt64(id, "id"); err != nil {
+		return common.BadRequest(c, err.Error())
+	}
+
+	resp, err := reviewService.GetByID(c.UserContext(), id)
+	if err != nil {
+		if errors.Is(err, postgres.ErrReviewNotFound) {
+			return common.NotFound(c)
+		}
 		return common.InternalServerError(c, err.Error())
 	}
 

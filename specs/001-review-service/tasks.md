@@ -98,11 +98,11 @@ description: "Task list for review service implementation"
 
 ### Tests for User Story 3
 
-- [ ] T025 [P] [US3] Unit/Fiber test for `GET /health` in `review-bizfinder/cmd/api_test.go`
+- [X] T025 [P] [US3] Unit/Fiber test for `GET /health` in `review-bizfinder/cmd/api_test.go`
 
 ### Implementation for User Story 3
 
-- [ ] T026 [US3] Register `GET /health` (200 empty OK) in `review-bizfinder/cmd/api.go` matching OpenAPI `/health`
+- [X] T026 [US3] Register `GET /health` (200 empty OK) in `review-bizfinder/cmd/api.go` matching OpenAPI `/health`
 
 **Checkpoint**: Health smoke from `specs/001-review-service/quickstart.md` passes
 
@@ -116,13 +116,13 @@ description: "Task list for review service implementation"
 
 ### Tests for User Story 4
 
-- [ ] T027 [P] [US4] Integration get-by-id + not-found in `review-bizfinder/internal/repository/postgres/` (`//go:build integration`)
-- [ ] T028 [US4] E2E get-by-id 200/404 in `review-bizfinder/internal/review/` (`//go:build e2e`)
+- [X] T027 [P] [US4] Integration get-by-id + not-found in `review-bizfinder/internal/repository/postgres/` (`//go:build integration`)
+- [X] T028 [US4] E2E get-by-id 200/404 in `review-bizfinder/internal/review/` (`//go:build e2e`)
 
 ### Implementation for User Story 4
 
-- [ ] T029 [US4] Implement postgres `GetByID` in `review-bizfinder/internal/repository/postgres/`
-- [ ] T030 [US4] Implement service + `GET /reviews/:id` handler in `review-bizfinder/internal/review/`; register in `review-bizfinder/cmd/api.go`; 404 via `common.NotFound`
+- [X] T029 [US4] Implement postgres `GetByID` in `review-bizfinder/internal/repository/postgres/`
+- [X] T030 [US4] Implement service + `GET /reviews/:id` handler in `review-bizfinder/internal/review/`; register in `review-bizfinder/cmd/api.go`; 404 via `common.NotFound`
 
 **Checkpoint**: All four user stories independently functional
 
