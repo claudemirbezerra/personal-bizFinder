@@ -1,0 +1,176 @@
+basePath: /
+definitions:
+  common.DefaultResponse:
+    properties:
+      code:
+        type: string
+      message:
+        type: string
+    type: object
+  domain.CreateReviewRequest:
+    properties:
+      comment:
+        type: string
+      rating:
+        type: integer
+    type: object
+  domain.ReviewListResponse:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/domain.ReviewResponse'
+        type: array
+      limit:
+        type: integer
+      offset:
+        type: integer
+    type: object
+  domain.ReviewResponse:
+    properties:
+      business_id:
+        type: string
+      comment:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      rating:
+        type: integer
+      updated_at:
+        type: string
+      user_id:
+        type: string
+    type: object
+host: localhost:8081
+info:
+  contact: {}
+  description: Review domain service. Creates and lists reviews. Author identity on
+    writes comes from trusted X-User-Id.
+  title: Review Bizfinder API
+  version: "1.0"
+paths:
+  /businesses/{businessId}/reviews:
+    get:
+      description: Returns reviews newest-first. Unknown business ids return an empty
+        list.
+      parameters:
+      - description: Business ID
+        in: path
+        name: businessId
+        required: true
+        type: string
+      - description: Page size (1-100, default 20)
+        in: query
+        name: limit
+        type: integer
+      - description: Offset (>= 0, default 0)
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.ReviewListResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/common.DefaultResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/common.DefaultResponse'
+      summary: List reviews for a business
+      tags:
+      - reviews
+    post:
+      consumes:
+      - application/json
+      description: Creates a review for a business. Author comes from X-User-Id only.
+      parameters:
+      - description: Business ID
+        in: path
+        name: businessId
+        required: true
+        type: string
+      - description: Trusted author id
+        in: header
+        name: X-User-Id
+        required: true
+        type: string
+      - description: Review payload
+        in: body
+        name: review
+        required: true
+        schema:
+          $ref: '#/definitions/domain.CreateReviewRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/domain.ReviewResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/common.DefaultResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/common.DefaultResponse'
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/common.DefaultResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/common.DefaultResponse'
+      summary: Create a review
+      tags:
+      - reviews
+  /health:
+    get:
+      description: Returns 200 while the process is running.
+      responses:
+        "200":
+          description: OK
+      summary: Liveness/health
+      tags:
+      - ops
+  /reviews/{id}:
+    get:
+      description: Returns a single review. Unknown ids return 404.
+      parameters:
+      - description: Review ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.ReviewResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/common.DefaultResponse'
+        "404":
+          description: Not Found
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/common.DefaultResponse'
+      summary: Get a review by ID
+      tags:
+      - reviews
+swagger: "2.0"

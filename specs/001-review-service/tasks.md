@@ -132,11 +132,11 @@ description: "Task list for review service implementation"
 
 **Purpose**: Docs, metrics, delivery parity with business
 
-- [ ] T031 [P] Add Swag annotations + `go:generate` in `review-bizfinder/main.go` and generate `review-bizfinder/docs/`; serve `/swagger/*` and `/` redirect like business; align with `specs/001-review-service/contracts/openapi.yaml`
-- [ ] T032 [P] Register Prometheus `/metrics` in `review-bizfinder/cmd/api.go` (parity with business)
-- [ ] T033 Document consumer contract pointer in `review-bizfinder` README or root note linking OpenAPI + quickstart (gateway/frontend later)
-- [ ] T034 Run full validation from `specs/001-review-service/quickstart.md` (deps/up, run/review, smoke curls, `go test ./...`, `-tags=integration`, `-tags=e2e`)
-- [ ] T035 [P] Optional: path-filtered CI job for `review-bizfinder/**` mirroring `.github/workflows/business-ci.yml` (unit + integration + e2e + docker build)
+- [X] T031 [P] Add Swag annotations + `go:generate` in `review-bizfinder/main.go` and generate `review-bizfinder/docs/`; serve `/swagger/*` and `/` redirect like business; align with `specs/001-review-service/contracts/openapi.yaml`
+- [X] T032 [P] Register Prometheus `/metrics` in `review-bizfinder/cmd/api.go` (parity with business)
+- [X] T033 Document consumer contract pointer in `review-bizfinder` README or root note linking OpenAPI + quickstart (gateway/frontend later)
+- [X] T034 Run full validation from `specs/001-review-service/quickstart.md` (deps/up, run/review, smoke curls, `go test ./...`, `-tags=integration`, `-tags=e2e`)
+- [X] T035 [P] Optional: path-filtered CI job for `review-bizfinder/**` mirroring `.github/workflows/business-ci.yml` (unit + integration + e2e + docker build)
 
 ---
 
