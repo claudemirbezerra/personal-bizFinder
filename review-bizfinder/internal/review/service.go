@@ -10,6 +10,7 @@ import (
 
 type ReviewService interface {
 	Create(ctx context.Context, userID, businessID int64, req domain.CreateReviewRequest) (domain.ReviewResponse, error)
+	ListByBusiness(ctx context.Context, req domain.ListReviewsRequest) (domain.ReviewListResponse, error)
 }
 
 type ReviewServiceImpl struct {
@@ -58,4 +59,22 @@ func (s *ReviewServiceImpl) Create(ctx context.Context, userID, businessID int64
 		return result, err
 	}
 	return
+}
+
+func (s *ReviewServiceImpl) ListByBusiness(ctx context.Context, req domain.ListReviewsRequest) (domain.ReviewListResponse, error) {
+	limit, offset := domain.NormalizeListQuery(req.Limit, req.Offset)
+
+	items, err := s.reviewRepository.ListByBusinessID(ctx, req.BusinessID, limit, offset, nil)
+	if err != nil {
+		return domain.ReviewListResponse{}, err
+	}
+	if items == nil {
+		items = []domain.ReviewResponse{}
+	}
+
+	return domain.ReviewListResponse{
+		Items:  items,
+		Limit:  limit,
+		Offset: offset,
+	}, nil
 }

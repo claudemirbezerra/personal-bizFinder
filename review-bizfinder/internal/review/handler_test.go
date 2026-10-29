@@ -10,6 +10,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -177,9 +178,93 @@ func TestE2ECreateReviewIgnoresBodyUserID(t *testing.T) {
 	}
 }
 
+func TestE2EListReviewsEmpty(t *testing.T) {
+	t.Log("Listing reviews for a business with none returns 200 and items []")
+	resetTables(t)
+	_, businessID := seedUserAndBusiness(t)
+
+	got := listReviews(t, businessID, "", "")
+	if got.Limit != domain.DefaultListLimit || got.Offset != 0 {
+		t.Fatalf("pagination = limit %d offset %d", got.Limit, got.Offset)
+	}
+	if got.Items == nil || len(got.Items) != 0 {
+		t.Fatalf("items = %#v, want empty slice", got.Items)
+	}
+}
+
+func TestE2EListReviewsUnknownBusiness(t *testing.T) {
+	t.Log("Unknown business id returns 200 with an empty list")
+	resetTables(t)
+	_, _ = seedUserAndBusiness(t)
+
+	got := listReviews(t, 999999, "20", "0")
+	if len(got.Items) != 0 {
+		t.Fatalf("items = %#v, want empty", got.Items)
+	}
+}
+
+func TestE2EListReviewsNewestFirstAndPagination(t *testing.T) {
+	t.Log("Pages are newest-first and do not overlap")
+	resetTables(t)
+	businessID := seedBusinessOnly(t)
+	users := seedUsersOnly(t, 3)
+
+	var created []domain.ReviewResponse
+	for i, userID := range users {
+		body := fmt.Sprintf(`{"rating":%d,"comment":"r%d"}`, i+1, i+1)
+		created = append(created, postReview(t, userID, businessID, body))
+	}
+	// Stamp created_at explicitly: timestamp(0) would otherwise collapse same-second inserts.
+	base := time.Now().UTC().Truncate(time.Second)
+	for i, review := range created {
+		_, err := pg.DB.ExecContext(t.Context(),
+			`UPDATE review.reviews SET created_at = $1, updated_at = $1 WHERE id = $2::bigint`,
+			base.Add(time.Duration(i)*time.Minute), review.ID,
+		)
+		if err != nil {
+			t.Fatalf("stamp created_at: %v", err)
+		}
+	}
+	// created[2] is newest after stamping
+
+	first := listReviews(t, businessID, "2", "0")
+	if first.Limit != 2 || first.Offset != 0 || len(first.Items) != 2 {
+		t.Fatalf("first page = %+v", first)
+	}
+	if first.Items[0].ID != created[2].ID || first.Items[1].ID != created[1].ID {
+		t.Fatalf("first page order = [%s %s], want [%s %s]",
+			first.Items[0].ID, first.Items[1].ID, created[2].ID, created[1].ID)
+	}
+
+	second := listReviews(t, businessID, "2", "2")
+	if second.Limit != 2 || second.Offset != 2 || len(second.Items) != 1 {
+		t.Fatalf("second page = %+v", second)
+	}
+	if second.Items[0].ID != created[0].ID {
+		t.Fatalf("second page id = %s, want %s", second.Items[0].ID, created[0].ID)
+	}
+
+	seen := map[string]bool{}
+	for _, item := range append(first.Items, second.Items...) {
+		if seen[item.ID] {
+			t.Fatalf("duplicate id %s across pages", item.ID)
+		}
+		seen[item.ID] = true
+	}
+}
+
+func TestE2EListReviewsRejectsInvalidQuery(t *testing.T) {
+	resetTables(t)
+	_, businessID := seedUserAndBusiness(t)
+
+	status, header, body := request(t, http.MethodGet, reviewPath(businessID)+"?limit=abc", "", "")
+	assertError(t, status, header, body, http.StatusBadRequest, "limit is not a valid integer")
+}
+
 func newReviewApp() *fiber.App {
 	app := fiber.New(fiber.Config{DisableStartupMessage: true})
 	app.Post(PostReviewHandlerPath, PostReview)
+	app.Get(GetReviewsByBusinessHandlerPath, GetReviewsByBusiness)
 	return app
 }
 
@@ -192,21 +277,68 @@ func resetTables(t *testing.T) {
 
 func seedUserAndBusiness(t *testing.T) (userID, businessID int64) {
 	t.Helper()
-	err := pg.DB.QueryRowContext(t.Context(), `
-		INSERT INTO auth.users (email, password_hash)
-		VALUES ('reviewer@example.com', 'hash')
-		RETURNING id`).Scan(&userID)
-	if err != nil {
-		t.Fatalf("insert user: %v", err)
+	users := seedUsersOnly(t, 1)
+	return users[0], seedBusinessOnly(t)
+}
+
+func seedUsersOnly(t *testing.T, n int) []int64 {
+	t.Helper()
+	ids := make([]int64, 0, n)
+	for i := 0; i < n; i++ {
+		var id int64
+		err := pg.DB.QueryRowContext(t.Context(), `
+			INSERT INTO auth.users (email, password_hash)
+			VALUES ($1, 'hash')
+			RETURNING id`, fmt.Sprintf("reviewer%d@example.com", i)).Scan(&id)
+		if err != nil {
+			t.Fatalf("insert user %d: %v", i, err)
+		}
+		ids = append(ids, id)
 	}
-	err = pg.DB.QueryRowContext(t.Context(), `
+	return ids
+}
+
+func seedBusinessOnly(t *testing.T) int64 {
+	t.Helper()
+	var id int64
+	err := pg.DB.QueryRowContext(t.Context(), `
 		INSERT INTO business.businesses (name, category, city, state, country)
 		VALUES ('Cafe do Porto', 'cafe', 'Sao Paulo', 'SP', 'BR')
-		RETURNING id`).Scan(&businessID)
+		RETURNING id`).Scan(&id)
 	if err != nil {
 		t.Fatalf("insert business: %v", err)
 	}
-	return userID, businessID
+	return id
+}
+
+func listReviews(t *testing.T, businessID int64, limit, offset string) domain.ReviewListResponse {
+	t.Helper()
+	path := reviewPath(businessID)
+	query := url.Values{}
+	if limit != "" {
+		query.Set("limit", limit)
+	}
+	if offset != "" {
+		query.Set("offset", offset)
+	}
+	if encoded := query.Encode(); encoded != "" {
+		path += "?" + encoded
+	}
+
+	status, header, body := request(t, http.MethodGet, path, "", "")
+	if status != http.StatusOK {
+		t.Fatalf("status = %d, want %d, body = %s", status, http.StatusOK, body)
+	}
+	assertJSONContentType(t, header)
+
+	var got domain.ReviewListResponse
+	if err := json.Unmarshal(body, &got); err != nil {
+		t.Fatalf("decode list: %v\nbody = %s", err, body)
+	}
+	if got.Items == nil {
+		t.Fatal("items is nil, want []")
+	}
+	return got
 }
 
 func postReview(t *testing.T, userID, businessID int64, body string) domain.ReviewResponse {
