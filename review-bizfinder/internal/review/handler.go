@@ -16,8 +16,9 @@ import (
 )
 
 const (
-	PostReviewHandlerPath = "/businesses/:businessId/reviews"
-	userIDHeader          = "X-User-Id"
+	PostReviewHandlerPath           = "/businesses/:businessId/reviews"
+	GetReviewsByBusinessHandlerPath = "/businesses/:businessId/reviews"
+	userIDHeader                    = "X-User-Id"
 )
 
 var reviewService ReviewService
@@ -67,6 +68,46 @@ func PostReview(c *fiber.Ctx) error {
 	return common.WriteJSONResponse(c, http.StatusCreated, resp)
 }
 
+// GetReviewsByBusiness godoc
+//
+//	@Summary		List reviews for a business
+//	@Description	Returns reviews newest-first. Unknown business ids return an empty list.
+//	@Tags			reviews
+//	@Produce		json
+//	@Param			businessId	path		string	true	"Business ID"
+//	@Param			limit		query		int		false	"Page size (1-100, default 20)"
+//	@Param			offset		query		int		false	"Offset (>= 0, default 0)"
+//	@Success		200			{object}	domain.ReviewListResponse
+//	@Failure		400			{object}	common.DefaultResponse
+//	@Failure		500			{object}	common.DefaultResponse
+//	@Router			/businesses/{businessId}/reviews [get]
+func GetReviewsByBusiness(c *fiber.Ctx) error {
+	businessID, err := parsePositiveInt64(c.Params("businessId"), "businessId")
+	if err != nil {
+		return common.BadRequest(c, err.Error())
+	}
+
+	limit, err := parseOptionalInt(c.Query("limit"), "limit")
+	if err != nil {
+		return common.BadRequest(c, err.Error())
+	}
+	offset, err := parseOptionalInt(c.Query("offset"), "offset")
+	if err != nil {
+		return common.BadRequest(c, err.Error())
+	}
+
+	resp, err := reviewService.ListByBusiness(c.UserContext(), domain.ListReviewsRequest{
+		BusinessID: businessID,
+		Limit:      limit,
+		Offset:     offset,
+	})
+	if err != nil {
+		return common.InternalServerError(c, err.Error())
+	}
+
+	return common.WriteJSONResponse(c, http.StatusOK, resp)
+}
+
 func requireUserID(c *fiber.Ctx) (int64, error) {
 	raw := strings.TrimSpace(c.Get(userIDHeader))
 	if raw == "" {
@@ -89,6 +130,19 @@ func parsePositiveInt64(raw, field string) (int64, error) {
 		return 0, fmt.Errorf("%s is not a valid positive integer", field)
 	}
 	return id, nil
+}
+
+// parseOptionalInt returns 0 when raw is empty so NormalizeListQuery can apply defaults.
+func parseOptionalInt(raw, field string) (int, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return 0, nil
+	}
+	value, err := strconv.Atoi(raw)
+	if err != nil {
+		return 0, fmt.Errorf("%s is not a valid integer", field)
+	}
+	return value, nil
 }
 
 func mapCreateError(c *fiber.Ctx, err error) error {

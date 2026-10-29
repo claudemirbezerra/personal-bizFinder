@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	sq "github.com/Masterminds/squirrel"
 	"github.com/claudemirbezera/review-bizfinder/internal/common"
 	"github.com/claudemirbezera/review-bizfinder/internal/domain"
 	"github.com/claudemirbezera/review-bizfinder/internal/repository"
@@ -20,6 +21,7 @@ const reviewResponseColumns = "id::text, user_id::text, business_id::text, ratin
 
 type ReviewRepository interface {
 	CreateReview(ctx context.Context, userID, businessID int64, rating int, comment *string, tx repository.Transaction) (domain.ReviewResponse, error)
+	ListByBusinessID(ctx context.Context, businessID int64, limit, offset int, tx repository.Transaction) ([]domain.ReviewResponse, error)
 }
 
 var (
@@ -58,6 +60,46 @@ func (r reviewRepositoryImpl) CreateReview(ctx context.Context, userID, business
 		return domain.ReviewResponse{}, mapCreateError(err)
 	}
 	return review, nil
+}
+
+func (r reviewRepositoryImpl) ListByBusinessID(ctx context.Context, businessID int64, limit, offset int, tx repository.Transaction) ([]domain.ReviewResponse, error) {
+	ctx, cancel := context.WithTimeout(ctx, common.GetEnvDurationMilliseconds("DB_TIMEOUT_MILLIS_POSTGRES"))
+	defer cancel()
+
+	query, args, err := psql.Select(reviewResponseColumns).
+		From("review.reviews").
+		Where(sq.Eq{"business_id": businessID}).
+		OrderBy("created_at DESC", "id DESC").
+		Limit(uint64(limit)).
+		Offset(uint64(offset)).
+		ToSql()
+	if err != nil {
+		return nil, fmt.Errorf("list reviews: build query: %w", err)
+	}
+
+	var rows *sql.Rows
+	if tx != nil {
+		rows, err = tx.QueryContext(ctx, query, args...)
+	} else {
+		rows, err = dbInstanceRead.QueryContext(ctx, query, args...)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("list reviews: %w", err)
+	}
+	defer rows.Close()
+
+	items := make([]domain.ReviewResponse, 0)
+	for rows.Next() {
+		item, scanErr := scanReview(rows)
+		if scanErr != nil {
+			return nil, fmt.Errorf("list reviews: scan: %w", scanErr)
+		}
+		items = append(items, item)
+	}
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("list reviews: rows: %w", err)
+	}
+	return items, nil
 }
 
 func mapCreateError(err error) error {

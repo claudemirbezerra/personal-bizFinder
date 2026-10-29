@@ -81,6 +81,7 @@ func CreateApp() *fiber.App {
 	app.Use(recover.New())
 
 	app.Post(review.PostReviewHandlerPath, review.PostReview)
+	app.Get(review.GetReviewsByBusinessHandlerPath, review.GetReviewsByBusiness)
 
 	return app
 }

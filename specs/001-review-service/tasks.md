@@ -76,15 +76,15 @@ description: "Task list for review service implementation"
 
 ### Tests for User Story 2
 
-- [ ] T019 [P] [US2] Unit tests for list query defaults/clamps (`limit` 1–100 default 20; `offset` ≥ 0) in `review-bizfinder/internal/review/`
-- [ ] T020 [P] [US2] Integration tests for list order `created_at DESC, id DESC` and pagination in `review-bizfinder/internal/repository/postgres/` (`//go:build integration`)
-- [ ] T021 [US2] E2E list tests in `review-bizfinder/internal/review/` (`//go:build e2e`): empty list 200, pagination boundaries, newest-first
+- [X] T019 [P] [US2] Unit tests for list query defaults/clamps (`limit` 1–100 default 20; `offset` ≥ 0) in `review-bizfinder/internal/review/`
+- [X] T020 [P] [US2] Integration tests for list order `created_at DESC, id DESC` and pagination in `review-bizfinder/internal/repository/postgres/` (`//go:build integration`)
+- [X] T021 [US2] E2E list tests in `review-bizfinder/internal/review/` (`//go:build e2e`): empty list 200, pagination boundaries, newest-first
 
 ### Implementation for User Story 2
 
-- [ ] T022 [P] [US2] Add list request/response types (`items`, `limit`, `offset`) in `review-bizfinder/internal/domain/`
-- [ ] T023 [US2] Implement postgres `ListByBusinessID` in `review-bizfinder/internal/repository/postgres/` (order newest-first; no business-existence check — unknown id → empty list)
-- [ ] T024 [US2] Implement service + `GET /businesses/:businessId/reviews` handler in `review-bizfinder/internal/review/`; register in `review-bizfinder/cmd/api.go` per OpenAPI
+- [X] T022 [P] [US2] Add list request/response types (`items`, `limit`, `offset`) in `review-bizfinder/internal/domain/`
+- [X] T023 [US2] Implement postgres `ListByBusinessID` in `review-bizfinder/internal/repository/postgres/` (order newest-first; no business-existence check — unknown id → empty list)
+- [X] T024 [US2] Implement service + `GET /businesses/:businessId/reviews` handler in `review-bizfinder/internal/review/`; register in `review-bizfinder/cmd/api.go` per OpenAPI
 
 **Checkpoint**: US1 + US2 independently verifiable via quickstart create + list scenarios
 

@@ -8,7 +8,8 @@ import (
 )
 
 type MockReview struct {
-	CreateReviewFunc func(ctx context.Context, userID, businessID int64, rating int, comment *string, tx repository.Transaction) (domain.ReviewResponse, error)
+	CreateReviewFunc     func(ctx context.Context, userID, businessID int64, rating int, comment *string, tx repository.Transaction) (domain.ReviewResponse, error)
+	ListByBusinessIDFunc func(ctx context.Context, businessID int64, limit, offset int, tx repository.Transaction) ([]domain.ReviewResponse, error)
 }
 
 func (m MockReview) CreateReview(ctx context.Context, userID, businessID int64, rating int, comment *string, tx repository.Transaction) (domain.ReviewResponse, error) {
@@ -16,4 +17,11 @@ func (m MockReview) CreateReview(ctx context.Context, userID, businessID int64, 
 		return domain.ReviewResponse{}, nil
 	}
 	return m.CreateReviewFunc(ctx, userID, businessID, rating, comment, tx)
+}
+
+func (m MockReview) ListByBusinessID(ctx context.Context, businessID int64, limit, offset int, tx repository.Transaction) ([]domain.ReviewResponse, error) {
+	if m.ListByBusinessIDFunc == nil {
+		return nil, nil
+	}
+	return m.ListByBusinessIDFunc(ctx, businessID, limit, offset, tx)
 }
