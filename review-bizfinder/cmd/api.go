@@ -8,14 +8,18 @@ import (
 	"strings"
 	"syscall"
 
+	"github.com/claudemirbezera/review-bizfinder/docs"
 	"github.com/claudemirbezera/review-bizfinder/internal/common"
 	"github.com/claudemirbezera/review-bizfinder/internal/repository/postgres"
 	"github.com/claudemirbezera/review-bizfinder/internal/review"
+	"github.com/gofiber/adaptor/v2"
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/compress"
 	"github.com/gofiber/fiber/v2/middleware/cors"
 	"github.com/gofiber/fiber/v2/middleware/pprof"
 	"github.com/gofiber/fiber/v2/middleware/recover"
+	"github.com/gofiber/swagger"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/spf13/cobra"
 	"golang.org/x/sync/errgroup"
 )
@@ -34,6 +38,10 @@ func apiExecute(cmd *cobra.Command, args []string) error {
 func init() {
 	rootCmd.AddCommand(apiCmd)
 }
+
+const (
+	HealthHandlerPath = "/health"
+)
 
 var corsConfig = cors.Config{
 	AllowOrigins: "https://*.swagger.io, https://*.swaggerhub.com, http://localhost:3000, http://localhost:8081",
@@ -62,6 +70,17 @@ func startHttp() error {
 	return nil
 }
 
+// HealthHandler godoc
+//
+//	@Summary		Liveness/health
+//	@Description	Returns 200 while the process is running.
+//	@Tags			ops
+//	@Success		200
+//	@Router			/health [get]
+func HealthHandler(c *fiber.Ctx) error {
+	return c.SendStatus(fiber.StatusOK)
+}
+
 func CreateApp() *fiber.App {
 	app := fiber.New(fiber.Config{
 		ReadTimeout:           common.GetEnvDurationSeconds("HTTP_READ_TIMEOUT"),
@@ -80,20 +99,23 @@ func CreateApp() *fiber.App {
 	app.Use(compress.New())
 	app.Use(recover.New())
 
+	app.Get("/metrics", adaptor.HTTPHandler(promhttp.Handler()))
 	app.Get(HealthHandlerPath, HealthHandler)
+
 	app.Post(review.PostReviewHandlerPath, review.PostReview)
 	app.Get(review.GetReviewsByBusinessHandlerPath, review.GetReviewsByBusiness)
 	app.Get(review.GetReviewByIDHandlerPath, review.GetReviewByID)
 
+	docs.SwaggerInfo.Host = common.GetEnv("SWAGGER_HOST")
+	app.Get("/swagger", func(c *fiber.Ctx) error {
+		return c.Redirect("/swagger/index.html", fiber.StatusMovedPermanently)
+	})
+	app.Get("/swagger/*", swagger.HandlerDefault)
+	app.Get("/", func(c *fiber.Ctx) error {
+		return c.Redirect("/swagger/index.html", fiber.StatusMovedPermanently)
+	})
+
 	return app
-}
-
-const (
-	HealthHandlerPath = "/health"
-)
-
-func HealthHandler(c *fiber.Ctx) error {
-	return c.SendStatus(fiber.StatusOK)
 }
 
 func subscribeShutdown(start, stop func(ctx context.Context) error) {
