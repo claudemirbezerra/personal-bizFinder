@@ -1,0 +1,121 @@
+openapi: 3.0.3
+info:
+  title: Business BizFinder API — ranking sort delta
+  version: 0.2.0
+  description: >
+    Contract delta for story 05 / feature 002-business-ranking.
+    Extends GET /businesses with sort; default order becomes ranking_score
+    descending. Full business OpenAPI remains in business-bizfinder/docs;
+    regenerate Swag after implementing the query param.
+servers:
+  - url: http://localhost:{port}
+    variables:
+      port:
+        default: "8080"
+paths:
+  /businesses:
+    get:
+      operationId: getBusinesses
+      summary: List / search businesses
+      description: >
+        Search by name (q/term), category, location. Results are ordered by
+        sort. When sort is omitted, ranking is used (ranking_score DESC, id ASC).
+        Empty result set remains 404 (existing behavior).
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+          description: Name contains (wins over term when both set)
+        - name: term
+          in: query
+          schema:
+            type: string
+          description: Alias of q
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: location
+          in: query
+          schema:
+            type: string
+          description: Exact match on city or state
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: size
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 10
+        - name: sort
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [ranking, name]
+            default: ranking
+          description: >
+            ranking = ranking_score DESC, id ASC (default).
+            name = name ASC, id ASC.
+      responses:
+        "200":
+          description: Page of businesses in requested order
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BusinessResponse"
+        "400":
+          description: Invalid page, size, or sort
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: No businesses match the query
+        "500":
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+components:
+  schemas:
+    BusinessResponse:
+      type: object
+      required: [id, name, category, city, state, avg_rating, review_count, ranking_score]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        avg_rating:
+          type: number
+          format: float
+        review_count:
+          type: integer
+        ranking_score:
+          type: number
+          format: float
+    ErrorBody:
+      type: object
+      properties:
+        message:
+          type: string
+        code:
+          type: integer
