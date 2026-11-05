@@ -53,16 +53,16 @@ description: "Task list for business ranking implementation"
 
 ### Tests for User Story 1
 
-- [ ] T009 [P] [US1] Unit tests for formula edge cases in `review-bizfinder/internal/ranking/formula_test.go` (zero reviews → score = `m`; first review; multi-review avg)
-- [ ] T010 [P] [US1] Unit tests that create path calls hook with tx and rolls back when hook fails in `review-bizfinder/internal/review/service_test.go`
-- [ ] T011 [US1] Integration tests (`//go:build integration`) in `review-bizfinder/internal/repository/postgres/` (or ranking package): after insert+refresh in one tx, `business.businesses` aggregates match expected numeric scales; failed path does not update
-- [ ] T012 [US1] E2E (`//go:build e2e`) in `review-bizfinder/`: POST create 201 then assert business aggregates via SQL or business GET; POST without `X-User-Id` / duplicate → aggregates unchanged (SC-001, SC-005)
+- [X] T009 [P] [US1] Unit tests for formula edge cases in `review-bizfinder/internal/ranking/formula_test.go` (zero reviews → score = `m`; first review; multi-review avg)
+- [X] T010 [P] [US1] Unit tests that create path calls hook with tx and rolls back when hook fails in `review-bizfinder/internal/review/service_test.go`
+- [X] T011 [US1] Integration tests (`//go:build integration`) in `review-bizfinder/internal/repository/postgres/` (or ranking package): after insert+refresh in one tx, `business.businesses` aggregates match expected numeric scales; failed path does not update
+- [X] T012 [US1] E2E (`//go:build e2e`) in `review-bizfinder/`: POST create 201 then assert business aggregates via SQL or business GET; POST without `X-User-Id` / duplicate → aggregates unchanged (SC-001, SC-005)
 
 ### Implementation for User Story 1
 
-- [ ] T013 [US1] Implement `ranking.RefreshBusiness` (or hook adapter) in `review-bizfinder/internal/ranking/` using postgres ranking repo + formula; implement `ReviewChangedHook` that calls it with the create tx
-- [ ] T014 [US1] Wire concrete ranking hook in `review-bizfinder/cmd/api.go` (replace nop for API process)
-- [ ] T015 [US1] Align create success semantics with `specs/002-business-ranking/contracts/ranking-side-effects.md` (201 only after refresh committed; document side effect in review Swag/`@Description` if present)
+- [X] T013 [US1] Implement `ranking.RefreshBusiness` (or hook adapter) in `review-bizfinder/internal/ranking/` using postgres ranking repo + formula; implement `ReviewChangedHook` that calls it with the create tx
+- [X] T014 [US1] Wire concrete ranking hook in `review-bizfinder/cmd/api.go` (replace nop for API process)
+- [X] T015 [US1] Align create success semantics with `specs/002-business-ranking/contracts/ranking-side-effects.md` (201 only after refresh committed; document side effect in review Swag/`@Description` if present)
 
 **Checkpoint**: US1 MVP — create updates aggregates; failure cases leave them alone
 

@@ -1,10 +1,6 @@
 name: Business CI
 
 on:
-  pull_request:
-    paths:
-      - "business-bizfinder/**"
-      - "infra/migrate/**"
   workflow_dispatch:
 
 permissions:

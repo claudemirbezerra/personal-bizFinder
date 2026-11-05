@@ -19,6 +19,7 @@ import (
 
 	"github.com/claudemirbezera/review-bizfinder/internal/common"
 	"github.com/claudemirbezera/review-bizfinder/internal/domain"
+	"github.com/claudemirbezera/review-bizfinder/internal/ranking"
 	"github.com/claudemirbezera/review-bizfinder/internal/repository/postgres"
 	"github.com/claudemirbezera/review-bizfinder/internal/testutil"
 	"github.com/gofiber/fiber/v2"
@@ -63,6 +64,7 @@ func TestMain(m *testing.M) {
 		fmt.Fprintf(os.Stderr, "postgres setup: %v\n", err)
 		return
 	}
+	SetOnReviewChanged(ranking.NewHook(ranking.NewService(nil)))
 	app = newReviewApp()
 
 	code = m.Run()

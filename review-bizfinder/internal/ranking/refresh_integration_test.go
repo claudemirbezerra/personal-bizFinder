@@ -1,0 +1,226 @@
+//go:build integration
+
+package ranking_test
+
+import (
+	"context"
+	"fmt"
+	"math"
+	"os"
+	"testing"
+	"time"
+
+	"github.com/claudemirbezera/review-bizfinder/internal/ranking"
+	"github.com/claudemirbezera/review-bizfinder/internal/repository/postgres"
+	"github.com/claudemirbezera/review-bizfinder/internal/testutil"
+)
+
+var pg *testutil.Postgres
+
+func TestMain(m *testing.M) {
+	code := 1
+	defer func() { os.Exit(code) }()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	defer cancel()
+
+	var err error
+	pg, err = testutil.StartPostgres(ctx)
+	if pg != nil {
+		defer func() {
+			termCtx, termCancel := context.WithTimeout(context.Background(), 30*time.Second)
+			defer termCancel()
+			if termErr := pg.Terminate(termCtx); termErr != nil {
+				fmt.Fprintf(os.Stderr, "terminate postgres: %v\n", termErr)
+			}
+		}()
+	}
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "postgres integration setup: %v\n", err)
+		return
+	}
+	if err := postgres.Setup(); err != nil {
+		fmt.Fprintf(os.Stderr, "postgres setup: %v\n", err)
+		return
+	}
+
+	code = m.Run()
+}
+
+func TestRefreshBusinessUpdatesAggregatesInSameTx(t *testing.T) {
+	resetTables(t)
+	userID, businessID := seedUserAndBusiness(t)
+	commons := &postgres.DatabaseCommonsImpl{}
+	reviews := postgres.NewReviewRepository()
+	svc := ranking.NewService(postgres.NewRankingRepository())
+
+	tx, err := commons.BeginTransactionContext(t.Context())
+	if err != nil {
+		t.Fatalf("begin: %v", err)
+	}
+
+	if _, err := reviews.CreateReview(t.Context(), userID, businessID, 5, nil, tx); err != nil {
+		_ = tx.Rollback()
+		t.Fatalf("create: %v", err)
+	}
+	if err := svc.RefreshBusiness(t.Context(), businessID, tx); err != nil {
+		_ = tx.Rollback()
+		t.Fatalf("refresh: %v", err)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatalf("commit: %v", err)
+	}
+
+	avg, count, score := loadBusinessAggregates(t, businessID)
+	wantAvg := ranking.AvgRating(5, 1)
+	wantScore := ranking.RankingScore(5, 1, 5)
+	if count != 1 {
+		t.Fatalf("review_count = %d, want 1", count)
+	}
+	assertFloatNear(t, "avg_rating", avg, wantAvg, 0.01)
+	assertFloatNear(t, "ranking_score", score, wantScore, 0.0001)
+}
+
+func TestRefreshBusinessFailedPathLeavesAggregatesUnchanged(t *testing.T) {
+	resetTables(t)
+	userID, businessID := seedUserAndBusiness(t)
+	commons := &postgres.DatabaseCommonsImpl{}
+	reviews := postgres.NewReviewRepository()
+	svc := ranking.NewService(postgres.NewRankingRepository())
+
+	beforeAvg, beforeCount, beforeScore := loadBusinessAggregates(t, businessID)
+
+	tx, err := commons.BeginTransactionContext(t.Context())
+	if err != nil {
+		t.Fatalf("begin: %v", err)
+	}
+
+	if _, err := reviews.CreateReview(t.Context(), userID, businessID, 4, nil, tx); err != nil {
+		_ = tx.Rollback()
+		t.Fatalf("create: %v", err)
+	}
+	if err := svc.RefreshBusiness(t.Context(), businessID, tx); err != nil {
+		_ = tx.Rollback()
+		t.Fatalf("refresh: %v", err)
+	}
+	if err := tx.Rollback(); err != nil {
+		t.Fatalf("rollback: %v", err)
+	}
+
+	avg, count, score := loadBusinessAggregates(t, businessID)
+	if count != beforeCount {
+		t.Fatalf("review_count = %d, want %d", count, beforeCount)
+	}
+	assertFloatNear(t, "avg_rating", avg, beforeAvg, 0.01)
+	assertFloatNear(t, "ranking_score", score, beforeScore, 0.0001)
+
+	var reviewRows int
+	if err := pg.DB.QueryRowContext(t.Context(), `SELECT COUNT(*) FROM review.reviews`).Scan(&reviewRows); err != nil {
+		t.Fatalf("count reviews: %v", err)
+	}
+	if reviewRows != 0 {
+		t.Fatalf("reviews persisted after rollback: %d", reviewRows)
+	}
+}
+
+func TestMultiReviewRefreshMatchesFormula(t *testing.T) {
+	resetTables(t)
+	users := seedUsers(t, 2)
+	businessID := seedBusiness(t)
+	commons := &postgres.DatabaseCommonsImpl{}
+	reviews := postgres.NewReviewRepository()
+	svc := ranking.NewService(postgres.NewRankingRepository())
+
+	runCreateAndRefresh := func(userID int64, rating int) {
+		t.Helper()
+		tx, err := commons.BeginTransactionContext(t.Context())
+		if err != nil {
+			t.Fatalf("begin: %v", err)
+		}
+		if _, err := reviews.CreateReview(t.Context(), userID, businessID, rating, nil, tx); err != nil {
+			_ = tx.Rollback()
+			t.Fatalf("create: %v", err)
+		}
+		if err := svc.RefreshBusiness(t.Context(), businessID, tx); err != nil {
+			_ = tx.Rollback()
+			t.Fatalf("refresh: %v", err)
+		}
+		if err := tx.Commit(); err != nil {
+			t.Fatalf("commit: %v", err)
+		}
+	}
+
+	runCreateAndRefresh(users[0], 4)
+	runCreateAndRefresh(users[1], 2)
+
+	avg, count, score := loadBusinessAggregates(t, businessID)
+	wantAvg := ranking.AvgRating(6, 2)
+	wantScore := ranking.RankingScore(6, 2, 3)
+	if count != 2 {
+		t.Fatalf("review_count = %d, want 2", count)
+	}
+	assertFloatNear(t, "avg_rating", avg, wantAvg, 0.01)
+	assertFloatNear(t, "ranking_score", score, wantScore, 0.0001)
+}
+
+func resetTables(t *testing.T) {
+	t.Helper()
+	if err := pg.Truncate(t.Context()); err != nil {
+		t.Fatalf("reset tables: %v", err)
+	}
+}
+
+func seedUserAndBusiness(t *testing.T) (userID, businessID int64) {
+	t.Helper()
+	users := seedUsers(t, 1)
+	return users[0], seedBusiness(t)
+}
+
+func seedUsers(t *testing.T, n int) []int64 {
+	t.Helper()
+	ids := make([]int64, 0, n)
+	for i := 0; i < n; i++ {
+		var id int64
+		err := pg.DB.QueryRowContext(t.Context(), `
+			INSERT INTO auth.users (email, password_hash)
+			VALUES ($1, 'hash')
+			RETURNING id`, fmt.Sprintf("ranking-reviewer%d@example.com", i)).Scan(&id)
+		if err != nil {
+			t.Fatalf("insert user %d: %v", i, err)
+		}
+		ids = append(ids, id)
+	}
+	return ids
+}
+
+func seedBusiness(t *testing.T) int64 {
+	t.Helper()
+	var id int64
+	err := pg.DB.QueryRowContext(t.Context(), `
+		INSERT INTO business.businesses (name, category, city, state, country)
+		VALUES ('Ranking Cafe', 'cafe', 'Sao Paulo', 'SP', 'BR')
+		RETURNING id`).Scan(&id)
+	if err != nil {
+		t.Fatalf("insert business: %v", err)
+	}
+	return id
+}
+
+func loadBusinessAggregates(t *testing.T, businessID int64) (avg float64, count int, score float64) {
+	t.Helper()
+	err := pg.DB.QueryRowContext(t.Context(), `
+		SELECT avg_rating::float8, review_count, ranking_score::float8
+		FROM business.businesses
+		WHERE id = $1`, businessID).Scan(&avg, &count, &score)
+	if err != nil {
+		t.Fatalf("load aggregates: %v", err)
+	}
+	return avg, count, score
+}
+
+func assertFloatNear(t *testing.T, label string, got, want, tol float64) {
+	t.Helper()
+	if math.Abs(got-want) > tol {
+		t.Fatalf("%s = %v, want %v (±%v)", label, got, want, tol)
+	}
+}

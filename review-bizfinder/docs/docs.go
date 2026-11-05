@@ -68,7 +68,7 @@ const docTemplate = `{
                 }
             },
             "post": {
-                "description": "Creates a review for a business. Author comes from X-User-Id only.",
+                "description": "Creates a review for a business. Author comes from X-User-Id only. On 201, business avg_rating, review_count, and ranking_score are refreshed in the same transaction.",
                 "consumes": [
                     "application/json"
                 ],
