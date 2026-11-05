@@ -21,9 +21,9 @@ description: "Task list for business ranking implementation"
 
 **Purpose**: Scaffold ranking package layout and optional index migration without changing create/list behavior yet
 
-- [ ] T001 Create `review-bizfinder/internal/ranking/` package skeleton (empty `formula.go` / `service.go` placeholders or package docs) per plan structure
-- [ ] T002 [P] Add migration `infra/migrate/migrations/000005_businesses_ranking_score_idx.up.sql` and `.down.sql` with index on `business.businesses (ranking_score DESC, id ASC)` (research R5)
-- [ ] T003 [P] Ensure `review-bizfinder/internal/testutil/` migration apply path includes `000005` once present (integration/e2e containers)
+- [X] T001 Create `review-bizfinder/internal/ranking/` package skeleton (empty `formula.go` / `service.go` placeholders or package docs) per plan structure
+- [X] T002 [P] Add migration `infra/migrate/migrations/000005_businesses_ranking_score_idx.up.sql` and `.down.sql` with index on `business.businesses (ranking_score DESC, id ASC)` (research R5)
+- [X] T003 [P] Ensure `review-bizfinder/internal/testutil/` migration apply path includes `000005` once present (integration/e2e containers)
 
 **Checkpoint**: Layout + migration exist; existing create still uses no-op hook
 

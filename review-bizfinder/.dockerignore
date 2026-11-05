@@ -2,3 +2,5 @@
 .gitignore
 *.md
 **/*_test.go
+.env*
+*.log*

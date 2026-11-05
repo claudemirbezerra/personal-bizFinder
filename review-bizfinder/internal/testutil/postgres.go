@@ -26,7 +26,7 @@ const (
 	TruncateTablesSQL = `TRUNCATE review.reviews, business.businesses, auth.users RESTART IDENTITY CASCADE`
 )
 
-// Postgres is a disposable database with migrations 000001–000004 applied.
+// Postgres is a disposable database with migrations 000001–000005 applied.
 type Postgres struct {
 	container *postgrescontainer.PostgresContainer
 	DB        *sql.DB
@@ -123,6 +123,7 @@ func applyMigrations(ctx context.Context, connString string) error {
 		"000002_create_businesses.up.sql",
 		"000003_create_reviews.up.sql",
 		"000004_seed.up.sql",
+		"000005_businesses_ranking_score_idx.up.sql",
 	} {
 		body, err := migrationSQL(name)
 		if err != nil {
