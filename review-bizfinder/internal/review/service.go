@@ -28,6 +28,18 @@ func NewService() *ReviewServiceImpl {
 	}
 }
 
+// SetOnReviewChanged replaces the post-write hook. nil resets to NopReviewChanged.
+func (s *ReviewServiceImpl) SetOnReviewChanged(hook ReviewChangedHook) {
+	if s == nil {
+		return
+	}
+	if hook == nil {
+		s.onReviewChanged = NopReviewChanged{}
+		return
+	}
+	s.onReviewChanged = hook
+}
+
 func (s *ReviewServiceImpl) Create(ctx context.Context, userID, businessID int64, req domain.CreateReviewRequest) (result domain.ReviewResponse, err error) {
 	if err = req.Validate(); err != nil {
 		return result, err
@@ -48,16 +60,20 @@ func (s *ReviewServiceImpl) Create(ctx context.Context, userID, businessID int64
 		return
 	}
 
-	if err = tx.Commit(); err != nil {
-		return
-	}
-
 	hook := s.onReviewChanged
 	if hook == nil {
 		hook = NopReviewChanged{}
 	}
-	if err = hook.OnReviewChanged(ctx, businessID); err != nil {
+	if err = hook.OnReviewChanged(ctx, businessID, tx); err != nil {
+		errrb := tx.Rollback()
+		if errrb != nil {
+			return result, errrb
+		}
 		return result, err
+	}
+
+	if err = tx.Commit(); err != nil {
+		return
 	}
 	return
 }
