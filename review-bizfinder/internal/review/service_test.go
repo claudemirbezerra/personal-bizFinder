@@ -124,6 +124,7 @@ func TestCreateUsesTrustedUserID(t *testing.T) {
 	var gotRating int
 	var gotComment *string
 	var hookBusinessID int64
+	var hookSawTx bool
 	hookCalls := 0
 
 	svc := ReviewServiceImpl{
@@ -144,9 +145,16 @@ func TestCreateUsesTrustedUserID(t *testing.T) {
 				return sampleReview, nil
 			},
 		},
-		onReviewChanged: hookFunc(func(ctx context.Context, businessID int64) error {
+		onReviewChanged: hookFunc(func(ctx context.Context, businessID int64, tx repository.Transaction) error {
+			if tx == nil {
+				return errors.New("missing transaction in hook")
+			}
+			if createOKTx.CommitCount != 0 {
+				return errors.New("hook must run before commit")
+			}
 			hookCalls++
 			hookBusinessID = businessID
+			hookSawTx = true
 			return nil
 		}),
 	}
@@ -164,8 +172,8 @@ func TestCreateUsesTrustedUserID(t *testing.T) {
 	if gotComment == nil || *gotComment != "Bom atendimento" {
 		t.Fatalf("comment = %v, want trimmed value", gotComment)
 	}
-	if hookCalls != 1 || hookBusinessID != 2 {
-		t.Fatalf("hook calls=%d businessID=%d", hookCalls, hookBusinessID)
+	if hookCalls != 1 || hookBusinessID != 2 || !hookSawTx {
+		t.Fatalf("hook calls=%d businessID=%d sawTx=%v", hookCalls, hookBusinessID, hookSawTx)
 	}
 	if createOKTx.CommitCount != 1 || createOKTx.RollbackCount != 0 {
 		t.Fatalf("tx commits=%d rollbacks=%d", createOKTx.CommitCount, createOKTx.RollbackCount)
@@ -187,7 +195,7 @@ func TestCreateRollsBackOnRepositoryError(t *testing.T) {
 				return domain.ReviewResponse{}, errCreate
 			},
 		},
-		onReviewChanged: hookFunc(func(ctx context.Context, businessID int64) error {
+		onReviewChanged: hookFunc(func(ctx context.Context, businessID int64, tx repository.Transaction) error {
 			return fmt.Errorf("hook should not run")
 		}),
 	}
@@ -259,9 +267,7 @@ func TestCreateCommitError(t *testing.T) {
 				return sampleReview, nil
 			},
 		},
-		onReviewChanged: hookFunc(func(ctx context.Context, businessID int64) error {
-			return errHook
-		}),
+		onReviewChanged: NopReviewChanged{},
 	}
 
 	_, err := svc.Create(t.Context(), 1, 2, domain.CreateReviewRequest{Rating: 4})
@@ -270,7 +276,7 @@ func TestCreateCommitError(t *testing.T) {
 	}
 }
 
-func TestCreateHookErrorAfterCommit(t *testing.T) {
+func TestCreateHookErrorRollsBack(t *testing.T) {
 	tx := &postgres.MockTransaction{}
 	svc := ReviewServiceImpl{
 		postgresDatabaseCommons: postgres.MockDatabaseCommons{
@@ -283,25 +289,22 @@ func TestCreateHookErrorAfterCommit(t *testing.T) {
 				return sampleReview, nil
 			},
 		},
-		onReviewChanged: hookFunc(func(ctx context.Context, businessID int64) error {
+		onReviewChanged: hookFunc(func(ctx context.Context, businessID int64, tx repository.Transaction) error {
 			return errHook
 		}),
 	}
 
-	got, err := svc.Create(t.Context(), 1, 2, domain.CreateReviewRequest{Rating: 4})
+	_, err := svc.Create(t.Context(), 1, 2, domain.CreateReviewRequest{Rating: 4})
 	if !errors.Is(err, errHook) {
 		t.Fatalf("error = %v, want %v", err, errHook)
 	}
-	if diff := cmp.Diff(sampleReview, got); diff != "" {
-		t.Fatalf("result mismatch (-want +got):\n%s", diff)
-	}
-	if tx.CommitCount != 1 {
-		t.Fatalf("commits = %d, want 1", tx.CommitCount)
+	if tx.CommitCount != 0 || tx.RollbackCount != 1 {
+		t.Fatalf("commits=%d rollbacks=%d, want 0/1", tx.CommitCount, tx.RollbackCount)
 	}
 }
 
-type hookFunc func(ctx context.Context, businessID int64) error
+type hookFunc func(ctx context.Context, businessID int64, tx repository.Transaction) error
 
-func (f hookFunc) OnReviewChanged(ctx context.Context, businessID int64) error {
-	return f(ctx, businessID)
+func (f hookFunc) OnReviewChanged(ctx context.Context, businessID int64, tx repository.Transaction) error {
+	return f(ctx, businessID, tx)
 }

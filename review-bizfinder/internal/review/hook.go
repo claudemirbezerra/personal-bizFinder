@@ -1,21 +1,25 @@
 package review
 
-import "context"
+import (
+	"context"
 
-// ReviewChangedHook runs after a review write commits.
-// Story 05 replaces the default no-op with ranking updates.
+	"github.com/claudemirbezera/review-bizfinder/internal/repository"
+)
+
+// ReviewChangedHook runs inside the review write transaction before Commit
+// so ranking aggregates and the new review succeed or fail together.
 type ReviewChangedHook interface {
-	OnReviewChanged(ctx context.Context, businessID int64) error
+	OnReviewChanged(ctx context.Context, businessID int64, tx repository.Transaction) error
 }
 
-// NopReviewChanged is the default hook (FR-010).
+// NopReviewChanged is the default hook until a ranking implementation is wired.
 type NopReviewChanged struct{}
 
-func (NopReviewChanged) OnReviewChanged(context.Context, int64) error {
+func (NopReviewChanged) OnReviewChanged(context.Context, int64, repository.Transaction) error {
 	return nil
 }
 
 // OnReviewChanged is the package-level no-op used until a hook is injected.
-func OnReviewChanged(ctx context.Context, businessID int64) error {
-	return NopReviewChanged{}.OnReviewChanged(ctx, businessID)
+func OnReviewChanged(ctx context.Context, businessID int64, tx repository.Transaction) error {
+	return NopReviewChanged{}.OnReviewChanged(ctx, businessID, tx)
 }

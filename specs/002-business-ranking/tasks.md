@@ -35,11 +35,11 @@ description: "Task list for business ranking implementation"
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete
 
-- [ ] T004 Implement pure Bayesian helpers in `review-bizfinder/internal/ranking/formula.go`: `C = 10`; `m` = global mean else fallback `3.5`; `avg_rating = 0` when `review_count = 0`; `ranking_score = (C * m + sum_ratings) / (C + review_count)` matching `data-model.md` (`avg_rating` scale numeric(3,2); `ranking_score` numeric(10,4))
-- [ ] T005 [P] Define ranking repository interface + postgres impl in `review-bizfinder/internal/repository/postgres/ranking.go`: compute per-business sum/count/avg from `review.reviews`; load global mean; `UPDATE business.businesses SET avg_rating, review_count, ranking_score WHERE id = $1` on shared tx
-- [ ] T006 Change `ReviewChangedHook` in `review-bizfinder/internal/review/hook.go` to `OnReviewChanged(ctx, businessID int64, tx repository.Transaction) error`; keep `NopReviewChanged`; update all call sites/mocks in `review-bizfinder/internal/review/`
-- [ ] T007 Update `ReviewServiceImpl.Create` in `review-bizfinder/internal/review/service.go` to invoke hook **before** `Commit` on the same tx; on hook error rollback and return error (no 201 with stale aggregates) per research R1/R10
-- [ ] T008 Add constructor/setter wiring so `cmd/api.go` can inject a real ranking hook into `ReviewServiceImpl` (default remains nop until US1 wires concrete impl)
+- [X] T004 Implement pure Bayesian helpers in `review-bizfinder/internal/ranking/formula.go`: `C = 10`; `m` = global mean else fallback `3.5`; `avg_rating = 0` when `review_count = 0`; `ranking_score = (C * m + sum_ratings) / (C + review_count)` matching `data-model.md` (`avg_rating` scale numeric(3,2); `ranking_score` numeric(10,4))
+- [X] T005 [P] Define ranking repository interface + postgres impl in `review-bizfinder/internal/repository/postgres/ranking.go`: compute per-business sum/count/avg from `review.reviews`; load global mean; `UPDATE business.businesses SET avg_rating, review_count, ranking_score WHERE id = $1` on shared tx
+- [X] T006 Change `ReviewChangedHook` in `review-bizfinder/internal/review/hook.go` to `OnReviewChanged(ctx, businessID int64, tx repository.Transaction) error`; keep `NopReviewChanged`; update all call sites/mocks in `review-bizfinder/internal/review/`
+- [X] T007 Update `ReviewServiceImpl.Create` in `review-bizfinder/internal/review/service.go` to invoke hook **before** `Commit` on the same tx; on hook error rollback and return error (no 201 with stale aggregates) per research R1/R10
+- [X] T008 Add constructor/setter wiring so `cmd/api.go` can inject a real ranking hook into `ReviewServiceImpl` (default remains nop until US1 wires concrete impl)
 
 **Checkpoint**: Hook signature + formula + ranking SQL exist; create still safe with nop; foundation ready for stories
 

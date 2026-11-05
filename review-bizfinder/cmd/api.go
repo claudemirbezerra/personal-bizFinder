@@ -82,6 +82,9 @@ func HealthHandler(c *fiber.Ctx) error {
 }
 
 func CreateApp() *fiber.App {
+	// Hook injection point for ranking refresh (concrete impl wired in US1).
+	review.SetOnReviewChanged(review.NopReviewChanged{})
+
 	app := fiber.New(fiber.Config{
 		ReadTimeout:           common.GetEnvDurationSeconds("HTTP_READ_TIMEOUT"),
 		WriteTimeout:          common.GetEnvDurationSeconds("HTTP_WRITE_TIMEOUT"),

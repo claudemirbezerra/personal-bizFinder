@@ -22,10 +22,16 @@ const (
 	userIDHeader                    = "X-User-Id"
 )
 
-var reviewService ReviewService
+var reviewService ReviewService = NewService()
 
-func init() {
-	reviewService = NewService()
+// SetOnReviewChanged injects the ranking (or other) hook into the package-level
+// ReviewServiceImpl used by HTTP handlers. nil resets to NopReviewChanged.
+func SetOnReviewChanged(hook ReviewChangedHook) {
+	impl, ok := reviewService.(*ReviewServiceImpl)
+	if !ok || impl == nil {
+		return
+	}
+	impl.SetOnReviewChanged(hook)
 }
 
 // PostReview godoc
