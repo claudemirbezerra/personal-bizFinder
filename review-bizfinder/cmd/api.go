@@ -10,6 +10,7 @@ import (
 
 	"github.com/claudemirbezera/review-bizfinder/docs"
 	"github.com/claudemirbezera/review-bizfinder/internal/common"
+	"github.com/claudemirbezera/review-bizfinder/internal/ranking"
 	"github.com/claudemirbezera/review-bizfinder/internal/repository/postgres"
 	"github.com/claudemirbezera/review-bizfinder/internal/review"
 	"github.com/gofiber/adaptor/v2"
@@ -82,8 +83,7 @@ func HealthHandler(c *fiber.Ctx) error {
 }
 
 func CreateApp() *fiber.App {
-	// Hook injection point for ranking refresh (concrete impl wired in US1).
-	review.SetOnReviewChanged(review.NopReviewChanged{})
+	review.SetOnReviewChanged(ranking.NewHook(ranking.NewService(nil)))
 
 	app := fiber.New(fiber.Config{
 		ReadTimeout:           common.GetEnvDurationSeconds("HTTP_READ_TIMEOUT"),
