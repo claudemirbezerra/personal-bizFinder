@@ -70,8 +70,9 @@ paths:
     get:
       description: Search businesses by name, category and location. q matches when
         the name contains the value. term is an alias of q; q wins when both are set.
-        Category must match exactly. location matches city or state exactly. Page
-        size defaults to 10. An empty result returns 404.
+        Category must match exactly. location matches city or state exactly. Default
+        sort is ranking (ranking_score DESC, id ASC); sort=name keeps alphabetical
+        order. Page size defaults to 10. An empty result returns 404.
       parameters:
       - description: Name contains
         in: query
@@ -97,6 +98,13 @@ paths:
         in: query
         name: size
         type: integer
+      - description: 'Order: ranking (default) or name'
+        enum:
+        - ranking
+        - name
+        in: query
+        name: sort
+        type: string
       produces:
       - application/json
       responses:

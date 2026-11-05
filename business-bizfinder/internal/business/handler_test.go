@@ -280,6 +280,12 @@ func TestE2EGetBusinessesRejectsInvalidPagination(t *testing.T) {
 			query:           "size=nope",
 			expectedMessage: "nope is not a valid integer for size",
 		},
+		{
+			about:           "An unknown sort value is rejected",
+			name:            "Invalid sort",
+			query:           "sort=popularity",
+			expectedMessage: "popularity is not a valid sort",
+		},
 	}
 
 	for _, test := range tests {
@@ -290,6 +296,47 @@ func TestE2EGetBusinessesRejectsInvalidPagination(t *testing.T) {
 			status, header, body := request(t, http.MethodGet, GetBusinessesHandlerPath+"?"+test.query, "")
 			assertError(t, status, header, body, http.StatusBadRequest, test.expectedMessage)
 		})
+	}
+}
+
+func TestE2EGetBusinessesOrdersByRanking(t *testing.T) {
+	t.Log("Default and sort=ranking return descending ranking_score with id ASC ties")
+	resetTables(t)
+
+	scores := []float64{2.0, 8.0, 5.0, 9.0, 1.0}
+	for i, score := range scores {
+		dto := sampleBusinessDTO(fmt.Sprintf("Ranked %d", i))
+		dto.RankingScore = score
+		postBusiness(t, dto)
+	}
+
+	assertRankingOrder := func(t *testing.T, got []domain.BusinessResponse) {
+		t.Helper()
+		if len(got) != len(scores) {
+			t.Fatalf("len = %d, want %d", len(got), len(scores))
+		}
+		for i := 0; i+1 < len(got); i++ {
+			if got[i].RankingScore < got[i+1].RankingScore {
+				t.Fatalf("out of order at %d: %v then %v", i, got[i].RankingScore, got[i+1].RankingScore)
+			}
+		}
+	}
+
+	assertRankingOrder(t, getBusinesses(t, nil))
+
+	byRanking := url.Values{}
+	byRanking.Set("sort", domain.SortByRanking)
+	byRanking.Set("size", "20")
+	assertRankingOrder(t, getBusinesses(t, byRanking))
+
+	byName := url.Values{}
+	byName.Set("sort", domain.SortByName)
+	byName.Set("size", "20")
+	named := getBusinesses(t, byName)
+	for i := 0; i+1 < len(named); i++ {
+		if named[i].Name > named[i+1].Name {
+			t.Fatalf("name order broken at %d: %q then %q", i, named[i].Name, named[i+1].Name)
+		}
 	}
 }
 

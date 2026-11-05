@@ -273,6 +273,46 @@ func TestGetBusinessesCanceledContext(t *testing.T) {
 	}
 }
 
+func TestGetBusinessesOrdersByRankingScoreDesc(t *testing.T) {
+	resetTables(t)
+	repo := NewBusinessRepository()
+
+	scores := []float64{1.1, 9.9, 5.5, 7.7, 3.3}
+	for i, score := range scores {
+		dto := sampleBusinessDTO(fmt.Sprintf("Biz %d", i))
+		dto.RankingScore = score
+		if _, err := repo.InsertBusiness(t.Context(), dto, nil); err != nil {
+			t.Fatalf("insert %d: %v", i, err)
+		}
+	}
+
+	got, err := repo.GetBusinesses(t.Context(), BusinessQuery{Size: 10}, nil)
+	if err != nil {
+		t.Fatalf("list: %v", err)
+	}
+	if len(got) != len(scores) {
+		t.Fatalf("len = %d, want %d", len(got), len(scores))
+	}
+	for i := 0; i+1 < len(got); i++ {
+		if got[i].RankingScore < got[i+1].RankingScore {
+			t.Fatalf("adjacent pair out of order at %d: %v then %v", i, got[i].RankingScore, got[i+1].RankingScore)
+		}
+		if got[i].RankingScore == got[i+1].RankingScore && got[i].ID > got[i+1].ID {
+			t.Fatalf("tie-break failed at %d: id %s before %s", i, got[i].ID, got[i+1].ID)
+		}
+	}
+
+	byName, err := repo.GetBusinesses(t.Context(), BusinessQuery{Sort: domain.SortByName, Size: 10}, nil)
+	if err != nil {
+		t.Fatalf("list by name: %v", err)
+	}
+	for i := 0; i+1 < len(byName); i++ {
+		if byName[i].Name > byName[i+1].Name {
+			t.Fatalf("name order broken at %d: %q then %q", i, byName[i].Name, byName[i+1].Name)
+		}
+	}
+}
+
 func TestInsertBusinessTransactionVisibility(t *testing.T) {
 	resetTables(t)
 	repo := NewBusinessRepository()

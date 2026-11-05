@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/claudemirbezera/business-bizfinder/internal/common"
+	"github.com/claudemirbezera/business-bizfinder/internal/domain"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -20,7 +21,7 @@ func TestBuildQueryGetBusinessesFiltersAndPage(t *testing.T) {
 		t.Fatalf("build query: %v", err)
 	}
 
-	wantQuery := "SELECT " + businessResponseColumns + " FROM business.businesses WHERE name ILIKE $1 AND category = $2 AND (city = $3 OR state = $4) ORDER BY name ASC, id ASC LIMIT 5 OFFSET 5"
+	wantQuery := "SELECT " + businessResponseColumns + " FROM business.businesses WHERE name ILIKE $1 AND category = $2 AND (city = $3 OR state = $4) ORDER BY businesses.ranking_score DESC, businesses.id ASC LIMIT 5 OFFSET 5"
 	if query != wantQuery {
 		t.Fatalf("query = %q, want %q", query, wantQuery)
 	}
@@ -37,12 +38,45 @@ func TestBuildQueryGetBusinessesDefaultsPageSize(t *testing.T) {
 		t.Fatalf("build query: %v", err)
 	}
 
-	wantQuery := "SELECT " + businessResponseColumns + " FROM business.businesses ORDER BY name ASC, id ASC LIMIT 10 OFFSET 0"
+	wantQuery := "SELECT " + businessResponseColumns + " FROM business.businesses ORDER BY businesses.ranking_score DESC, businesses.id ASC LIMIT 10 OFFSET 0"
 	if query != wantQuery {
 		t.Fatalf("query = %q, want %q", query, wantQuery)
 	}
 	if len(args) != 0 {
 		t.Fatalf("args = %#v, want none", args)
+	}
+}
+
+func TestBuildQueryGetBusinessesSortRanking(t *testing.T) {
+	query, _, err := buildQueryGetBusinesses(BusinessQuery{Sort: domain.SortByRanking, Size: 5})
+	if err != nil {
+		t.Fatalf("build query: %v", err)
+	}
+	if !strings.Contains(query, "ORDER BY businesses.ranking_score DESC, businesses.id ASC") {
+		t.Fatalf("query = %q, want ranking order", query)
+	}
+}
+
+func TestBuildQueryGetBusinessesSortName(t *testing.T) {
+	query, _, err := buildQueryGetBusinesses(BusinessQuery{Sort: domain.SortByName, Size: 5})
+	if err != nil {
+		t.Fatalf("build query: %v", err)
+	}
+	want := "ORDER BY businesses.name ASC, businesses.id ASC"
+	if !strings.Contains(query, want) {
+		t.Fatalf("query = %q, want %q", query, want)
+	}
+}
+
+func TestBuildQueryGetBusinessesSortTieBreakUsesID(t *testing.T) {
+	for _, sort := range []string{"", domain.SortByRanking, domain.SortByName} {
+		query, _, err := buildQueryGetBusinesses(BusinessQuery{Sort: sort})
+		if err != nil {
+			t.Fatalf("sort %q: %v", sort, err)
+		}
+		if !strings.Contains(query, "businesses.id ASC") {
+			t.Fatalf("sort %q query = %q, want id ASC tie-break", sort, query)
+		}
 	}
 }
 

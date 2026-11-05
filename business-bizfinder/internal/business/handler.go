@@ -29,7 +29,7 @@ func init() {
 // GetBusinesses godoc
 //
 //	@Summary		List businesses
-//	@Description	Search businesses by name, category and location. q matches when the name contains the value. term is an alias of q; q wins when both are set. Category must match exactly. location matches city or state exactly. Page size defaults to 10. An empty result returns 404.
+//	@Description	Search businesses by name, category and location. q matches when the name contains the value. term is an alias of q; q wins when both are set. Category must match exactly. location matches city or state exactly. Default sort is ranking (ranking_score DESC, id ASC); sort=name keeps alphabetical order. Page size defaults to 10. An empty result returns 404.
 //	@Tags			businesses
 //	@Produce		json
 //	@Param			q			query		string	false	"Name contains"
@@ -38,6 +38,7 @@ func init() {
 //	@Param			location	query		string	false	"City or state, exact match"
 //	@Param			page		query		int		false	"Page number, starting at 1"
 //	@Param			size		query		int		false	"Page size. Defaults to 10"
+//	@Param			sort		query		string	false	"Order: ranking (default) or name"	Enums(ranking, name)
 //	@Success		200			{array}		domain.BusinessResponse
 //	@Failure		400			{object}	common.DefaultResponse
 //	@Failure		404
@@ -60,12 +61,18 @@ func GetBusinesses(c *fiber.Ctx) error {
 		return common.BadRequest(c, fmt.Sprintf("%s is not a valid integer for size", sizeQuery))
 	}
 
+	sort, err := parseBusinessSort(c.Query("sort"))
+	if err != nil {
+		return common.BadRequest(c, err.Error())
+	}
+
 	req := domain.GetBusinessesRequest{
 		Term:     term,
 		Category: category,
 		Location: location,
 		Page:     page,
 		Size:     size,
+		Sort:     sort,
 	}
 
 	resp, err := businessService.GetBusinesses(c.UserContext(), req)
@@ -142,4 +149,17 @@ func queryTerm(c *fiber.Ctx) string {
 		return q
 	}
 	return strings.TrimSpace(c.Query("term"))
+}
+
+func parseBusinessSort(raw string) (string, error) {
+	sort := strings.TrimSpace(raw)
+	if sort == "" {
+		return domain.SortByRanking, nil
+	}
+	switch sort {
+	case domain.SortByRanking, domain.SortByName:
+		return sort, nil
+	default:
+		return "", fmt.Errorf("%s is not a valid sort", sort)
+	}
 }

@@ -2,12 +2,21 @@ package domain
 
 import validation "github.com/go-ozzo/ozzo-validation/v4"
 
+const (
+	// SortByRanking orders by ranking_score DESC, id ASC (API default).
+	SortByRanking = "ranking"
+	// SortByName orders by name ASC, id ASC.
+	SortByName = "name"
+)
+
 type GetBusinessesRequest struct {
 	Term     string
 	Category string
 	Location string
 	Page     int
 	Size     int
+	// Sort is ranking | name. Empty means ranking.
+	Sort string
 }
 
 type BusinessResponse struct {
