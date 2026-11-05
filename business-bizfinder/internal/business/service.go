@@ -37,12 +37,18 @@ func (b *BusinessServiceImpl) GetBusinesses(ctx context.Context, request domain.
 		size = postgres.DefaultBusinessPageSize
 	}
 
+	sort := request.Sort
+	if sort == "" {
+		sort = domain.SortByRanking
+	}
+
 	defaultQuery := postgres.BusinessQuery{
 		Term:     request.Term,
 		Category: request.Category,
 		City:     request.Location,
 		Page:     page,
 		Size:     size,
+		Sort:     sort,
 	}
 
 	businesses, err := b.businessRepository.GetBusinesses(ctx, defaultQuery, nil)

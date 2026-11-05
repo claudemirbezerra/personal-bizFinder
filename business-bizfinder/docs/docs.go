@@ -17,7 +17,7 @@ const docTemplate = `{
     "paths": {
         "/businesses": {
             "get": {
-                "description": "Search businesses by name, category and location. q matches when the name contains the value. term is an alias of q; q wins when both are set. Category must match exactly. location matches city or state exactly. Page size defaults to 10. An empty result returns 404.",
+                "description": "Search businesses by name, category and location. q matches when the name contains the value. term is an alias of q; q wins when both are set. Category must match exactly. location matches city or state exactly. Default sort is ranking (ranking_score DESC, id ASC); sort=name keeps alphabetical order. Page size defaults to 10. An empty result returns 404.",
                 "produces": [
                     "application/json"
                 ],
@@ -60,6 +60,16 @@ const docTemplate = `{
                         "type": "integer",
                         "description": "Page size. Defaults to 10",
                         "name": "size",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "ranking",
+                            "name"
+                        ],
+                        "type": "string",
+                        "description": "Order: ranking (default) or name",
+                        "name": "sort",
                         "in": "query"
                     }
                 ],

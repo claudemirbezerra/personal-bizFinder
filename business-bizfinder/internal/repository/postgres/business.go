@@ -29,6 +29,8 @@ type BusinessQuery struct {
 	City     string
 	Page     int
 	Size     int
+	// Sort is domain.SortByRanking or domain.SortByName. Empty means ranking.
+	Sort string
 }
 
 func (b *BusinessQuery) Validate() error {
@@ -170,10 +172,18 @@ func buildQueryGetBusinesses(queryParams BusinessQuery) (string, []interface{}, 
 	}
 
 	return queryBuilder.
-		OrderBy("name ASC", "id ASC").
+		OrderBy(businessOrderBy(queryParams.Sort)...).
 		Limit(uint64(size)).
 		Offset(uint64((page - 1) * size)).
 		ToSql()
+}
+
+func businessOrderBy(sort string) []string {
+	// Qualify columns so ORDER BY does not bind to SELECT id::text (text sort).
+	if sort == domain.SortByName {
+		return []string{"businesses.name ASC", "businesses.id ASC"}
+	}
+	return []string{"businesses.ranking_score DESC", "businesses.id ASC"}
 }
 
 func normalizeBusinessPage(queryParams BusinessQuery) (page, size int) {

@@ -103,6 +103,7 @@ var getBusinessesTests = []struct {
 					City:     "New York",
 					Page:     1,
 					Size:     postgres.DefaultBusinessPageSize,
+					Sort:     domain.SortByRanking,
 				}
 				if diff := cmp.Diff(want, queryParams); diff != "" {
 					return nil, fmt.Errorf("unexpected query (-want +got):\n%s", diff)
@@ -135,6 +136,34 @@ var getBusinessesTests = []struct {
 					City:     "New York",
 					Page:     1,
 					Size:     10,
+					Sort:     domain.SortByRanking,
+				}
+				if diff := cmp.Diff(want, queryParams); diff != "" {
+					return nil, fmt.Errorf("unexpected query (-want +got):\n%s", diff)
+				}
+				return []domain.BusinessResponse{sampleBusiness}, nil
+			},
+		},
+		expectedResult: []domain.BusinessResponse{sampleBusiness},
+		expectedError:  nil,
+	},
+	{
+		about: "Explicit sort=name is forwarded to the repository",
+		name:  "Sort by name",
+		request: domain.GetBusinessesRequest{
+			Term: "restaurant",
+			Sort: domain.SortByName,
+			Page: 1,
+			Size: 10,
+		},
+		postgresDatabaseCommons: postgres.MockDatabaseCommons{},
+		businessRepository: postgres.MockBusiness{
+			GetBusinessesFunc: func(ctx context.Context, queryParams postgres.BusinessQuery, tx repository.Transaction) (result []domain.BusinessResponse, err error) {
+				want := postgres.BusinessQuery{
+					Term: "restaurant",
+					Page: 1,
+					Size: 10,
+					Sort: domain.SortByName,
 				}
 				if diff := cmp.Diff(want, queryParams); diff != "" {
 					return nil, fmt.Errorf("unexpected query (-want +got):\n%s", diff)

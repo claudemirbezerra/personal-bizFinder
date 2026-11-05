@@ -76,16 +76,16 @@ description: "Task list for business ranking implementation"
 
 ### Tests for User Story 2
 
-- [ ] T016 [P] [US2] Unit/query tests for ORDER BY clauses in `business-bizfinder/internal/repository/postgres/business_query_test.go` (default ranking; `sort=name`; tie-break `id ASC`)
-- [ ] T017 [P] [US2] Handler validation tests for invalid `sort` → 400 in `business-bizfinder/internal/business/handler_test.go`
-- [ ] T018 [US2] Integration/e2e list order test in `business-bizfinder/` (`//go:build integration` or `e2e`): ≥5 businesses with distinct scores → 100% adjacent pairs respect DESC ranking (SC-002)
+- [X] T016 [P] [US2] Unit/query tests for ORDER BY clauses in `business-bizfinder/internal/repository/postgres/business_query_test.go` (default ranking; `sort=name`; tie-break `id ASC`)
+- [X] T017 [P] [US2] Handler validation tests for invalid `sort` → 400 in `business-bizfinder/internal/business/handler_test.go`
+- [X] T018 [US2] Integration/e2e list order test in `business-bizfinder/` (`//go:build integration` or `e2e`): ≥5 businesses with distinct scores → 100% adjacent pairs respect DESC ranking (SC-002)
 
 ### Implementation for User Story 2
 
-- [ ] T019 [P] [US2] Add `Sort` to list request types in `business-bizfinder/internal/domain/` (`ranking` | `name`; default `ranking` when omitted) per `contracts/business-list-sort.yaml`
-- [ ] T020 [US2] Extend `BusinessQuery` + `buildQueryGetBusinesses` in `business-bizfinder/internal/repository/postgres/business.go` for `ORDER BY ranking_score DESC, id ASC` vs `name ASC, id ASC`
-- [ ] T021 [US2] Parse `sort` query in `business-bizfinder/internal/business/handler.go` / service; reject unknown values with 400; default omitted → ranking
-- [ ] T022 [US2] Regenerate Swag docs under `business-bizfinder/docs/` (`make docs/business`) documenting `sort` enum and default ranking
+- [X] T019 [P] [US2] Add `Sort` to list request types in `business-bizfinder/internal/domain/` (`ranking` | `name`; default `ranking` when omitted) per `contracts/business-list-sort.yaml`
+- [X] T020 [US2] Extend `BusinessQuery` + `buildQueryGetBusinesses` in `business-bizfinder/internal/repository/postgres/business.go` for `ORDER BY ranking_score DESC, id ASC` vs `name ASC, id ASC`
+- [X] T021 [US2] Parse `sort` query in `business-bizfinder/internal/business/handler.go` / service; reject unknown values with 400; default omitted → ranking
+- [X] T022 [US2] Regenerate Swag docs under `business-bizfinder/docs/` (`make docs/business`) documenting `sort` enum and default ranking
 
 **Checkpoint**: Ranked browse works even if scores were set by US1 or SQL fixtures
 
