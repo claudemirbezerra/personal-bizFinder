@@ -2,13 +2,40 @@
 
 Go service that creates and lists reviews for a business. Author identity on writes comes from the trusted `X-User-Id` header (no JWT parsing in-process).
 
+On a successful create (`201`), this service also refreshes that business’s ranking aggregates on `business.businesses` in the **same database transaction**.
+
 ## Contract
 
 - OpenAPI source of truth for this feature: [`../specs/001-review-service/contracts/openapi.yaml`](../specs/001-review-service/contracts/openapi.yaml)
-- Local validation: [`../specs/001-review-service/quickstart.md`](../specs/001-review-service/quickstart.md)
+- Ranking side effects: [`../specs/002-business-ranking/contracts/ranking-side-effects.md`](../specs/002-business-ranking/contracts/ranking-side-effects.md)
+- Local validation: [`../specs/001-review-service/quickstart.md`](../specs/001-review-service/quickstart.md), [`../specs/002-business-ranking/quickstart.md`](../specs/002-business-ranking/quickstart.md)
 - Runtime Swagger UI (after `make run/review`): `http://localhost:8081/swagger/index.html`
 
 Gateway and frontend consumers should treat the OpenAPI file (and the generated Swagger) as the HTTP contract. Kong/Keycloak injection of `X-User-Id` remains a later story.
+
+## Ranking formula
+
+Bayesian score written to `business.businesses.ranking_score` (and consumed by `GET /businesses` in business-bizfinder):
+
+```text
+C = 10
+m = AVG(rating) over all review.reviews when the catalog is non-empty, else 3.5
+
+sum_ratings   = SUM(rating) for the business
+review_count  = COUNT(*) for the business
+avg_rating    = sum_ratings / review_count   if review_count > 0 else 0   (raw mean)
+ranking_score = (C * m + sum_ratings) / (C + review_count)               (Bayesian)
+```
+
+| Field | Role |
+|-------|------|
+| `avg_rating` | Raw mean for that business only (`numeric(3,2)`; `0` when there are no reviews) |
+| `review_count` | Number of reviews for that business |
+| `ranking_score` | Damped score so a single extreme rating does not dominate (`numeric(10,4)`) |
+
+List tie-break (business service): `ranking_score DESC, id ASC`. Optional `?sort=name` keeps alphabetical order.
+
+With `C = 10` and prior `m = 3.5`, twenty solid `4★` reviews outrank a lone `5★` — covered by unit/integration tests under `internal/ranking/`.
 
 ## Run
 
@@ -26,7 +53,7 @@ Default listen port is `8081` via `REVIEW_HTTP_PORT` in `.env.example`.
 ```powershell
 cd review-bizfinder
 go test ./...
-go test -tags=integration ./internal/repository/postgres/ -count=1
+go test -tags=integration ./internal/ranking/ ./internal/repository/postgres/ -count=1
 go test -tags=e2e ./internal/review/ -run TestE2E -count=1
 ```
 

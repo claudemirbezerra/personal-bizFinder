@@ -131,7 +131,7 @@ func TestMultiReviewRefreshMatchesFormula(t *testing.T) {
 	reviews := postgres.NewReviewRepository()
 	svc := ranking.NewService(postgres.NewRankingRepository())
 
-	runCreateAndRefresh := func(userID int64, rating int) {
+	runCreateAndRefresh := func(userID, businessID int64, rating int) {
 		t.Helper()
 		tx, err := commons.BeginTransactionContext(t.Context())
 		if err != nil {
@@ -150,8 +150,8 @@ func TestMultiReviewRefreshMatchesFormula(t *testing.T) {
 		}
 	}
 
-	runCreateAndRefresh(users[0], 4)
-	runCreateAndRefresh(users[1], 2)
+	runCreateAndRefresh(users[0], businessID, 4)
+	runCreateAndRefresh(users[1], businessID, 2)
 
 	avg, count, score := loadBusinessAggregates(t, businessID)
 	wantAvg := ranking.AvgRating(6, 2)
@@ -161,6 +161,81 @@ func TestMultiReviewRefreshMatchesFormula(t *testing.T) {
 	}
 	assertFloatNear(t, "avg_rating", avg, wantAvg, 0.01)
 	assertFloatNear(t, "ranking_score", score, wantScore, 0.0001)
+}
+
+func TestBayesianOrderManySolidBeatsSinglePerfect(t *testing.T) {
+	// Background mid ratings keep global m low enough that twenty 4★ beat one 5★.
+	resetTables(t)
+	const (
+		backgroundCount = 40
+		solidCount      = 20
+	)
+	users := seedUsers(t, backgroundCount+solidCount+1)
+	fillerID := seedBusinessNamed(t, "Filler Average")
+	solidID := seedBusinessNamed(t, "Solid Many")
+	perfectID := seedBusinessNamed(t, "Single Perfect")
+
+	commons := &postgres.DatabaseCommonsImpl{}
+	reviews := postgres.NewReviewRepository()
+	svc := ranking.NewService(postgres.NewRankingRepository())
+
+	createAndRefresh := func(userID, businessID int64, rating int) {
+		t.Helper()
+		tx, err := commons.BeginTransactionContext(t.Context())
+		if err != nil {
+			t.Fatalf("begin: %v", err)
+		}
+		if _, err := reviews.CreateReview(t.Context(), userID, businessID, rating, nil, tx); err != nil {
+			_ = tx.Rollback()
+			t.Fatalf("create: %v", err)
+		}
+		if err := svc.RefreshBusiness(t.Context(), businessID, tx); err != nil {
+			_ = tx.Rollback()
+			t.Fatalf("refresh: %v", err)
+		}
+		if err := tx.Commit(); err != nil {
+			t.Fatalf("commit: %v", err)
+		}
+	}
+
+	for i := 0; i < backgroundCount; i++ {
+		createAndRefresh(users[i], fillerID, 3)
+	}
+	for i := 0; i < solidCount; i++ {
+		createAndRefresh(users[backgroundCount+i], solidID, 4)
+	}
+	createAndRefresh(users[backgroundCount+solidCount], perfectID, 5)
+
+	// Recompute both targets with the final global prior (same as list consumers).
+	for _, businessID := range []int64{solidID, perfectID} {
+		tx, err := commons.BeginTransactionContext(t.Context())
+		if err != nil {
+			t.Fatalf("begin refresh: %v", err)
+		}
+		if err := svc.RefreshBusiness(t.Context(), businessID, tx); err != nil {
+			_ = tx.Rollback()
+			t.Fatalf("refresh %d: %v", businessID, err)
+		}
+		if err := tx.Commit(); err != nil {
+			t.Fatalf("commit refresh: %v", err)
+		}
+	}
+
+	_, _, solidScore := loadBusinessAggregates(t, solidID)
+	_, _, perfectScore := loadBusinessAggregates(t, perfectID)
+
+	mean, hasReviews, err := postgres.NewRankingRepository().GlobalMeanRating(t.Context(), nil)
+	if err != nil {
+		t.Fatalf("global mean: %v", err)
+	}
+	m := ranking.ResolvePriorMean(mean, hasReviews)
+	wantSolid := ranking.RankingScore(float64(solidCount*4), solidCount, m)
+	wantPerfect := ranking.RankingScore(5, 1, m)
+	assertFloatNear(t, "solid ranking_score", solidScore, wantSolid, 0.0001)
+	assertFloatNear(t, "perfect ranking_score", perfectScore, wantPerfect, 0.0001)
+	if solidScore <= perfectScore {
+		t.Fatalf("solid score %v should outrank single perfect %v (m=%v)", solidScore, perfectScore, m)
+	}
 }
 
 func resetTables(t *testing.T) {
@@ -195,13 +270,18 @@ func seedUsers(t *testing.T, n int) []int64 {
 
 func seedBusiness(t *testing.T) int64 {
 	t.Helper()
+	return seedBusinessNamed(t, "Ranking Cafe")
+}
+
+func seedBusinessNamed(t *testing.T, name string) int64 {
+	t.Helper()
 	var id int64
 	err := pg.DB.QueryRowContext(t.Context(), `
 		INSERT INTO business.businesses (name, category, city, state, country)
-		VALUES ('Ranking Cafe', 'cafe', 'Sao Paulo', 'SP', 'BR')
-		RETURNING id`).Scan(&id)
+		VALUES ($1, 'cafe', 'Sao Paulo', 'SP', 'BR')
+		RETURNING id`, name).Scan(&id)
 	if err != nil {
-		t.Fatalf("insert business: %v", err)
+		t.Fatalf("insert business %q: %v", name, err)
 	}
 	return id
 }
