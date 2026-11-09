@@ -119,13 +119,13 @@ description: "Task list for business ranking implementation"
 
 ### Tests for User Story 4
 
-- [ ] T027 [P] [US4] Unit/integration test for `ReconcileAll` / per-business refresh repairing intentional drift in `review-bizfinder/internal/ranking/` or postgres ranking tests (`//go:build integration` as needed)
+- [X] T027 [P] [US4] Unit/integration test for `ReconcileAll` / per-business refresh repairing intentional drift in `review-bizfinder/internal/ranking/` or postgres ranking tests (`//go:build integration` as needed)
 
 ### Implementation for User Story 4
 
-- [ ] T028 [US4] Implement `ReconcileAll` in `review-bizfinder/internal/ranking/` (all businesses including zero-review rows → prior score `m`) reusing `RefreshBusiness`
-- [ ] T029 [US4] Add Cobra subcommand `reconcile-ranking` in `review-bizfinder/cmd/reconcile_ranking.go` registered from `review-bizfinder/cmd/root.go`
-- [ ] T030 [US4] Add Makefile target `reconcile/ranking` invoking the review binary/subcommand; mention usage in `review-bizfinder/README.md`
+- [X] T028 [US4] Implement `ReconcileAll` in `review-bizfinder/internal/ranking/` (all businesses including zero-review rows → prior score `m`) reusing `RefreshBusiness`
+- [X] T029 [US4] Add Cobra subcommand `reconcile-ranking` in `review-bizfinder/cmd/reconcile_ranking.go` registered from `review-bizfinder/cmd/root.go`
+- [X] T030 [US4] Add Makefile target `reconcile/ranking` invoking the review binary/subcommand; mention usage in `review-bizfinder/README.md`
 
 **Checkpoint**: Drift repair works without touching create/list happy paths
 

@@ -37,6 +37,21 @@ List tie-break (business service): `ranking_score DESC, id ASC`. Optional `?sort
 
 With `C = 10` and prior `m = 3.5`, twenty solid `4★` reviews outrank a lone `5★` — covered by unit/integration tests under `internal/ranking/`.
 
+### Reconcile drift
+
+If aggregates on `business.businesses` drift from `review.reviews`, recompute every business (including zero-review rows → `ranking_score = m`):
+
+```powershell
+# From repo root (loads .env)
+make reconcile/ranking
+
+# Or directly
+cd review-bizfinder
+go run main.go reconcile-ranking
+```
+
+Idempotent: running again with no review changes yields the same stored values (within column scale).
+
 ## Run
 
 From the repository root:
