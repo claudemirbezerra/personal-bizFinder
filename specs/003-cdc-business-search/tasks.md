@@ -21,8 +21,8 @@ description: "Task list for CDC business search implementation"
 
 **Purpose**: Client module and the versioned index template the search, sink, and rebuild all use
 
-- [ ] T001 [P] Add `require github.com/elastic/go-elasticsearch/v8 v8.19.7` to `business-bizfinder/go.mod` and update `business-bizfinder/go.sum` (research R1)
-- [ ] T002 [P] Create `infra/elasticsearch/businesses-index-template.json` for index `businesses` with dynamic strict mapping: `id` long, `name` text (standard analyzer) plus keyword, `description` text (standard analyzer), `category`/`city`/`state`/`country` keyword, `lat`/`lng` double, `avg_rating`/`ranking_score` double, `review_count` integer, `created_at`/`updated_at` date (research R4). No `geo_point`
+- [X] T001 [P] Add `require github.com/elastic/go-elasticsearch/v8 v8.19.7` to `business-bizfinder/go.mod` and update `business-bizfinder/go.sum` (research R1)
+- [X] T002 [P] Create `infra/elasticsearch/businesses-index-template.json` for index `businesses` with dynamic strict mapping: `id` long, `name` text (standard analyzer) plus keyword, `description` text (standard analyzer), `category`/`city`/`state`/`country` keyword, `lat`/`lng` double, `avg_rating`/`ranking_score` double, `review_count` integer, `created_at`/`updated_at` date (research R4). No `geo_point`
 
 **Checkpoint**: Module resolves and the template file matches the search-index contract
 

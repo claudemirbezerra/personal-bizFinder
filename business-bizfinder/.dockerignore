@@ -4,3 +4,7 @@
 **/*_test.go
 .env*
 *.log*
+coverage/
+dist/
+build/
+

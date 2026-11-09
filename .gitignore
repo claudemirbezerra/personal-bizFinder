@@ -5,6 +5,9 @@
 bin/
 tmp/
 vendor/
+coverage/
+dist/
+build/
 
 .idea/
 .vscode/
