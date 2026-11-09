@@ -163,6 +163,84 @@ func TestMultiReviewRefreshMatchesFormula(t *testing.T) {
 	assertFloatNear(t, "ranking_score", score, wantScore, 0.0001)
 }
 
+func TestReconcileAllRepairsDrift(t *testing.T) {
+	resetTables(t)
+	users := seedUsers(t, 2)
+	reviewedID := seedBusinessNamed(t, "Has Reviews")
+	emptyID := seedBusinessNamed(t, "No Reviews")
+
+	commons := &postgres.DatabaseCommonsImpl{}
+	reviews := postgres.NewReviewRepository()
+	svc := ranking.NewService(postgres.NewRankingRepository())
+
+	tx, err := commons.BeginTransactionContext(t.Context())
+	if err != nil {
+		t.Fatalf("begin: %v", err)
+	}
+	if _, err := reviews.CreateReview(t.Context(), users[0], reviewedID, 5, nil, tx); err != nil {
+		_ = tx.Rollback()
+		t.Fatalf("create: %v", err)
+	}
+	if _, err := reviews.CreateReview(t.Context(), users[1], reviewedID, 3, nil, tx); err != nil {
+		_ = tx.Rollback()
+		t.Fatalf("create second: %v", err)
+	}
+	if err := svc.RefreshBusiness(t.Context(), reviewedID, tx); err != nil {
+		_ = tx.Rollback()
+		t.Fatalf("refresh: %v", err)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatalf("commit: %v", err)
+	}
+
+	_, err = pg.DB.ExecContext(t.Context(), `
+		UPDATE business.businesses
+		SET avg_rating = 0, review_count = 0, ranking_score = 0
+		WHERE id IN ($1, $2)`, reviewedID, emptyID)
+	if err != nil {
+		t.Fatalf("drift: %v", err)
+	}
+
+	n, err := svc.ReconcileAll(t.Context())
+	if err != nil {
+		t.Fatalf("reconcile: %v", err)
+	}
+	if n != 2 {
+		t.Fatalf("reconciled = %d, want 2", n)
+	}
+
+	mean, hasReviews, err := postgres.NewRankingRepository().GlobalMeanRating(t.Context(), nil)
+	if err != nil {
+		t.Fatalf("global mean: %v", err)
+	}
+	m := ranking.ResolvePriorMean(mean, hasReviews)
+
+	avg, count, score := loadBusinessAggregates(t, reviewedID)
+	assertFloatNear(t, "reviewed avg", avg, ranking.AvgRating(8, 2), 0.01)
+	if count != 2 {
+		t.Fatalf("reviewed count = %d, want 2", count)
+	}
+	assertFloatNear(t, "reviewed score", score, ranking.RankingScore(8, 2, m), 0.0001)
+
+	emptyAvg, emptyCount, emptyScore := loadBusinessAggregates(t, emptyID)
+	assertFloatNear(t, "empty avg", emptyAvg, 0, 0.01)
+	if emptyCount != 0 {
+		t.Fatalf("empty count = %d, want 0", emptyCount)
+	}
+	assertFloatNear(t, "empty score", emptyScore, ranking.RankingScore(0, 0, m), 0.0001)
+
+	// Idempotent: second pass keeps the same values.
+	if _, err := svc.ReconcileAll(t.Context()); err != nil {
+		t.Fatalf("second reconcile: %v", err)
+	}
+	avg2, count2, score2 := loadBusinessAggregates(t, reviewedID)
+	assertFloatNear(t, "idempotent avg", avg2, avg, 0.01)
+	if count2 != count {
+		t.Fatalf("idempotent count = %d, want %d", count2, count)
+	}
+	assertFloatNear(t, "idempotent score", score2, score, 0.0001)
+}
+
 func TestBayesianOrderManySolidBeatsSinglePerfect(t *testing.T) {
 	// Background mid ratings keep global m low enough that twenty 4★ beat one 5★.
 	resetTables(t)

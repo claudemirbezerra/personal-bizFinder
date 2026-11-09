@@ -11,6 +11,7 @@ import (
 // Service refreshes business ranking aggregates from review.reviews.
 type Service struct {
 	repo postgres.RankingRepository
+	db   repository.DatabaseCommons
 }
 
 // NewService builds a ranking service. nil repo uses the default postgres impl.
@@ -18,7 +19,10 @@ func NewService(repo postgres.RankingRepository) *Service {
 	if repo == nil {
 		repo = postgres.NewRankingRepository()
 	}
-	return &Service{repo: repo}
+	return &Service{
+		repo: repo,
+		db:   &postgres.DatabaseCommonsImpl{},
+	}
 }
 
 // RefreshBusiness recomputes avg_rating, review_count, and ranking_score for
@@ -45,4 +49,33 @@ func (s *Service) RefreshBusiness(ctx context.Context, businessID int64, tx repo
 		return err
 	}
 	return nil
+}
+
+// ReconcileAll recomputes aggregates for every business (including zero-review
+// rows, which get ranking_score = m). Each business is refreshed in its own
+// transaction. Returns the number of businesses processed.
+func (s *Service) ReconcileAll(ctx context.Context) (int, error) {
+	if s == nil {
+		return 0, fmt.Errorf("ranking service is nil")
+	}
+
+	ids, err := s.repo.ListBusinessIDs(ctx, nil)
+	if err != nil {
+		return 0, err
+	}
+
+	for i, businessID := range ids {
+		tx, err := s.db.BeginTransactionContext(ctx)
+		if err != nil {
+			return i, fmt.Errorf("reconcile business %d: begin: %w", businessID, err)
+		}
+		if err := s.RefreshBusiness(ctx, businessID, tx); err != nil {
+			_ = tx.Rollback()
+			return i, fmt.Errorf("reconcile business %d: %w", businessID, err)
+		}
+		if err := tx.Commit(); err != nil {
+			return i, fmt.Errorf("reconcile business %d: commit: %w", businessID, err)
+		}
+	}
+	return len(ids), nil
 }

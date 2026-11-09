@@ -13,6 +13,8 @@ import (
 // RankingRepository loads review aggregates and updates business.businesses
 // ranking columns on a shared transaction.
 type RankingRepository interface {
+	// ListBusinessIDs returns every business id (including zero-review rows).
+	ListBusinessIDs(ctx context.Context, tx repository.Transaction) ([]int64, error)
 	// BusinessReviewStats returns SUM(rating) and COUNT(*) for a business.
 	// When the business has no reviews, sum is 0 and count is 0.
 	BusinessReviewStats(ctx context.Context, businessID int64, tx repository.Transaction) (sumRatings float64, reviewCount int, err error)
@@ -36,6 +38,32 @@ func NewRankingRepository() RankingRepository {
 		rankingRepositoryInstance = &rankingRepositoryImpl{}
 	})
 	return rankingRepositoryInstance
+}
+
+func (r rankingRepositoryImpl) ListBusinessIDs(ctx context.Context, tx repository.Transaction) ([]int64, error) {
+	ctx, cancel := context.WithTimeout(ctx, common.GetEnvDurationMilliseconds("DB_TIMEOUT_MILLIS_POSTGRES"))
+	defer cancel()
+
+	const query = `SELECT id FROM business.businesses ORDER BY id ASC`
+
+	rows, err := queryRows(ctx, tx, query)
+	if err != nil {
+		return nil, fmt.Errorf("list business ids: %w", err)
+	}
+	defer rows.Close()
+
+	ids := make([]int64, 0)
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, fmt.Errorf("list business ids: scan: %w", err)
+		}
+		ids = append(ids, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("list business ids: rows: %w", err)
+	}
+	return ids, nil
 }
 
 func (r rankingRepositoryImpl) BusinessReviewStats(ctx context.Context, businessID int64, tx repository.Transaction) (float64, int, error) {
@@ -124,6 +152,16 @@ func queryRow(ctx context.Context, tx repository.Transaction, query string, args
 		return nil, fmt.Errorf("database is not initialized")
 	}
 	return dbInstanceWrite.QueryRowContext(ctx, query, args...), nil
+}
+
+func queryRows(ctx context.Context, tx repository.Transaction, query string, args ...any) (*sql.Rows, error) {
+	if tx != nil {
+		return tx.QueryContext(ctx, query, args...)
+	}
+	if dbInstanceWrite == nil {
+		return nil, fmt.Errorf("database is not initialized")
+	}
+	return dbInstanceWrite.QueryContext(ctx, query, args...)
 }
 
 func exec(ctx context.Context, tx repository.Transaction, query string, args ...any) (sql.Result, error) {

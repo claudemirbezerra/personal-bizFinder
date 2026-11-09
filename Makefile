@@ -68,6 +68,10 @@ $(REVIEW_SWAGGER_SPEC): $(REVIEW_SWAGGER_SOURCES)
 run/review: docs/review
 	@$(LOAD_ENV); cd review-bizfinder && HTTP_PORT="$${REVIEW_HTTP_PORT:-8081}" go run main.go api
 
+.PHONY: reconcile/ranking
+reconcile/ranking:
+	@$(LOAD_ENV); cd review-bizfinder && go run main.go reconcile-ranking
+
 .PHONY: test/integration
 test/integration:
 	@cd business-bizfinder && go test -tags=integration ./internal/repository/postgres/ -count=1
