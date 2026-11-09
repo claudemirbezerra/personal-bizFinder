@@ -30,6 +30,8 @@ var config = map[string]string{
 	"DB_MAX_OPEN_CONNS_POSTGRES":      "10",
 	"DB_CONN_MAX_LIFETIME_POSTGRES":   "300",
 	"ENABLE_DD_DATABASE_TRACE":        "false",
+	"ELASTICSEARCH_URL":               "",
+	"ELASTICSEARCH_INDEX":             "businesses",
 }
 
 func init() {
