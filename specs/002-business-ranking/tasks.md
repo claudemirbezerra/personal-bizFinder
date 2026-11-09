@@ -135,9 +135,9 @@ description: "Task list for business ranking implementation"
 
 **Purpose**: End-to-end validation and small consistency fixes
 
-- [ ] T031 [P] Walk `specs/002-business-ranking/quickstart.md` smoke scenarios (create→aggregates, fail unchanged, ranked list, docs, reconcile) and fix gaps
-- [ ] T032 [P] Update `stories/05-ranking.md` acceptance checkboxes / notes if desired once DoD met (optional backlog sync; do not block merge)
-- [ ] T033 Confirm no ES/CDC/gateway scope creep; ranking fields remain SoT for later story 06 consumers
+- [X] T031 [P] Walk `specs/002-business-ranking/quickstart.md` smoke scenarios (create→aggregates, fail unchanged, ranked list, docs, reconcile) and fix gaps
+- [X] T032 [P] Update `stories/05-ranking.md` acceptance checkboxes / notes if desired once DoD met (optional backlog sync; do not block merge)
+- [X] T033 Confirm no ES/CDC/gateway scope creep; ranking fields remain SoT for later story 06 consumers
 
 ---
 

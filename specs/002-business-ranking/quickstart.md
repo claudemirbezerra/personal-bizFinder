@@ -7,7 +7,7 @@ Validate ranking end-to-end locally. Formula and columns: [data-model.md](./data
 - Docker running
 - Go 1.26+
 - Repo `.env` from `.env.example`
-- Migrations applied through latest (including optional `000005` ranking index once added)
+- Migrations applied through `000005` (ranking_score index)
 - Seed present (`000004_seed`)
 
 ## Setup
@@ -15,6 +15,7 @@ Validate ranking end-to-end locally. Formula and columns: [data-model.md](./data
 ```powershell
 # From repo root
 make deps/up
+# migrate-up is included by deps/up; re-run if needed:
 make migrate-up
 ```
 
@@ -104,13 +105,27 @@ Alphabetical escape hatch:
 curl -s "http://localhost:8080/businesses?sort=name&size=20"
 ```
 
+Invalid sort → 400:
+
+```powershell
+curl -i "http://localhost:8080/businesses?sort=popularity"
+```
+
 ### 5. Bayesian ordering fixture (SC-003)
 
-Prefer automated test for the “many solid vs one perfect” case. Manual sketch: two businesses, seed many mid/high ratings on A and a single 5 on B; list by ranking; A ranks above B when the formula says so (see unit/integration tests).
+Prefer automated tests (no manual seed required):
+
+```powershell
+cd review-bizfinder
+go test ./internal/ranking/ -run TestBayesianRelativeOrder -count=1
+go test -tags=integration ./internal/ranking/ -run TestBayesianOrderManySolid -count=1
+```
+
+Manual sketch: two businesses, many mid/high ratings on A and a single 5 on B; list by ranking; A ranks above B when the formula says so (see `review-bizfinder/README.md`).
 
 ### 6. Documentation findability (SC-004)
 
-Open `review-bizfinder/README.md` and confirm formula, `C`, `m` / fallback, and tie-break are documented.
+Open `review-bizfinder/README.md` and confirm formula, `C`, `m` / fallback, and tie-break are documented. Root README links to that page from the `businesses` table notes.
 
 ### 7. Reconciliation (SC-006)
 
@@ -122,11 +137,15 @@ SET avg_rating = 0, review_count = 0, ranking_score = 0
 WHERE id = 2;
 ```
 
-Run reconcile (target name as implemented; plan: Makefile + Cobra):
+Run reconcile:
 
 ```powershell
+# From repo root (loads .env)
 make reconcile/ranking
-# or: go run ./review-bizfinder reconcile-ranking
+
+# Or:
+cd review-bizfinder
+go run main.go reconcile-ranking
 ```
 
 Re-fetch business `2` — values match a fresh recalculation from `review.reviews`.
@@ -134,18 +153,28 @@ Re-fetch business `2` — values match a fresh recalculation from `review.review
 ## Automated checks
 
 ```powershell
-# From repo root — adjust packages/tags as Makefile already does for each module
+# From repo root
 go test ./review-bizfinder/...
 go test ./business-bizfinder/...
-go test -tags=integration ./review-bizfinder/...
-go test -tags=integration ./business-bizfinder/...
+go test -tags=integration ./review-bizfinder/internal/ranking/ ./review-bizfinder/internal/repository/postgres/ -count=1
+go test -tags=integration ./business-bizfinder/internal/repository/postgres/ -count=1
+go test -tags=e2e ./review-bizfinder/internal/review/ -run "TestE2ECreateReviewRefreshes|TestE2EFailedCreate" -count=1
+go test -tags=e2e ./business-bizfinder/internal/business/ -run "TestE2EGetBusinessesOrdersByRanking|TestE2EGetBusinessesRejectsInvalid" -count=1
+
+# Or Makefile helpers
+make test/integration-review
+make test/e2e-review
 ```
+
+## Scope (story 06+)
+
+Out of scope here: Elasticsearch indexing, CDC, Redis invalidation, Kong/gateway. Postgres columns `avg_rating` / `review_count` / `ranking_score` remain the source of truth for later search consumers.
 
 ## Done when
 
-- [ ] Create updates aggregates in the same success path as 201
-- [ ] Failed creates do not change aggregates
-- [ ] Default / `sort=ranking` list order is correct
-- [ ] Formula documented in review README
-- [ ] Reconcile repairs drift
-- [ ] Tests cover aggregate update + Bayesian relative order
+- [x] Create updates aggregates in the same success path as 201
+- [x] Failed creates do not change aggregates
+- [x] Default / `sort=ranking` list order is correct
+- [x] Formula documented in review README
+- [x] Reconcile repairs drift
+- [x] Tests cover aggregate update + Bayesian relative order

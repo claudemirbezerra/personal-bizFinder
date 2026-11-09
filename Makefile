@@ -78,7 +78,7 @@ test/integration:
 
 .PHONY: test/integration-review
 test/integration-review:
-	@cd review-bizfinder && go test -tags=integration ./internal/repository/postgres/ -count=1
+	@cd review-bizfinder && go test -tags=integration ./internal/ranking/ ./internal/repository/postgres/ -count=1
 
 .PHONY: test/e2e
 test/e2e:
