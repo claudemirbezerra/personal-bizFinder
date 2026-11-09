@@ -63,3 +63,15 @@ func TestRankingScore(t *testing.T) {
 		})
 	}
 }
+
+func TestBayesianRelativeOrderManySolidBeatsSinglePerfect(t *testing.T) {
+	t.Parallel()
+
+	// Documented prior m=3.5, C=10: twenty 4★ reviews outrank a lone 5★.
+	const m = FallbackPriorMean
+	manySolid := RankingScore(20*4, 20, m)
+	singlePerfect := RankingScore(5, 1, m)
+	if manySolid <= singlePerfect {
+		t.Fatalf("many solid score %v should outrank single perfect %v (C=%v m=%v)", manySolid, singlePerfect, PriorWeight, m)
+	}
+}

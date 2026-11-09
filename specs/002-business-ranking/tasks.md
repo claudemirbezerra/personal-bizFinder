@@ -99,13 +99,13 @@ description: "Task list for business ranking implementation"
 
 ### Tests for User Story 3
 
-- [ ] T023 [P] [US3] Unit test Bayesian relative order in `review-bizfinder/internal/ranking/formula_test.go`: business with many solid ratings ranks above business with a single extreme 5 under `C=10` and documented `m` (SC-003)
-- [ ] T024 [US3] Integration/e2e fixture (optional reinforcement) in `review-bizfinder/` that persists two businesses’ reviews and asserts stored `ranking_score` order matches formula
+- [X] T023 [P] [US3] Unit test Bayesian relative order in `review-bizfinder/internal/ranking/formula_test.go`: business with many solid ratings ranks above business with a single extreme 5 under `C=10` and documented `m` (SC-003)
+- [X] T024 [US3] Integration/e2e fixture (optional reinforcement) in `review-bizfinder/` that persists two businesses’ reviews and asserts stored `ranking_score` order matches formula
 
 ### Implementation for User Story 3
 
-- [ ] T025 [US3] Document formula, `C = 10`, global/`3.5` fallback for `m`, raw vs Bayesian fields, and list tie-break (`ranking_score DESC, id ASC`) in `review-bizfinder/README.md` (FR-007)
-- [ ] T026 [P] [US3] Add short cross-link/note in root `README.md` pointing to review ranking docs (if root already mentions ranking columns)
+- [X] T025 [US3] Document formula, `C = 10`, global/`3.5` fallback for `m`, raw vs Bayesian fields, and list tie-break (`ranking_score DESC, id ASC`) in `review-bizfinder/README.md` (FR-007)
+- [X] T026 [P] [US3] Add short cross-link/note in root `README.md` pointing to review ranking docs (if root already mentions ranking columns)
 
 **Checkpoint**: Formula is discoverable without reading source; Bayesian order covered by tests
 

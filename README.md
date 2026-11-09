@@ -89,7 +89,7 @@ erDiagram
 | Schema | Tabela | Regras |
 |--------|--------|--------|
 | `auth` | `users` | schema atual do MVP anterior: `email` único e `password_hash` bcrypt. A story 08 remove esta tabela; login passa a ser Keycloak |
-| `business` | `businesses` | índices em `category`, `city` e GIN `pg_trgm` em `name` |
+| `business` | `businesses` | índices em `category`, `city` e GIN `pg_trgm` em `name`; `avg_rating` / `review_count` / `ranking_score` atualizados no create de review — fórmula em [`review-bizfinder/README.md`](review-bizfinder/README.md) |
 | `review` | `reviews` | `rating` entre 1 e 5; `UNIQUE (user_id, business_id)`; `ON DELETE RESTRICT` nas duas FKs |
 
 A migration `000004_seed` insere 2 usuários (`ada@example.com`, `grace@example.com`, senha `password`) e 3 negócios para smoke test local.
