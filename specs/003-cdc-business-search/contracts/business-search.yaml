@@ -1,0 +1,137 @@
+openapi: 3.0.3
+info:
+  title: Business search
+  version: 0.1.0
+  description: >
+    Public read added by story 06. Answers from the search index when it is
+    healthy, and from the catalog list query when the index cannot answer.
+    Ranking values are copied from the catalog; this route does not compute them.
+    GET /businesses is unchanged, including its empty-page 404.
+servers:
+  - url: http://localhost:{port}
+    variables:
+      port:
+        default: "8080"
+paths:
+  /businesses/search:
+    get:
+      operationId: searchBusinesses
+      summary: Search businesses by term, category, and location
+      description: >
+        Word match on name and description when the index answers (case-insensitive,
+        accents preserved, cafe does not match Cafeteria). Category is exact.
+        location is exact city or exact state. Results are ranking_score descending,
+        then id ascending. page defaults to 1 and size to 10. An empty match is 200
+        with an empty array. sort and term are accepted and ignored. When the index
+        is unavailable, the same JSON shape is returned from the catalog, and the
+        term matches the name only (substring).
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Words to find in the name or the description.
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Exact category.
+        - name: location
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Exact city or exact state.
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+          description: Page number starting at 1. Non-numeric values are rejected. Values below 1 become 1.
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 10
+          description: Page size. Non-numeric values are rejected. Values below 1 become 10.
+      responses:
+        "200":
+          description: Matching businesses, possibly empty. Same shape on the catalog fallback.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BusinessSummary"
+              example:
+                - id: "2"
+                  name: Cafe Central
+                  description: Espresso and pastries
+                  category: cafe
+                  city: Sao Paulo
+                  state: SP
+                  avg_rating: 4.5
+                  review_count: 12
+                  ranking_score: 4.25
+        "400":
+          description: page or size is not an integer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                message: abc is not a valid integer for page
+        "500":
+          description: Search index and catalog both failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+components:
+  schemas:
+    BusinessSummary:
+      type: object
+      required:
+        - id
+        - name
+        - description
+        - category
+        - city
+        - state
+        - avg_rating
+        - review_count
+        - ranking_score
+      properties:
+        id:
+          type: string
+          description: Decimal business id.
+        name:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        avg_rating:
+          type: number
+          format: double
+        review_count:
+          type: integer
+        ranking_score:
+          type: number
+          format: double
+    Error:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+        code:
+          type: string
