@@ -19,6 +19,22 @@ type GetBusinessesRequest struct {
 	Sort string
 }
 
+// SearchBusinessesRequest is the visitor input for GET /businesses/search.
+// Term is the trimmed q value (optional): words matched OR across name and
+// description on the index; on catalog fallback, a substring of name only.
+// Category is optional exact category. Location is optional exact city or
+// exact state. Page is integer ≥ 1 (default 1; non-numeric rejected by the
+// handler; below 1 becomes 1). Size is integer ≥ 1 (default 10; non-numeric
+// rejected by the handler; below 1 becomes 10). sort and term query params
+// are not part of this request.
+type SearchBusinessesRequest struct {
+	Term     string
+	Category string
+	Location string
+	Page     int
+	Size     int
+}
+
 type BusinessResponse struct {
 	ID           string  `json:"id"`
 	Name         string  `json:"name"`

@@ -34,8 +34,8 @@ description: "Task list for CDC business search implementation"
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete
 
-- [ ] T003 [P] Add `SearchBusinessesRequest` to `business-bizfinder/internal/domain/business.go` with term, category, location, page, and size only (no sort). Constraints from `data-model.md`: `q` optional, words matched OR across name and description on the index and, on fallback, substring of name only; `category` optional exact category; `location` optional exact city or exact state; `page` integer ≥ 1, default 1, non-numeric rejected, below 1 becomes 1; `size` integer ≥ 1, default 10, non-numeric rejected, below 1 becomes 10. `sort` and `term` are not part of this query
-- [ ] T004 [P] Add an Elasticsearch client constructor in `business-bizfinder/internal/search/client.go` that reads `ELASTICSEARCH_URL` (empty means no client) and `ELASTICSEARCH_INDEX` (default `businesses`), with a 2 second request timeout (data-model: timeout is a failure)
+- [X] T003 [P] Add `SearchBusinessesRequest` to `business-bizfinder/internal/domain/business.go` with term, category, location, page, and size only (no sort). Constraints from `data-model.md`: `q` optional, words matched OR across name and description on the index and, on fallback, substring of name only; `category` optional exact category; `location` optional exact city or exact state; `page` integer ≥ 1, default 1, non-numeric rejected, below 1 becomes 1; `size` integer ≥ 1, default 10, non-numeric rejected, below 1 becomes 10. `sort` and `term` are not part of this query
+- [X] T004 [P] Add an Elasticsearch client constructor in `business-bizfinder/internal/search/client.go` that reads `ELASTICSEARCH_URL` (empty means no client) and `ELASTICSEARCH_INDEX` (default `businesses`), with a 2 second request timeout (data-model: timeout is a failure)
 
 **Checkpoint**: Domain request and client setup compile; no route is registered yet
 
