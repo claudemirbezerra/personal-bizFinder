@@ -1,0 +1,15 @@
+{
+  "name": "bizfinder-elasticsearch-sink",
+  "config": {
+    "connector.class": "io.confluent.connect.elasticsearch.ElasticsearchSinkConnector",
+    "tasks.max": "1",
+    "topics": "bizfinder.business.businesses",
+    "connection.url": "http://elasticsearch:9200",
+    "external.resource.usage": "INDEX",
+    "topic.to.external.resource.mapping": "bizfinder.business.businesses:businesses",
+    "key.ignore": "false",
+    "behavior.on.null.values": "delete",
+    "schema.ignore": "true",
+    "max.in.flight.requests": "1"
+  }
+}

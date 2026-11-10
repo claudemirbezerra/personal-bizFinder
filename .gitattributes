@@ -1,0 +1,2 @@
+*.sh text eol=lf
+infra/cdc/*.sh text eol=lf

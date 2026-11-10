@@ -30,6 +30,12 @@ deps/up:
 deps/down:
 	@cd infra && $(COMPOSE) down -v
 
+# Starts the everyday stack plus the cdc profile (Kafka, Connect, register).
+# Does not change deps/up — Kafka and Connect stay off unless this target is used.
+.PHONY: deps/cdc
+deps/cdc:
+	@cd infra && $(COMPOSE) --profile cdc up --build -d --wait
+
 # Regenerates Swagger when a business-bizfinder .go file changes or is added.
 # go:generate in business-bizfinder/main.go is the source of the swag command.
 SWAGGER_SPEC := business-bizfinder/docs/docs.go
