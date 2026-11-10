@@ -95,8 +95,9 @@ func CreateApp() *fiber.App {
 	app.Get("/metrics", adaptor.HTTPHandler(promhttp.Handler()))
 	app.Get(HealthHandlerPath, HealthHandler)
 
-	// business handlers
+	// business handlers — /businesses/search before /businesses/:id
 	app.Get(business.GetBusinessesHandlerPath, business.GetBusinesses)
+	app.Get(business.SearchBusinessesHandlerPath, business.SearchBusinesses)
 	app.Get(business.GetBusinessByIdHandlerPath, business.GetBusinessById)
 	app.Post(business.PostBusinessHandlerPath, business.PostBusiness)
 

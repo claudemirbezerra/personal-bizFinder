@@ -139,6 +139,73 @@
                 }
             }
         },
+        "/businesses/search": {
+            "get": {
+                "description": "Word match on name and description when the index answers (case-insensitive, accents preserved, cafe does not match Cafeteria). Category is exact. location is exact city or exact state. Results are ranking_score descending, then id ascending. page defaults to 1 and size to 10. An empty match is 200 with an empty array. sort and term are accepted and ignored. When the index is unavailable, the same JSON shape is returned from the catalog, and the term matches the name only (substring).",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "businesses"
+                ],
+                "summary": "Search businesses by term, category, and location",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Words to find in the name or the description",
+                        "name": "q",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Exact category",
+                        "name": "category",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Exact city or exact state",
+                        "name": "location",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page number starting at 1. Non-numeric values are rejected. Values below 1 become 1",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page size. Non-numeric values are rejected. Values below 1 become 10",
+                        "name": "size",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/domain.BusinessResponse"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/common.DefaultResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/common.DefaultResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/businesses/{id}": {
             "get": {
                 "description": "Returns a single business.",

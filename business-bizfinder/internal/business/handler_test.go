@@ -54,6 +54,16 @@ func TestMain(m *testing.M) {
 			}
 		}()
 	}
+	defer func() {
+		if es == nil {
+			return
+		}
+		termCtx, termCancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer termCancel()
+		if termErr := es.Terminate(termCtx); termErr != nil {
+			fmt.Fprintf(os.Stderr, "terminate elasticsearch: %v\n", termErr)
+		}
+	}()
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "postgres e2e setup: %v\n", err)
 		return
@@ -343,6 +353,7 @@ func TestE2EGetBusinessesOrdersByRanking(t *testing.T) {
 func newBusinessApp() *fiber.App {
 	app := fiber.New(fiber.Config{DisableStartupMessage: true})
 	app.Get(GetBusinessesHandlerPath, GetBusinesses)
+	app.Get(SearchBusinessesHandlerPath, SearchBusinesses)
 	app.Get(GetBusinessByIdHandlerPath, GetBusinessById)
 	app.Post(PostBusinessHandlerPath, PostBusiness)
 	return app

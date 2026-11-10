@@ -81,6 +81,9 @@ func TestSwaggerDocs(t *testing.T) {
 	if !strings.Contains(string(spec), `"/businesses"`) {
 		t.Fatalf("swagger spec does not document /businesses: %s", spec)
 	}
+	if !strings.Contains(string(spec), `"/businesses/search"`) {
+		t.Fatalf("swagger spec does not document /businesses/search: %s", spec)
+	}
 
 	uiReq := httptest.NewRequest(http.MethodGet, "/swagger/index.html", nil)
 	uiResp, err := app.Test(uiReq)
