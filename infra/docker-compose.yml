@@ -2,6 +2,14 @@ services:
   db:
     image: postgres:16.3
     container_name: personal-bizfinder-db
+    command:
+      - postgres
+      - -c
+      - wal_level=logical
+      - -c
+      - max_replication_slots=4
+      - -c
+      - max_wal_senders=4
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -44,6 +52,84 @@ services:
       timeout: 5s
       retries: 5
       start_period: 20s
+
+  kafka:
+    profiles: ["cdc"]
+    image: quay.io/debezium/kafka:3.7.1.Final
+    container_name: personal-bizfinder-kafka
+    ports:
+      - "9092:9092"
+    environment:
+      CLUSTER_ID: oh-sxaDRTcyAr6pFRbXyzA
+      NODE_ID: "1"
+      NODE_ROLE: combined
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENERS: PLAINTEXT://kafka:9092,CONTROLLER://kafka:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+    healthcheck:
+      test: ["CMD-SHELL", "/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+
+  connect:
+    profiles: ["cdc"]
+    build:
+      context: ./cdc
+      dockerfile: connect.Dockerfile
+    container_name: personal-bizfinder-connect
+    ports:
+      - "8083:8083"
+    environment:
+      BOOTSTRAP_SERVERS: kafka:9092
+      GROUP_ID: bizfinder
+      CONFIG_STORAGE_TOPIC: bizfinder_connect_configs
+      OFFSET_STORAGE_TOPIC: bizfinder_connect_offsets
+      STATUS_STORAGE_TOPIC: bizfinder_connect_statuses
+      CONFIG_STORAGE_REPLICATION_FACTOR: "1"
+      OFFSET_STORAGE_REPLICATION_FACTOR: "1"
+      STATUS_STORAGE_REPLICATION_FACTOR: "1"
+    depends_on:
+      kafka:
+        condition: service_healthy
+      db:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8083/ || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+
+  cdc-register:
+    profiles: ["cdc"]
+    image: alpine:3.20
+    container_name: personal-bizfinder-cdc-register
+    depends_on:
+      connect:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      ELASTICSEARCH_URL: http://elasticsearch:9200
+      CONNECT_URL: http://connect:8083
+      TEMPLATE_FILE: /elasticsearch/businesses-index-template.json
+      SOURCE_FILE: /cdc/postgres-source.json
+      SINK_FILE: /cdc/elasticsearch-sink.json
+    volumes:
+      - ./cdc:/cdc:ro
+      - ./elasticsearch:/elasticsearch:ro
+    entrypoint:
+      - /bin/sh
+      - -c
+      - apk add --no-cache curl >/dev/null && exec /bin/sh /cdc/register.sh
+    restart: "no"
 
 volumes:
   db_data:
