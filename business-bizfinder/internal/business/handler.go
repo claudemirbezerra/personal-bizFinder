@@ -13,9 +13,10 @@ import (
 )
 
 const (
-	GetBusinessesHandlerPath   = "/businesses"
-	GetBusinessByIdHandlerPath = "/businesses/:id"
-	PostBusinessHandlerPath    = "/businesses"
+	GetBusinessesHandlerPath       = "/businesses"
+	SearchBusinessesHandlerPath    = "/businesses/search"
+	GetBusinessByIdHandlerPath     = "/businesses/:id"
+	PostBusinessHandlerPath        = "/businesses"
 )
 
 var (
@@ -24,6 +25,65 @@ var (
 
 func init() {
 	businessService = NewService()
+}
+
+// SearchBusinesses godoc
+//
+//	@Summary		Search businesses by term, category, and location
+//	@Description	Word match on name and description when the index answers (case-insensitive, accents preserved, cafe does not match Cafeteria). Category is exact. location is exact city or exact state. Results are ranking_score descending, then id ascending. page defaults to 1 and size to 10. An empty match is 200 with an empty array. sort and term are accepted and ignored. When the index is unavailable, the same JSON shape is returned from the catalog, and the term matches the name only (substring).
+//	@Tags			businesses
+//	@Produce		json
+//	@Param			q			query		string	false	"Words to find in the name or the description"
+//	@Param			category	query		string	false	"Exact category"
+//	@Param			location	query		string	false	"Exact city or exact state"
+//	@Param			page		query		int		false	"Page number starting at 1. Non-numeric values are rejected. Values below 1 become 1"
+//	@Param			size		query		int		false	"Page size. Non-numeric values are rejected. Values below 1 become 10"
+//	@Success		200			{array}		domain.BusinessResponse
+//	@Failure		400			{object}	common.DefaultResponse
+//	@Failure		500			{object}	common.DefaultResponse
+//	@Router			/businesses/search [get]
+func SearchBusinesses(c *fiber.Ctx) error {
+	term := strings.TrimSpace(c.Query("q"))
+	category := strings.TrimSpace(c.Query("category"))
+	location := strings.TrimSpace(c.Query("location"))
+	pageQuery := c.Query("page")
+	sizeQuery := c.Query("size")
+	// sort and term are accepted and ignored for this route.
+
+	page, err := strconv.Atoi(pageQuery)
+	if pageQuery != "" && err != nil {
+		return common.BadRequest(c, fmt.Sprintf("%s is not a valid integer for page", pageQuery))
+	}
+
+	size, err := strconv.Atoi(sizeQuery)
+	if sizeQuery != "" && err != nil {
+		return common.BadRequest(c, fmt.Sprintf("%s is not a valid integer for size", sizeQuery))
+	}
+
+	if page < 1 {
+		page = 1
+	}
+	if size < 1 {
+		size = 10
+	}
+
+	req := domain.SearchBusinessesRequest{
+		Term:     term,
+		Category: category,
+		Location: location,
+		Page:     page,
+		Size:     size,
+	}
+
+	resp, err := businessService.SearchBusinesses(c.UserContext(), req)
+	if err != nil {
+		return common.InternalServerError(c, err.Error())
+	}
+	if resp == nil {
+		resp = []domain.BusinessResponse{}
+	}
+
+	return common.WriteJSONResponse(c, http.StatusOK, resp)
 }
 
 // GetBusinesses godoc

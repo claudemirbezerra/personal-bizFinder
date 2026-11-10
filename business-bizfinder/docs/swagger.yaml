@@ -182,4 +182,56 @@ paths:
       summary: Get a business by ID
       tags:
       - businesses
+  /businesses/search:
+    get:
+      description: Word match on name and description when the index answers (case-insensitive,
+        accents preserved, cafe does not match Cafeteria). Category is exact. location
+        is exact city or exact state. Results are ranking_score descending, then id
+        ascending. page defaults to 1 and size to 10. An empty match is 200 with an
+        empty array. sort and term are accepted and ignored. When the index is unavailable,
+        the same JSON shape is returned from the catalog, and the term matches the
+        name only (substring).
+      parameters:
+      - description: Words to find in the name or the description
+        in: query
+        name: q
+        type: string
+      - description: Exact category
+        in: query
+        name: category
+        type: string
+      - description: Exact city or exact state
+        in: query
+        name: location
+        type: string
+      - description: Page number starting at 1. Non-numeric values are rejected. Values
+          below 1 become 1
+        in: query
+        name: page
+        type: integer
+      - description: Page size. Non-numeric values are rejected. Values below 1 become
+          10
+        in: query
+        name: size
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/domain.BusinessResponse'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/common.DefaultResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/common.DefaultResponse'
+      summary: Search businesses by term, category, and location
+      tags:
+      - businesses
 swagger: "2.0"
