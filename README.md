@@ -2,8 +2,16 @@
 - Projeto para simular uma arquitetura que atende o system design da bizfinder (busca e ranqueamento de empresas na região)
 
 # Create local infra
-- docker compose up -d
-[sobe postgres, redis and elasticsearch localmente]
+- `make deps/up` sobe Postgres, Redis e Elasticsearch e aplica as migrations. Kafka e Connect ficam desligados.
+- `make deps/cdc` sobe essa stack e o profile `cdc` (Kafka, Debezium Connect e o registro dos conectores).
+
+O Postgres do dia a dia já nasce com `wal_level=logical`. Se o volume `db_data` foi criado antes dessa configuração, recrie só o container `db` para o parâmetro passar a valer. Não apague o volume `db_data`.
+
+```bash
+cd infra && docker compose --env-file ../.env up -d --force-recreate --no-deps db
+```
+
+A busca e o rebuild do índice estão em [`business-bizfinder/README.md`](business-bizfinder/README.md). `make reindex/search` recria o índice `businesses` a partir do catálogo.
 
 # Migrations
 

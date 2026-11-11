@@ -42,6 +42,9 @@ type BusinessRepository interface {
 	GetBusinesses(ctx context.Context, queryParams BusinessQuery, tx repository.Transaction) ([]domain.BusinessResponse, error)
 	GetBusinessById(ctx context.Context, id string, tx repository.Transaction) (domain.BusinessResponse, error)
 	InsertBusiness(ctx context.Context, business domain.BusinessDTO, tx repository.Transaction) (domain.BusinessResponse, error)
+	// ExportBusinesses pages business.businesses by id for the search index.
+	// page is 1-based. The row includes country, lat, lng, and timestamps.
+	ExportBusinesses(ctx context.Context, page, size int) ([]domain.BusinessCatalogRow, error)
 }
 
 var (
@@ -150,6 +153,96 @@ func (r businessRepositoryImpl) InsertBusiness(ctx context.Context, business dom
 		return businessResponse, fmt.Errorf("error scanning inserted business row: %v", err)
 	}
 	return businessResponse, nil
+}
+
+const exportBusinessesSQL = `
+SELECT id::text, name, description, category, city, state, country,
+       lat::float8, lng::float8,
+       avg_rating::float8, review_count, ranking_score::float8,
+       created_at, updated_at
+FROM business.businesses
+ORDER BY id ASC
+LIMIT $1 OFFSET $2`
+
+func (r businessRepositoryImpl) ExportBusinesses(ctx context.Context, page, size int) ([]domain.BusinessCatalogRow, error) {
+	ctx, cancel := context.WithTimeout(ctx, common.GetEnvDurationMilliseconds("DB_TIMEOUT_MILLIS_POSTGRES"))
+	defer cancel()
+
+	if page < 1 {
+		page = 1
+	}
+	if size < 1 {
+		size = DefaultBusinessPageSize
+	}
+
+	rows, err := dbInstanceRead.QueryContext(ctx, exportBusinessesSQL, size, (page-1)*size)
+	if err != nil {
+		return nil, fmt.Errorf("export businesses: %v", err)
+	}
+	defer rows.Close()
+
+	var out []domain.BusinessCatalogRow
+	for rows.Next() {
+		row, err := scanCatalogRow(rows)
+		if err != nil {
+			return nil, fmt.Errorf("export businesses: %v", err)
+		}
+		out = append(out, row)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("export businesses: %v", err)
+	}
+	return out, nil
+}
+
+func scanCatalogRow(s scanner) (domain.BusinessCatalogRow, error) {
+	var row domain.BusinessCatalogRow
+	var description sql.NullString
+	var lat, lng sql.NullFloat64
+	var avgRating sql.NullFloat64
+	var reviewCount sql.NullInt32
+	var rankingScore sql.NullFloat64
+
+	err := s.Scan(
+		&row.ID,
+		&row.Name,
+		&description,
+		&row.Category,
+		&row.City,
+		&row.State,
+		&row.Country,
+		&lat,
+		&lng,
+		&avgRating,
+		&reviewCount,
+		&rankingScore,
+		&row.CreatedAt,
+		&row.UpdatedAt,
+	)
+	if err != nil {
+		return row, err
+	}
+	if description.Valid {
+		row.Description = description.String
+	}
+	if lat.Valid {
+		v := lat.Float64
+		row.Lat = &v
+	}
+	if lng.Valid {
+		v := lng.Float64
+		row.Lng = &v
+	}
+	if avgRating.Valid {
+		row.AvgRating = avgRating.Float64
+	}
+	if reviewCount.Valid {
+		row.ReviewCount = int(reviewCount.Int32)
+	}
+	if rankingScore.Valid {
+		row.RankingScore = rankingScore.Float64
+	}
+	return row, nil
 }
 
 func buildQueryGetBusinesses(queryParams BusinessQuery) (string, []interface{}, error) {

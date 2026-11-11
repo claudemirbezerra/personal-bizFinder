@@ -31,8 +31,9 @@ var ErrUnavailable = errors.New("search index unavailable")
 // Client wraps the official Elasticsearch client for the businesses index.
 // A nil *Client means search is disabled (empty ELASTICSEARCH_URL).
 type Client struct {
-	es    *elasticsearch.Client
-	index string
+	es      *elasticsearch.Client
+	index   string
+	baseURL string
 }
 
 // NewClient builds an Elasticsearch client from ELASTICSEARCH_URL and
@@ -61,7 +62,7 @@ func NewClient() (*Client, error) {
 		return nil, err
 	}
 
-	return &Client{es: es, index: index}, nil
+	return &Client{es: es, index: index, baseURL: strings.TrimRight(url, "/")}, nil
 }
 
 // Index returns the configured index name (default businesses).
