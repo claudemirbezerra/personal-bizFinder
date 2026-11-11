@@ -27,6 +27,12 @@ func init() {
 	businessService = NewService()
 }
 
+// SetBusinessService points the HTTP handlers at svc. Integration tests use
+// this after disposable Postgres and Elasticsearch are ready.
+func SetBusinessService(svc BusinessService) {
+	businessService = svc
+}
+
 // SearchBusinesses godoc
 //
 //	@Summary		Search businesses by term, category, and location

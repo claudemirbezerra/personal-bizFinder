@@ -1,6 +1,10 @@
 package domain
 
-import validation "github.com/go-ozzo/ozzo-validation/v4"
+import (
+	"time"
+
+	validation "github.com/go-ozzo/ozzo-validation/v4"
+)
 
 const (
 	// SortByRanking orders by ranking_score DESC, id ASC (API default).
@@ -59,6 +63,25 @@ type BusinessDTO struct {
 	AvgRating    float64 `json:"avg_rating"`
 	ReviewCount  int     `json:"review_count"`
 	RankingScore float64 `json:"ranking_score"`
+}
+
+// BusinessCatalogRow is one business.businesses row for the search index.
+// It includes the columns the strict template stores and the public summary omits.
+type BusinessCatalogRow struct {
+	ID           string
+	Name         string
+	Description  string
+	Category     string
+	City         string
+	State        string
+	Country      string
+	Lat          *float64
+	Lng          *float64
+	AvgRating    float64
+	ReviewCount  int
+	RankingScore float64
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
 }
 
 func (b *BusinessDTO) Validate(method string) error {

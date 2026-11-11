@@ -78,9 +78,15 @@ run/review: docs/review
 reconcile/ranking:
 	@$(LOAD_ENV); cd review-bizfinder && go run main.go reconcile-ranking
 
+# Rebuild index businesses from business.businesses. Search stays on the catalog
+# while the index is missing. Requires Postgres, Elasticsearch, and .env.
+.PHONY: reindex/search
+reindex/search:
+	@$(LOAD_ENV); cd business-bizfinder && go run main.go reindex-search
+
 .PHONY: test/integration
 test/integration:
-	@cd business-bizfinder && go test -tags=integration ./internal/repository/postgres/ -count=1
+	@cd business-bizfinder && go test -tags=integration ./internal/repository/postgres/ ./internal/search/ -count=1
 
 .PHONY: test/integration-review
 test/integration-review:

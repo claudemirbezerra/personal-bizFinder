@@ -53,3 +53,19 @@ business_search_requests_total{backend="catalog"}
 ```
 
 A search that fails on both backends is not counted. It is logged as an error from the catalog attempt.
+
+## Rebuild the index
+
+`reindex-search` repairs drift between the catalog and Elasticsearch. From the repository root, with Postgres and Elasticsearch up and `.env` loaded by Make:
+
+```powershell
+make reindex/search
+```
+
+The command deletes index `businesses` when it exists, creates it from `infra/elasticsearch/businesses-index-template.json`, and bulk-loads every `business.businesses` row. `_id` is the decimal business id. While the index is missing, `GET /businesses/search` still returns `200` from the catalog. After the command exits, a word query matches `name` or `description` under the index rules, not the catalog substring rule.
+
+## Change capture
+
+With profile `cdc` running, a committed catalog change is searchable within 10 seconds. The first boot snapshots rows already in the catalog. This command is the repair path when that stream lags or the mapping is wrong; it is not a cron job.
+
+The Debezium connector in this lab uses the local Postgres superuser. That account is for the local stack only.

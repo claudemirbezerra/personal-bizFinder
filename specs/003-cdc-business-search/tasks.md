@@ -117,16 +117,16 @@ description: "Task list for CDC business search implementation"
 
 ### Tests for User Story 4
 
-- [ ] T028 [P] [US4] Integration test (`//go:build integration`) in `business-bizfinder/internal/search/reindex_test.go` with Postgres and Elasticsearch testcontainers: seed catalog rows, run reindex, assert index count equals the catalog, `_id` is the decimal id, and a word query matches name or description. Delete the index at the start of the command and confirm a search during that gap still returns `200` from the catalog
+- [X] T028 [P] [US4] Integration test (`//go:build integration`) in `business-bizfinder/internal/search/reindex_test.go` with Postgres and Elasticsearch testcontainers: seed catalog rows, run reindex, assert index count equals the catalog, `_id` is the decimal id, and a word query matches name or description. Delete the index at the start of the command and confirm a search during that gap still returns `200` from the catalog
 
 ### Implementation for User Story 4
 
-- [ ] T029 [US4] Add a catalog export on `business-bizfinder/internal/repository/postgres/business.go` that pages every `business.businesses` row with `id`, `name`, `description`, `category`, `city`, `state`, `country`, `lat`, `lng`, `avg_rating`, `review_count`, `ranking_score`, `created_at`, `updated_at` for the strict template
-- [ ] T030 [US4] Implement `reindex-search` in `business-bizfinder/internal/search/reindex.go`: delete index `businesses` if present, apply `infra/elasticsearch/businesses-index-template.json`, create the index, bulk index with `_id` = business id (research R7)
-- [ ] T031 [US4] Add Cobra command `reindex-search` in `business-bizfinder/cmd/reindex_search.go` and register it on the root command in `business-bizfinder/cmd/root.go`
-- [ ] T032 [P] [US4] Add Make target `reindex/search` in `Makefile` that runs `reindex-search` with the repo `.env`
-- [ ] T033 [P] [US4] Extend `business-bizfinder/README.md` with the rebuild steps, the 10 second freshness window, and the statement that the local Postgres user used by the connector is a lab superuser (research R8)
-- [ ] T034 [P] [US4] Document `make deps/cdc` and the recreate-`db`-without-dropping-`db_data` note for `wal_level=logical` in `README.md`
+- [X] T029 [US4] Add a catalog export on `business-bizfinder/internal/repository/postgres/business.go` that pages every `business.businesses` row with `id`, `name`, `description`, `category`, `city`, `state`, `country`, `lat`, `lng`, `avg_rating`, `review_count`, `ranking_score`, `created_at`, `updated_at` for the strict template
+- [X] T030 [US4] Implement `reindex-search` in `business-bizfinder/internal/search/reindex.go`: delete index `businesses` if present, apply `infra/elasticsearch/businesses-index-template.json`, create the index, bulk index with `_id` = business id (research R7)
+- [X] T031 [US4] Add Cobra command `reindex-search` in `business-bizfinder/cmd/reindex_search.go` and register it on the root command in `business-bizfinder/cmd/root.go`
+- [X] T032 [P] [US4] Add Make target `reindex/search` in `Makefile` that runs `reindex-search` with the repo `.env`
+- [X] T033 [P] [US4] Extend `business-bizfinder/README.md` with the rebuild steps, the 10 second freshness window, and the statement that the local Postgres user used by the connector is a lab superuser (research R8)
+- [X] T034 [P] [US4] Document `make deps/cdc` and the recreate-`db`-without-dropping-`db_data` note for `wal_level=logical` in `README.md`
 
 **Checkpoint**: An operator can start capture and rebuild from the READMEs without reading pipeline source
 
