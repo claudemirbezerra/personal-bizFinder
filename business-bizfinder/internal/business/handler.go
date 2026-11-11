@@ -13,10 +13,10 @@ import (
 )
 
 const (
-	GetBusinessesHandlerPath       = "/businesses"
-	SearchBusinessesHandlerPath    = "/businesses/search"
-	GetBusinessByIdHandlerPath     = "/businesses/:id"
-	PostBusinessHandlerPath        = "/businesses"
+	GetBusinessesHandlerPath    = "/businesses"
+	SearchBusinessesHandlerPath = "/businesses/search"
+	GetBusinessByIdHandlerPath  = "/businesses/:id"
+	PostBusinessHandlerPath     = "/businesses"
 )
 
 var (
@@ -77,6 +77,7 @@ func SearchBusinesses(c *fiber.Ctx) error {
 
 	resp, err := businessService.SearchBusinesses(c.UserContext(), req)
 	if err != nil {
+		// Index and catalog both failed: 500 DefaultResponse, never a JSON array.
 		return common.InternalServerError(c, err.Error())
 	}
 	if resp == nil {
