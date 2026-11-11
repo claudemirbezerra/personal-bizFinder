@@ -136,8 +136,8 @@ description: "Task list for CDC business search implementation"
 
 **Purpose**: Full quickstart and existing list/review tests stay green
 
-- [ ] T035 [P] Run `specs/003-cdc-business-search/quickstart.md` from section 1 through section 6 and fix gaps in the feature paths above
-- [ ] T036 [P] Run `make test/integration` and `make test/e2e` and keep existing `GET /businesses` behavior, including `404` on an empty page
+- [X] T035 [P] Run `specs/003-cdc-business-search/quickstart.md` from section 1 through section 6 and fix gaps in the feature paths above
+- [X] T036 [P] Run `make test/integration` and `make test/e2e` and keep existing `GET /businesses` behavior, including `404` on an empty page
 
 ---
 
