@@ -3,16 +3,21 @@
 package business
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/url"
+	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/claudemirbezera/business-bizfinder/internal/common"
 	"github.com/claudemirbezera/business-bizfinder/internal/domain"
+	"github.com/claudemirbezera/business-bizfinder/internal/search"
 	"github.com/claudemirbezera/business-bizfinder/internal/testutil"
 	"github.com/google/go-cmp/cmp"
 )
@@ -261,6 +266,139 @@ func TestE2ESearchBusinessesResponseFields(t *testing.T) {
 		t.Fatalf("len = %d, want 1", len(raw))
 	}
 	assertBusinessKeys(t, raw[0], "search hit")
+}
+
+func TestE2ESearchBusinessesCatalogFallback(t *testing.T) {
+	t.Log("Unreachable index falls back to Postgres; a live index is used again without a restart")
+	ensureSearchIndex(t)
+	resetTables(t)
+
+	svc, ok := businessService.(*BusinessServiceImpl)
+	if !ok {
+		t.Fatalf("businessService type = %T", businessService)
+	}
+	originalClient := svc.searchClient
+	prevURL := common.GetEnv("ELASTICSEARCH_URL")
+	prevIndex := common.GetEnv("ELASTICSEARCH_INDEX")
+	prevLog := slog.Default()
+	var logs bytes.Buffer
+	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
+	svc.breaker = search.NewBreaker()
+
+	var renamed bool
+	t.Cleanup(func() {
+		slog.SetDefault(prevLog)
+		svc.searchClient = originalClient
+		svc.breaker = search.NewBreaker()
+		common.SetEnv("ELASTICSEARCH_URL", prevURL)
+		common.SetEnv("ELASTICSEARCH_INDEX", prevIndex)
+		if !renamed {
+			return
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		if _, err := pg.DB.ExecContext(ctx, `ALTER TABLE business.businesses_down RENAME TO businesses`); err != nil {
+			t.Errorf("restore businesses table: %v", err)
+		}
+	})
+
+	cafeteria := sampleBusinessDTO("Cafeteria Norte")
+	cafeteria.Description = "Breakfast plates"
+	cafeteria.Category = "cafe"
+	cafeteria.City = "Campinas"
+	cafeteria.State = "SP"
+	createdCafe := postBusiness(t, cafeteria)
+
+	padaria := sampleBusinessDTO("Padaria Estrela")
+	padaria.Description = "lavender blend"
+	padaria.Category = "cafe"
+	padaria.City = "Campinas"
+	padaria.State = "SP"
+	createdPadaria := postBusiness(t, padaria)
+
+	seedSearchDocs(t,
+		searchDoc(createdCafe.ID, cafeteria.Name, cafeteria.Description, cafeteria.Category, cafeteria.City, cafeteria.State, cafeteria.AvgRating, cafeteria.ReviewCount, cafeteria.RankingScore),
+		searchDoc(createdPadaria.ID, padaria.Name, padaria.Description, padaria.Category, padaria.City, padaria.State, padaria.AvgRating, padaria.ReviewCount, padaria.RankingScore),
+	)
+
+	common.SetEnv("ELASTICSEARCH_URL", "http://127.0.0.1:1")
+	unreachable, err := search.NewClient()
+	if err != nil || unreachable == nil {
+		t.Fatalf("unreachable client: %v", err)
+	}
+	svc.searchClient = unreachable
+
+	logs.Reset()
+	started := time.Now()
+	fallback := searchBusinesses(t, url.Values{
+		"q":        {"cafe"},
+		"category": {"cafe"},
+		"location": {"Campinas"},
+	})
+	if elapsed := time.Since(started); elapsed > 5*time.Second {
+		t.Fatalf("fallback took %s, want under 5s", elapsed)
+	}
+	if !strings.Contains(logs.String(), "search_backend=catalog") {
+		t.Fatalf("log = %s, want search_backend=catalog", logs.String())
+	}
+	if len(fallback) != 1 || fallback[0].ID != createdCafe.ID {
+		t.Fatalf("cafe fallback = %#v, want only Cafeteria %s", fallback, createdCafe.ID)
+	}
+
+	logs.Reset()
+	descriptionOnly := searchBusinesses(t, url.Values{
+		"q":        {"lavender"},
+		"category": {"cafe"},
+		"location": {"Campinas"},
+	})
+	if len(descriptionOnly) != 0 {
+		t.Fatalf("description-only fallback = %#v, want empty", descriptionOnly)
+	}
+	if !strings.Contains(logs.String(), "search_backend=catalog") {
+		t.Fatalf("log = %s, want search_backend=catalog", logs.String())
+	}
+
+	svc.searchClient = originalClient
+	logs.Reset()
+	fromIndex := searchBusinesses(t, url.Values{"q": {"lavender"}})
+	if len(fromIndex) != 1 || fromIndex[0].ID != createdPadaria.ID {
+		t.Fatalf("index recovery = %#v, want padaria %s", fromIndex, createdPadaria.ID)
+	}
+	if !strings.Contains(logs.String(), "search_backend=elasticsearch") {
+		t.Fatalf("log = %s, want search_backend=elasticsearch", logs.String())
+	}
+
+	logs.Reset()
+	word := searchBusinesses(t, url.Values{"q": {"cafe"}})
+	if len(word) != 0 {
+		t.Fatalf("index cafe = %#v, want empty (Cafeteria is not a word hit)", word)
+	}
+	if !strings.Contains(logs.String(), "search_backend=elasticsearch") {
+		t.Fatalf("log = %s, want search_backend=elasticsearch", logs.String())
+	}
+
+	svc.searchClient = unreachable
+	if _, err := pg.DB.ExecContext(t.Context(), `ALTER TABLE business.businesses RENAME TO businesses_down`); err != nil {
+		t.Fatalf("rename businesses: %v", err)
+	}
+	renamed = true
+
+	status, header, body := request(t, http.MethodGet, SearchBusinessesHandlerPath+"?q=cafe", "")
+	if status != http.StatusInternalServerError {
+		t.Fatalf("status = %d, want 500, body = %s", status, body)
+	}
+	assertJSONContentType(t, header)
+	var asArray []any
+	if err := json.Unmarshal(body, &asArray); err == nil {
+		t.Fatalf("body is an array: %s", body)
+	}
+	var got common.DefaultResponse
+	if err := json.Unmarshal(body, &got); err != nil {
+		t.Fatalf("decode error: %v body=%s", err, body)
+	}
+	if got.Message == "" {
+		t.Fatalf("message is empty: %s", body)
+	}
 }
 
 func searchBusinesses(t *testing.T, query url.Values) []domain.BusinessResponse {

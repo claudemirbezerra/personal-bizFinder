@@ -93,17 +93,17 @@ description: "Task list for CDC business search implementation"
 
 ### Tests for User Story 3
 
-- [ ] T020 [P] [US3] Unit tests in `business-bizfinder/internal/search/breaker_test.go`: 3 consecutive failures open the breaker for 30 seconds; while open the client is not called; after 30 seconds one trial runs; success closes; failure reopens; a successful query with zero hits is not a failure (data-model search backend state)
-- [ ] T021 [P] [US3] Unit tests in `business-bizfinder/internal/business/service_search_test.go`: unavailable client calls `GetBusinesses` with ranking sort and location applied as city (the repository ORs city and state); zero index hits do not call Postgres; empty `ELASTICSEARCH_URL` uses the catalog; both failures return an error and no rows
-- [ ] T022 [P] [US3] Extend `business-bizfinder/internal/business/handler_search_test.go` (`//go:build e2e`) so an unreachable index and a live Postgres return `200` within 5 seconds for a name term, category, and location, with `search_backend=catalog`; a description-only word is absent on that path; `cafe` may match `Cafeteria` only on fallback; after the index answers again, a later search uses the index without restarting the process; both backends down return `500` with `message` and no array body
+- [X] T020 [P] [US3] Unit tests in `business-bizfinder/internal/search/breaker_test.go`: 3 consecutive failures open the breaker for 30 seconds; while open the client is not called; after 30 seconds one trial runs; success closes; failure reopens; a successful query with zero hits is not a failure (data-model search backend state)
+- [X] T021 [P] [US3] Unit tests in `business-bizfinder/internal/business/service_search_test.go`: unavailable client calls `GetBusinesses` with ranking sort and location applied as city (the repository ORs city and state); zero index hits do not call Postgres; empty `ELASTICSEARCH_URL` uses the catalog; both failures return an error and no rows
+- [X] T022 [P] [US3] Extend `business-bizfinder/internal/business/handler_search_test.go` (`//go:build e2e`) so an unreachable index and a live Postgres return `200` within 5 seconds for a name term, category, and location, with `search_backend=catalog`; a description-only word is absent on that path; `cafe` may match `Cafeteria` only on fallback; after the index answers again, a later search uses the index without restarting the process; both backends down return `500` with `message` and no array body
 
 ### Implementation for User Story 3
 
-- [ ] T023 [P] [US3] Implement the in-process breaker in `business-bizfinder/internal/search/breaker.go` with the thresholds in T020 and no new module
-- [ ] T024 [P] [US3] Add Prometheus counter `business_search_requests_total` labeled `backend` (`elasticsearch` or `catalog`) in `business-bizfinder/internal/search/metrics.go`, using the existing Prometheus registry
-- [ ] T025 [US3] Update `SearchBusinesses` in `business-bizfinder/internal/business/service.go` to try the index, fall back through the existing `GetBusinesses` (term on name, exact category, location as city, `SortByRanking`, same page and size), log `search_backend` and the reason, and increment the counter. Do not add a second SQL query
-- [ ] T026 [US3] Update `business-bizfinder/internal/business/handler.go` so a successful slice, including empty, is `200`, and a dual-backend error is `500` `common.DefaultResponse` per `specs/003-cdc-business-search/contracts/business-search.yaml`
-- [ ] T027 [US3] Document fallback rules and the operator signals (`search_backend` log and `business_search_requests_total`) in `business-bizfinder/README.md`
+- [X] T023 [P] [US3] Implement the in-process breaker in `business-bizfinder/internal/search/breaker.go` with the thresholds in T020 and no new module
+- [X] T024 [P] [US3] Add Prometheus counter `business_search_requests_total` labeled `backend` (`elasticsearch` or `catalog`) in `business-bizfinder/internal/search/metrics.go`, using the existing Prometheus registry
+- [X] T025 [US3] Update `SearchBusinesses` in `business-bizfinder/internal/business/service.go` to try the index, fall back through the existing `GetBusinesses` (term on name, exact category, location as city, `SortByRanking`, same page and size), log `search_backend` and the reason, and increment the counter. Do not add a second SQL query
+- [X] T026 [US3] Update `business-bizfinder/internal/business/handler.go` so a successful slice, including empty, is `200`, and a dual-backend error is `500` `common.DefaultResponse` per `specs/003-cdc-business-search/contracts/business-search.yaml`
+- [X] T027 [US3] Document fallback rules and the operator signals (`search_backend` log and `business_search_requests_total`) in `business-bizfinder/README.md`
 
 **Checkpoint**: Everyday stack without profile `cdc` still answers search from the catalog. `GET /businesses` is unchanged
 
