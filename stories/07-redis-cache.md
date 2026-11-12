@@ -8,6 +8,7 @@
 | Prioridade | P1 |
 | Dependências | [06](06-cdc-elasticsearch.md) (busca ES), Redis da [01](01-local-docker.md) |
 | Agente sugerido | `backend-business` |
+| Papel | `Um arquiteto de software sênior, especializado em contruir sistemas distribuídos com alta disponibílidade, grande conhecimento em clean arch e golang` | 
 | Repos/artefatos | camada cache no business service |
 
 ## User story
