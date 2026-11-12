@@ -52,9 +52,7 @@ var (
 	businessRepositoryInstance BusinessRepository
 )
 
-type businessRepositoryImpl struct {
-	// TODO add redis later
-}
+type businessRepositoryImpl struct{}
 
 func NewBusinessRepository() BusinessRepository {
 	setupBusinessRepository.Do(func() {

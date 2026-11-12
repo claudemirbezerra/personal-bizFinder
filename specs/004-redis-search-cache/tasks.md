@@ -35,8 +35,8 @@ description: "Task list for search result cache implementation"
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete
 
-- [ ] T004 Implement the client constructor in `business-bizfinder/internal/cache/redis.go` using `redis.ParseURL`. An empty `REDIS_URL` returns a nil cache and no error. A non-empty URL still returns a client when dial or Ping would fail (do not drop the client after a failed startup Ping). Options: `ContextTimeoutEnabled: true`, `DialTimeout` / `ReadTimeout` / `WriteTimeout` of 200 milliseconds, `MaxRetries: -1`, `PoolSize` 10, no `MinIdleConns`. Every command uses a child `context.WithTimeout(parent, 200ms)` and must not cancel the parent. `redis.Nil` is a miss, not an error. Log `redis cache enabled` or `redis cache disabled` at startup and do not log the URL (research R3)
-- [ ] T005 [P] Remove the comment `TODO add redis later` from `businessRepositoryImpl` in `business-bizfinder/internal/repository/postgres/business.go`. Do not add a Redis field or a Redis call to that repository (research R2)
+- [X] T004 Implement the client constructor in `business-bizfinder/internal/cache/redis.go` using `redis.ParseURL`. An empty `REDIS_URL` returns a nil cache and no error. A non-empty URL still returns a client when dial or Ping would fail (do not drop the client after a failed startup Ping). Options: `ContextTimeoutEnabled: true`, `DialTimeout` / `ReadTimeout` / `WriteTimeout` of 200 milliseconds, `MaxRetries: -1`, `PoolSize` 10, no `MinIdleConns`. Every command uses a child `context.WithTimeout(parent, 200ms)` and must not cancel the parent. `redis.Nil` is a miss, not an error. Log `redis cache enabled` or `redis cache disabled` at startup and do not log the URL (research R3)
+- [X] T005 [P] Remove the comment `TODO add redis later` from `businessRepositoryImpl` in `business-bizfinder/internal/repository/postgres/business.go`. Do not add a Redis field or a Redis call to that repository (research R2)
 
 **Checkpoint**: The cache package constructs a nil client for an empty URL. Search and detail behavior are unchanged
 
