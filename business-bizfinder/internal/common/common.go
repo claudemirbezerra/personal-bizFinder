@@ -32,6 +32,7 @@ var config = map[string]string{
 	"ENABLE_DD_DATABASE_TRACE":        "false",
 	"ELASTICSEARCH_URL":               "",
 	"ELASTICSEARCH_INDEX":             "businesses",
+	"REDIS_URL":                       "",
 }
 
 func init() {

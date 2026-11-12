@@ -21,9 +21,9 @@ description: "Task list for search result cache implementation"
 
 **Purpose**: Module pins and the env switch the lab and the tests both use
 
-- [ ] T001 [P] Add `require github.com/redis/go-redis/v9 v9.23.0` and `require github.com/alicebob/miniredis/v2 v2.40.0` to `business-bizfinder/go.mod` and update `business-bizfinder/go.sum` (research R1, R8)
-- [ ] T002 [P] Add `REDIS_URL` with default `""` to the config map in `business-bizfinder/internal/common/common.go`. Empty means the cache client is not constructed (research R3)
-- [ ] T003 [P] Add `REDIS_URL=redis://localhost:6379/0` to `.env.example`, with a comment that an empty value disables the cache client and that this URL is the Redis already published by `make deps/up` on port `6379`. Do not add a cloud endpoint
+- [X] T001 [P] Add `require github.com/redis/go-redis/v9 v9.23.0` and `require github.com/alicebob/miniredis/v2 v2.40.0` to `business-bizfinder/go.mod` and update `business-bizfinder/go.sum` (research R1, R8)
+- [X] T002 [P] Add `REDIS_URL` with default `""` to the config map in `business-bizfinder/internal/common/common.go`. Empty means the cache client is not constructed (research R3)
+- [X] T003 [P] Add `REDIS_URL=redis://localhost:6379/0` to `.env.example`, with a comment that an empty value disables the cache client and that this URL is the Redis already published by `make deps/up` on port `6379`. Do not add a cloud endpoint
 
 **Checkpoint**: `go test` still compiles, and a process with no `REDIS_URL` does not dial Redis
 
