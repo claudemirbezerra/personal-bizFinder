@@ -90,12 +90,12 @@ description: "Task list for search result cache implementation"
 
 ### Tests for User Story 3
 
-- [ ] T014 [P] [US3] Unit tests in `business-bizfinder/internal/business/service_search_failopen_test.go`: empty `REDIS_URL` logs `cache_result=bypass` and `reason=disabled` and still returns the search-path answer; a cache `Get` error still returns the index answer, does not call `breaker` with that error, and logs `cache_result=bypass`; a cache `Set` error still returns the index answer and logs `msg="cache store failed"` without changing `cache_result`; after a later successful cache, the next index success is stored and the following repeat is `cache_result=hit`
-- [ ] T015 [P] [US3] Unit tests in `business-bizfinder/internal/cache/failopen_test.go`: constructing the client against a closed address returns a non-nil client; a `Get` against a closed miniredis or a closed port returns an error in under 1 second (the implementation budget is 200 milliseconds) and leaves the client non-nil
+- [X] T014 [P] [US3] Unit tests in `business-bizfinder/internal/business/service_search_failopen_test.go`: empty `REDIS_URL` logs `cache_result=bypass` and `reason=disabled` and still returns the search-path answer; a cache `Get` error still returns the index answer, does not call `breaker` with that error, and logs `cache_result=bypass`; a cache `Set` error still returns the index answer and logs `msg="cache store failed"` without changing `cache_result`; after a later successful cache, the next index success is stored and the following repeat is `cache_result=hit`
+- [X] T015 [P] [US3] Unit tests in `business-bizfinder/internal/cache/failopen_test.go`: constructing the client against a closed address returns a non-nil client; a `Get` against a closed miniredis or a closed port returns an error in under 1 second (the implementation budget is 200 milliseconds) and leaves the client non-nil
 
 ### Implementation for User Story 3
 
-- [ ] T016 [US3] In `business-bizfinder/internal/business/service.go`, keep cache `Get` and `Set` outside `breaker.Do`. On a disabled cache or a cache read error, set `cache_result=bypass` and `reason` (`disabled` when the cache is nil) and continue on the parent context. On `Set` failure, `slog.Warn` with `msg="cache store failed"` and still return the visitor’s answer. Do not assign the cache field to nil after an error. Do not call Redis from `HealthHandler` in `business-bizfinder/cmd/api.go`
+- [X] T016 [US3] In `business-bizfinder/internal/business/service.go`, keep cache `Get` and `Set` outside `breaker.Do`. On a disabled cache or a cache read error, set `cache_result=bypass` and `reason` (`disabled` when the cache is nil) and continue on the parent context. On `Set` failure, `slog.Warn` with `msg="cache store failed"` and still return the visitor’s answer. Do not assign the cache field to nil after an error. Do not call Redis from `HealthHandler` in `business-bizfinder/cmd/api.go`
 
 **Checkpoint**: US1–US3 pass. Search meets the story 07 acceptance bar without the detail cache
 

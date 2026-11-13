@@ -107,10 +107,15 @@ func (b *BusinessServiceImpl) SearchBusinesses(ctx context.Context, request doma
 	request.Size = size
 
 	cacheResult := ""
-	if b.cache != nil {
+	cacheReason := ""
+	if b.cache == nil {
+		cacheResult = "bypass"
+		cacheReason = "disabled"
+	} else {
 		cached, hit, err := b.cache.GetSearch(ctx, request)
 		if err != nil {
-			slog.Warn("cache read failed", "err", err)
+			cacheResult = "bypass"
+			cacheReason = "error"
 		} else if hit {
 			if cached == nil {
 				cached = []domain.BusinessResponse{}
@@ -123,7 +128,7 @@ func (b *BusinessServiceImpl) SearchBusinesses(ctx context.Context, request doma
 	}
 
 	if b.searchClient == nil {
-		return b.finishCatalog(ctx, request, "elasticsearch url is empty", cacheResult)
+		return b.finishCatalog(ctx, request, "elasticsearch url is empty", cacheResult, cacheReason)
 	}
 
 	breaker := b.breaker
@@ -139,7 +144,7 @@ func (b *BusinessServiceImpl) SearchBusinesses(ctx context.Context, request doma
 		return searchErr
 	})
 	if err != nil {
-		return b.finishCatalog(ctx, request, err.Error(), cacheResult)
+		return b.finishCatalog(ctx, request, err.Error(), cacheResult, cacheReason)
 	}
 	if hits == nil {
 		hits = []domain.BusinessResponse{}
@@ -149,19 +154,28 @@ func (b *BusinessServiceImpl) SearchBusinesses(ctx context.Context, request doma
 			slog.Warn("cache store failed", "err", setErr)
 		}
 	}
-	logSearch(search.BackendElasticsearch, "ok", cacheResult)
+	logSearch(search.BackendElasticsearch, searchLogReason("ok", cacheResult, cacheReason), cacheResult)
 	search.RecordBackend(search.BackendElasticsearch)
 	return hits, nil
 }
 
-func (b *BusinessServiceImpl) finishCatalog(ctx context.Context, request domain.SearchBusinessesRequest, reason, cacheResult string) ([]domain.BusinessResponse, error) {
+func (b *BusinessServiceImpl) finishCatalog(ctx context.Context, request domain.SearchBusinessesRequest, reason, cacheResult, cacheReason string) ([]domain.BusinessResponse, error) {
 	rows, err := b.searchCatalog(ctx, request)
 	if err != nil {
 		slog.Error("business search failed", "reason", reason, "err", err)
 		return nil, err
 	}
-	logSearch(search.BackendCatalog, reason, cacheResult)
+	logSearch(search.BackendCatalog, searchLogReason(reason, cacheResult, cacheReason), cacheResult)
 	return rows, nil
+}
+
+// searchLogReason keeps the search-path reason, except a bypass replaces it
+// with why the cache was skipped. A store failure does not change cacheResult.
+func searchLogReason(searchReason, cacheResult, cacheReason string) string {
+	if cacheResult == "bypass" {
+		return cacheReason
+	}
+	return searchReason
 }
 
 func logSearch(backend, reason, cacheResult string) {
