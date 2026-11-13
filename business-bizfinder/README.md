@@ -38,14 +38,37 @@ If the index and the catalog both fail, the handler returns `500` and `{"message
 
 The everyday stack without the `cdc` profile still answers `GET /businesses/search` from the catalog.
 
+## Search result cache
+
+`REDIS_URL` is the Redis already published by `make deps/up` on port `6379`. The lab value in `.env.example` is `redis://localhost:6379/0`. An empty `REDIS_URL` disables the client. Nothing in this feature is created in a cloud account: no ElastiCache, no extra Compose service, and no Redis volume.
+
+A repeated `GET /businesses/search` may be served from the cache for 120 seconds. A repeated `GET /businesses/{id}` may be served for 5 minutes. `GET /businesses` and review reads are not cached.
+
+Each of those reads logs `cache_result`:
+
+| Value | Meaning |
+|-------|---------|
+| `hit` | The stored page or detail was returned. A search hit does not log `search_backend` and does not increment `business_search_requests_total`. |
+| `miss` | Redis had no usable value. The search still logs `search_backend` as `elasticsearch` or `catalog`. |
+| `bypass` | The cache is disabled, timed out, or returned an error, and the search or detail path still ran. `reason=disabled` when `REDIS_URL` is empty. `reason=error` when a read fails. |
+
+The cache fails open. A Redis error still returns the index or catalog answer and does not open the Elasticsearch breaker. `/health` does not call Redis. After Redis recovers, the next eligible index page or detail is stored again.
+
+Only a successful Elasticsearch page is stored, including an empty `[]`. A catalog-fallback page, an error, and a rejected search are not stored. Search keys are not deleted when the catalog changes, so a stored search can disagree with the catalog until the 120 seconds end.
+
+This service has no public update or delete. Forgetting a stored detail is the `ForgetCachedDetail` hook on the service implementation, not an HTTP route. `InsertBusiness` does not call it. A ranking change written by the review service may leave `business:{id}` in place until the 5 minute life ends.
+
 ## Operator signals
 
-Each answered search logs `search_backend` and `reason`:
+A search that is not a cache hit logs `search_backend` and `reason`:
 
-- `search_backend=elasticsearch` `reason=ok` — the index answered, including an empty hit list
-- `search_backend=catalog` — fallback or an empty `ELASTICSEARCH_URL`. `reason` is the index error, `search breaker open`, or `elasticsearch url is empty`
+- `search_backend=elasticsearch` `reason=ok` — the index answered, including an empty hit list, after a cache miss
+- `search_backend=catalog` — fallback or an empty `ELASTICSEARCH_URL`, after a cache miss. `reason` is the index error, `search breaker open`, or `elasticsearch url is empty`
+- `cache_result=bypass` — `reason` is `disabled` or `error` instead of the lines above. `search_backend` is still the path that answered
 
-The same outcome increments the Prometheus counter on the default registry, scraped at `GET /metrics`:
+A cache hit logs `cache_result=hit` and omits `search_backend`.
+
+A search answered by the index or the catalog increments the Prometheus counter on the default registry, scraped at `GET /metrics`:
 
 ```text
 business_search_requests_total{backend="elasticsearch"}
