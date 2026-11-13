@@ -36,7 +36,7 @@ func SetBusinessService(svc BusinessService) {
 // SearchBusinesses godoc
 //
 //	@Summary		Search businesses by term, category, and location
-//	@Description	Word match on name and description when the index answers (case-insensitive, accents preserved, cafe does not match Cafeteria). Category is exact. location is exact city or exact state. Results are ranking_score descending, then id ascending. page defaults to 1 and size to 10. An empty match is 200 with an empty array. sort and term are accepted and ignored. When the index is unavailable, the same JSON shape is returned from the catalog, and the term matches the name only (substring).
+//	@Description	Word match on name and description when the index answers (case-insensitive, accents preserved, cafe does not match Cafeteria). Category is exact. location is exact city or exact state. Results are ranking_score descending, then id ascending. page defaults to 1 and size to 10. An empty match is 200 with an empty array. sort and term are accepted and ignored. When the index is unavailable, the same JSON shape is returned from the catalog, and the term matches the name only (substring). A repeat inside the lifetime may be served from the cache, and that page may be up to 120 seconds behind a fresh search.
 //	@Tags			businesses
 //	@Produce		json
 //	@Param			q			query		string	false	"Words to find in the name or the description"
