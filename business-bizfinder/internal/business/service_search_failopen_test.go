@@ -195,6 +195,18 @@ func (g *gateCache) SetSearch(ctx context.Context, req domain.SearchBusinessesRe
 	return g.inner.SetSearch(ctx, req, rows)
 }
 
+func (g *gateCache) GetDetail(ctx context.Context, id string) (domain.BusinessResponse, bool, error) {
+	return g.inner.GetDetail(ctx, id)
+}
+
+func (g *gateCache) SetDetail(ctx context.Context, id string, row domain.BusinessResponse) error {
+	return g.inner.SetDetail(ctx, id, row)
+}
+
+func (g *gateCache) ForgetDetail(ctx context.Context, id string) error {
+	return g.inner.ForgetDetail(ctx, id)
+}
+
 type parentContextIndex struct {
 	fakeIndex
 	sawLiveParent bool

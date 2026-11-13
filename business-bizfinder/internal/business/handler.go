@@ -157,7 +157,7 @@ func GetBusinesses(c *fiber.Ctx) error {
 // GetBusinessById godoc
 //
 //	@Summary		Get a business by ID
-//	@Description	Returns a single business.
+//	@Description	Returns a single business. A repeat within 5 minutes may be served from the cache, and the detail may stay cached for up to 5 minutes when a ranking change is written outside this service.
 //	@Tags			businesses
 //	@Produce		json
 //	@Param			id	path		string	true	"Business ID"
