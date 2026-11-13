@@ -2,19 +2,35 @@ package cache
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"log/slog"
 	"strings"
 	"time"
 
 	"github.com/claudemirbezera/business-bizfinder/internal/common"
+	"github.com/claudemirbezera/business-bizfinder/internal/domain"
 	"github.com/redis/go-redis/v9"
 )
 
 const (
-	envRedisURL    = "REDIS_URL"
-	commandTimeout = 200 * time.Millisecond
+	envRedisURL     = "REDIS_URL"
+	commandTimeout  = 200 * time.Millisecond
+	searchTTL       = 120 * time.Second
+	searchKeyPrefix = "search:v1:"
 )
+
+// searchIdentity is the canonical JSON hashed into a search key.
+// Field order is the hash input. q is already lowercased.
+type searchIdentity struct {
+	Q        string `json:"q"`
+	Category string `json:"category"`
+	Location string `json:"location"`
+	Page     int    `json:"page"`
+	Size     int    `json:"size"`
+}
 
 // errInvalidURL is returned when REDIS_URL is set but cannot be parsed.
 // The URL itself is omitted because it may contain a password.
@@ -72,4 +88,72 @@ func commandContext(parent context.Context) (context.Context, context.CancelFunc
 // isMiss reports a key that is not stored. redis.Nil is not a command failure.
 func isMiss(err error) bool {
 	return errors.Is(err, redis.Nil)
+}
+
+func searchKey(req domain.SearchBusinessesRequest) (string, error) {
+	body, err := json.Marshal(searchIdentity{
+		Q:        strings.ToLower(req.Term),
+		Category: req.Category,
+		Location: req.Location,
+		Page:     req.Page,
+		Size:     req.Size,
+	})
+	if err != nil {
+		return "", err
+	}
+	sum := sha256.Sum256(body)
+	return searchKeyPrefix + hex.EncodeToString(sum[:]), nil
+}
+
+// GetSearch returns a stored search page. hit is false for a missing key and
+// for a value that is not a JSON array. redis.Nil is not an error. A command
+// failure is returned so the caller can keep the search path.
+func (c *Client) GetSearch(ctx context.Context, req domain.SearchBusinessesRequest) ([]domain.BusinessResponse, bool, error) {
+	if c == nil || c.client == nil {
+		return nil, false, nil
+	}
+	key, err := searchKey(req)
+	if err != nil {
+		return nil, false, err
+	}
+	cmdCtx, cancel := commandContext(ctx)
+	defer cancel()
+	raw, err := c.client.Get(cmdCtx, key).Bytes()
+	if isMiss(err) {
+		return nil, false, nil
+	}
+	if err != nil {
+		return nil, false, err
+	}
+	var rows []domain.BusinessResponse
+	if err := json.Unmarshal(raw, &rows); err != nil {
+		return nil, false, nil
+	}
+	if rows == nil {
+		rows = []domain.BusinessResponse{}
+	}
+	return rows, true, nil
+}
+
+// SetSearch stores a successful index page for 120 seconds. A nil slice is
+// stored as an empty JSON array. The caller passes page and size after the
+// search defaults.
+func (c *Client) SetSearch(ctx context.Context, req domain.SearchBusinessesRequest, rows []domain.BusinessResponse) error {
+	if c == nil || c.client == nil {
+		return nil
+	}
+	if rows == nil {
+		rows = []domain.BusinessResponse{}
+	}
+	key, err := searchKey(req)
+	if err != nil {
+		return err
+	}
+	payload, err := json.Marshal(rows)
+	if err != nil {
+		return err
+	}
+	cmdCtx, cancel := commandContext(ctx)
+	defer cancel()
+	return c.client.Set(cmdCtx, key, payload, searchTTL).Err()
 }

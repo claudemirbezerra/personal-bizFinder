@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 
+	"github.com/claudemirbezera/business-bizfinder/internal/cache"
 	"github.com/claudemirbezera/business-bizfinder/internal/domain"
 	"github.com/claudemirbezera/business-bizfinder/internal/repository"
 	"github.com/claudemirbezera/business-bizfinder/internal/repository/postgres"
@@ -24,11 +25,19 @@ type searchIndex interface {
 	Search(ctx context.Context, req domain.SearchBusinessesRequest) ([]domain.BusinessResponse, error)
 }
 
+// searchCache is the search-page cache. A nil cache leaves search on the index
+// and the catalog.
+type searchCache interface {
+	GetSearch(ctx context.Context, req domain.SearchBusinessesRequest) ([]domain.BusinessResponse, bool, error)
+	SetSearch(ctx context.Context, req domain.SearchBusinessesRequest, rows []domain.BusinessResponse) error
+}
+
 type BusinessServiceImpl struct {
 	postgresDatabaseCommons repository.DatabaseCommons
 	businessRepository      postgres.BusinessRepository
 	searchClient            searchIndex
 	breaker                 *search.Breaker
+	cache                   searchCache
 }
 
 func NewService() *BusinessServiceImpl {
@@ -40,11 +49,19 @@ func NewService() *BusinessServiceImpl {
 	if client != nil {
 		index = client
 	}
+	var searchPage searchCache
+	cacheClient, cacheErr := cache.NewClient()
+	if cacheErr != nil {
+		slog.Error("redis cache setup failed", "err", cacheErr)
+	} else if cacheClient != nil {
+		searchPage = cacheClient
+	}
 	return &BusinessServiceImpl{
 		postgresDatabaseCommons: &postgres.DatabaseCommonsImpl{},
 		businessRepository:      postgres.NewBusinessRepository(),
 		searchClient:            index,
 		breaker:                 search.NewBreaker(),
+		cache:                   searchPage,
 	}
 }
 
@@ -89,8 +106,24 @@ func (b *BusinessServiceImpl) SearchBusinesses(ctx context.Context, request doma
 	request.Page = page
 	request.Size = size
 
+	cacheResult := ""
+	if b.cache != nil {
+		cached, hit, err := b.cache.GetSearch(ctx, request)
+		if err != nil {
+			slog.Warn("cache read failed", "err", err)
+		} else if hit {
+			if cached == nil {
+				cached = []domain.BusinessResponse{}
+			}
+			slog.Info("business search", "cache_result", "hit")
+			return cached, nil
+		} else {
+			cacheResult = "miss"
+		}
+	}
+
 	if b.searchClient == nil {
-		return b.finishCatalog(ctx, request, "elasticsearch url is empty")
+		return b.finishCatalog(ctx, request, "elasticsearch url is empty", cacheResult)
 	}
 
 	breaker := b.breaker
@@ -106,24 +139,37 @@ func (b *BusinessServiceImpl) SearchBusinesses(ctx context.Context, request doma
 		return searchErr
 	})
 	if err != nil {
-		return b.finishCatalog(ctx, request, err.Error())
+		return b.finishCatalog(ctx, request, err.Error(), cacheResult)
 	}
 	if hits == nil {
 		hits = []domain.BusinessResponse{}
 	}
-	slog.Info("business search", "search_backend", search.BackendElasticsearch, "reason", "ok")
+	if b.cache != nil {
+		if setErr := b.cache.SetSearch(ctx, request, hits); setErr != nil {
+			slog.Warn("cache store failed", "err", setErr)
+		}
+	}
+	logSearch(search.BackendElasticsearch, "ok", cacheResult)
 	search.RecordBackend(search.BackendElasticsearch)
 	return hits, nil
 }
 
-func (b *BusinessServiceImpl) finishCatalog(ctx context.Context, request domain.SearchBusinessesRequest, reason string) ([]domain.BusinessResponse, error) {
+func (b *BusinessServiceImpl) finishCatalog(ctx context.Context, request domain.SearchBusinessesRequest, reason, cacheResult string) ([]domain.BusinessResponse, error) {
 	rows, err := b.searchCatalog(ctx, request)
 	if err != nil {
 		slog.Error("business search failed", "reason", reason, "err", err)
 		return nil, err
 	}
-	slog.Info("business search", "search_backend", search.BackendCatalog, "reason", reason)
+	logSearch(search.BackendCatalog, reason, cacheResult)
 	return rows, nil
+}
+
+func logSearch(backend, reason, cacheResult string) {
+	if cacheResult == "" {
+		slog.Info("business search", "search_backend", backend, "reason", reason)
+		return
+	}
+	slog.Info("business search", "cache_result", cacheResult, "search_backend", backend, "reason", reason)
 }
 
 func (b *BusinessServiceImpl) searchCatalog(ctx context.Context, request domain.SearchBusinessesRequest) ([]domain.BusinessResponse, error) {

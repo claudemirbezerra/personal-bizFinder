@@ -94,16 +94,22 @@ func TestSearchBusinessesZeroHitsSkipCatalog(t *testing.T) {
 func TestSearchBusinessesEmptyURLUsesCatalog(t *testing.T) {
 	prevURL := common.GetEnv("ELASTICSEARCH_URL")
 	prevIndex := common.GetEnv("ELASTICSEARCH_INDEX")
+	prevRedis := common.GetEnv("REDIS_URL")
 	common.SetEnv("ELASTICSEARCH_URL", "")
+	common.SetEnv("REDIS_URL", "")
 	t.Cleanup(func() {
 		common.SetEnv("ELASTICSEARCH_URL", prevURL)
 		common.SetEnv("ELASTICSEARCH_INDEX", prevIndex)
+		common.SetEnv("REDIS_URL", prevRedis)
 	})
 
 	var got postgres.BusinessQuery
 	svc := NewService()
 	if svc.searchClient != nil {
 		t.Fatal("empty ELASTICSEARCH_URL should leave the index client unset")
+	}
+	if svc.cache != nil {
+		t.Fatal("empty REDIS_URL should leave the cache nil")
 	}
 	svc.businessRepository = postgres.MockBusiness{
 		GetBusinessesFunc: func(ctx context.Context, query postgres.BusinessQuery, tx repository.Transaction) ([]domain.BusinessResponse, error) {
