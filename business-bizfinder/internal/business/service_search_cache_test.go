@@ -7,9 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alicebob/miniredis/v2"
-	"github.com/claudemirbezera/business-bizfinder/internal/cache"
-	"github.com/claudemirbezera/business-bizfinder/internal/common"
 	"github.com/claudemirbezera/business-bizfinder/internal/domain"
 	"github.com/claudemirbezera/business-bizfinder/internal/repository"
 	"github.com/claudemirbezera/business-bizfinder/internal/repository/postgres"
@@ -209,24 +206,8 @@ func TestGetBusinessesIgnoresSearchCache(t *testing.T) {
 
 func newCachedSearch(t *testing.T, index searchIndex, repo postgres.BusinessRepository) *BusinessServiceImpl {
 	t.Helper()
-	mini := miniredis.RunT(t)
-	prev := common.GetEnv("REDIS_URL")
-	common.SetEnv("REDIS_URL", "redis://"+mini.Addr()+"/0")
-	t.Cleanup(func() { common.SetEnv("REDIS_URL", prev) })
-	client, err := cache.NewClient()
-	if err != nil {
-		t.Fatalf("NewClient: %v", err)
-	}
-	if client == nil {
-		t.Fatal("cache client is nil")
-	}
-	t.Cleanup(func() { _ = client.Close() })
-	return &BusinessServiceImpl{
-		searchClient:       index,
-		breaker:            search.NewBreaker(),
-		businessRepository: repo,
-		cache:              client,
-	}
+	svc, _ := newSearchWithRedis(t, index, repo)
+	return svc
 }
 
 func countingRepo(t *testing.T, calls *int, rows []domain.BusinessResponse) postgres.MockBusiness {

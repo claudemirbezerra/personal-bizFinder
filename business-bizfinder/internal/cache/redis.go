@@ -135,9 +135,9 @@ func (c *Client) GetSearch(ctx context.Context, req domain.SearchBusinessesReque
 	return rows, true, nil
 }
 
-// SetSearch stores a successful index page for 120 seconds. A nil slice is
-// stored as an empty JSON array. The caller passes page and size after the
-// search defaults.
+// SetSearch stores a successful index page for 120 seconds from this SET.
+// A nil slice is stored as an empty JSON array. The caller passes page and
+// size after the search defaults. Catalog writes do not delete search:v1:* keys.
 func (c *Client) SetSearch(ctx context.Context, req domain.SearchBusinessesRequest, rows []domain.BusinessResponse) error {
 	if c == nil || c.client == nil {
 		return nil
