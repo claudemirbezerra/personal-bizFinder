@@ -19,6 +19,7 @@ const (
 	envRedisURL     = "REDIS_URL"
 	commandTimeout  = 200 * time.Millisecond
 	searchTTL       = 120 * time.Second
+	detailTTL       = 5 * time.Minute
 	searchKeyPrefix = "search:v1:"
 )
 
@@ -156,4 +157,54 @@ func (c *Client) SetSearch(ctx context.Context, req domain.SearchBusinessesReque
 	cmdCtx, cancel := commandContext(ctx)
 	defer cancel()
 	return c.client.Set(cmdCtx, key, payload, searchTTL).Err()
+}
+
+func detailKey(id string) string {
+	return "business:" + strings.TrimSpace(id)
+}
+
+// GetDetail returns one stored business. hit is false when the key is missing
+// or the value is not a JSON object. redis.Nil is not an error.
+func (c *Client) GetDetail(ctx context.Context, id string) (domain.BusinessResponse, bool, error) {
+	if c == nil || c.client == nil {
+		return domain.BusinessResponse{}, false, nil
+	}
+	cmdCtx, cancel := commandContext(ctx)
+	defer cancel()
+	raw, err := c.client.Get(cmdCtx, detailKey(id)).Bytes()
+	if isMiss(err) {
+		return domain.BusinessResponse{}, false, nil
+	}
+	if err != nil {
+		return domain.BusinessResponse{}, false, err
+	}
+	var row domain.BusinessResponse
+	if err := json.Unmarshal(raw, &row); err != nil {
+		return domain.BusinessResponse{}, false, nil
+	}
+	return row, true, nil
+}
+
+// SetDetail stores one public business detail for 5 minutes from this SET.
+func (c *Client) SetDetail(ctx context.Context, id string, row domain.BusinessResponse) error {
+	if c == nil || c.client == nil {
+		return nil
+	}
+	payload, err := json.Marshal(row)
+	if err != nil {
+		return err
+	}
+	cmdCtx, cancel := commandContext(ctx)
+	defer cancel()
+	return c.client.Set(cmdCtx, detailKey(id), payload, detailTTL).Err()
+}
+
+// ForgetDetail deletes business:{id}. A missing key is not an error.
+func (c *Client) ForgetDetail(ctx context.Context, id string) error {
+	if c == nil || c.client == nil {
+		return nil
+	}
+	cmdCtx, cancel := commandContext(ctx)
+	defer cancel()
+	return c.client.Del(cmdCtx, detailKey(id)).Err()
 }

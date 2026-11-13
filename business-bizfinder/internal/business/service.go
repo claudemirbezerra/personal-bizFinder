@@ -25,11 +25,14 @@ type searchIndex interface {
 	Search(ctx context.Context, req domain.SearchBusinessesRequest) ([]domain.BusinessResponse, error)
 }
 
-// searchCache is the search-page cache. A nil cache leaves search on the index
-// and the catalog.
+// searchCache is the Redis cache for search pages and business details.
+// A nil cache leaves those reads on the index and the catalog.
 type searchCache interface {
 	GetSearch(ctx context.Context, req domain.SearchBusinessesRequest) ([]domain.BusinessResponse, bool, error)
 	SetSearch(ctx context.Context, req domain.SearchBusinessesRequest, rows []domain.BusinessResponse) error
+	GetDetail(ctx context.Context, id string) (domain.BusinessResponse, bool, error)
+	SetDetail(ctx context.Context, id string, row domain.BusinessResponse) error
+	ForgetDetail(ctx context.Context, id string) error
 }
 
 type BusinessServiceImpl struct {
@@ -206,8 +209,57 @@ func (b *BusinessServiceImpl) searchCatalog(ctx context.Context, request domain.
 }
 
 func (b *BusinessServiceImpl) GetBusinessById(ctx context.Context, id string) (domain.BusinessResponse, error) {
+	cacheResult := ""
+	cacheReason := ""
+	if b.cache == nil {
+		cacheResult = "bypass"
+		cacheReason = "disabled"
+	} else {
+		cached, hit, err := b.cache.GetDetail(ctx, id)
+		if err != nil {
+			cacheResult = "bypass"
+			cacheReason = "error"
+		} else if hit {
+			slog.Info("business detail", "cache_result", "hit", "business_id", id)
+			return cached, nil
+		} else {
+			cacheResult = "miss"
+		}
+	}
+
 	business, err := b.businessRepository.GetBusinessById(ctx, id, nil)
-	return business, err
+	if err != nil {
+		logDetail(id, cacheResult, cacheReason)
+		return business, err
+	}
+	if b.cache != nil {
+		if setErr := b.cache.SetDetail(ctx, id, business); setErr != nil {
+			slog.Warn("cache store failed", "err", setErr)
+		}
+	}
+	logDetail(id, cacheResult, cacheReason)
+	return business, nil
+}
+
+// ForgetCachedDetail deletes business:{id}. A Redis failure is logged and
+// returned as nil so the catalog write that called it can still succeed.
+// It is not part of BusinessService and has no HTTP route.
+func (b *BusinessServiceImpl) ForgetCachedDetail(ctx context.Context, id string) error {
+	if b.cache == nil {
+		return nil
+	}
+	if err := b.cache.ForgetDetail(ctx, id); err != nil {
+		slog.Warn("cache forget failed", "err", err, "business_id", id)
+	}
+	return nil
+}
+
+func logDetail(id, cacheResult, cacheReason string) {
+	if cacheReason == "" {
+		slog.Info("business detail", "cache_result", cacheResult, "business_id", id)
+		return
+	}
+	slog.Info("business detail", "cache_result", cacheResult, "reason", cacheReason, "business_id", id)
 }
 
 // InsertBusiness writes one catalog row. It does not delete a stored search page.
