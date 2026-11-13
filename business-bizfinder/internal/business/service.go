@@ -196,6 +196,7 @@ func (b *BusinessServiceImpl) GetBusinessById(ctx context.Context, id string) (d
 	return business, err
 }
 
+// InsertBusiness writes one catalog row. It does not delete a stored search page.
 func (b *BusinessServiceImpl) InsertBusiness(ctx context.Context, business domain.BusinessDTO) (result domain.BusinessResponse, err error) {
 	var tx repository.Transaction
 	tx, err = b.postgresDatabaseCommons.BeginTransactionContext(ctx)

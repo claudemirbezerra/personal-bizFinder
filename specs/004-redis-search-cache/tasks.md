@@ -72,11 +72,11 @@ description: "Task list for search result cache implementation"
 
 ### Tests for User Story 2
 
-- [ ] T012 [P] [US2] Unit tests in `business-bizfinder/internal/business/service_search_ttl_test.go` using miniredis `FastForward`. After more than 120 seconds the next search calls the index, stores that new answer, and a following repeat returns the new answer without calling the index. A fast-forward of less than 120 seconds still returns the stored page and does not call the index, even if the index would now return different rows. When the index fails and the catalog answers, the immediate repeat calls the search path again and is not `cache_result=hit`. No test sleeps 120 seconds
+- [X] T012 [P] [US2] Unit tests in `business-bizfinder/internal/business/service_search_ttl_test.go` using miniredis `FastForward`. After more than 120 seconds the next search calls the index, stores that new answer, and a following repeat returns the new answer without calling the index. A fast-forward of less than 120 seconds still returns the stored page and does not call the index, even if the index would now return different rows. When the index fails and the catalog answers, the immediate repeat calls the search path again and is not `cache_result=hit`. No test sleeps 120 seconds
 
 ### Implementation for User Story 2
 
-- [ ] T013 [US2] In `business-bizfinder/internal/cache/redis.go` and `business-bizfinder/internal/business/service.go`, keep the search `SET` TTL at 120 seconds from that `SET`, and do not delete `search:v1:*` when a business changes. The catalog-fallback branch must not call search `SET`. State transitions from `data-model.md`: `absent --index success--> stored --120s or overwrite--> absent` and `absent --fallback, error, or rejected--> absent`
+- [X] T013 [US2] In `business-bizfinder/internal/cache/redis.go` and `business-bizfinder/internal/business/service.go`, keep the search `SET` TTL at 120 seconds from that `SET`, and do not delete `search:v1:*` when a business changes. The catalog-fallback branch must not call search `SET`. State transitions from `data-model.md`: `absent --index success--> stored --120s or overwrite--> absent` and `absent --fallback, error, or rejected--> absent`
 
 **Checkpoint**: US1 and US2 pass together. A stored search can be stale, and fallback pages are not stored
 
