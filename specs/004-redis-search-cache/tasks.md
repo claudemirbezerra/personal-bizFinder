@@ -126,9 +126,9 @@ description: "Task list for search result cache implementation"
 
 **Purpose**: Operator documentation and the quickstart test command
 
-- [ ] T022 [P] Document the cache in `business-bizfinder/README.md`: `REDIS_URL`, empty URL disables the client, search life 120 seconds, detail life 5 minutes, `cache_result` values `hit` / `miss` / `bypass`, fail-open, catalog-fallback pages are not stored, search keys are not deleted on a catalog change, this service has no public update or delete so detail forget is the `ForgetCachedDetail` hook, review ranking writes may leave `business:{id}` until the TTL, and nothing in this feature is created in a cloud account
-- [ ] T023 [P] Regenerate Swagger under `business-bizfinder/docs/` with `make docs/business` so the T011 and T021 godoc text is in the generated docs
-- [ ] T024 Run `go test ./internal/cache/ ./internal/business/ -count=1` from `business-bizfinder` and confirm the quickstart section 2 expectations: hit does not call the index, fast-forward past 120 seconds calls the index again, a catalog-fallback answer is not stored, a Redis error still returns the index answer, and a stored detail is gone after forget
+- [X] T022 [P] Document the cache in `business-bizfinder/README.md`: `REDIS_URL`, empty URL disables the client, search life 120 seconds, detail life 5 minutes, `cache_result` values `hit` / `miss` / `bypass`, fail-open, catalog-fallback pages are not stored, search keys are not deleted on a catalog change, this service has no public update or delete so detail forget is the `ForgetCachedDetail` hook, review ranking writes may leave `business:{id}` until the TTL, and nothing in this feature is created in a cloud account
+- [X] T023 [P] Regenerate Swagger under `business-bizfinder/docs/` with `make docs/business` so the T011 and T021 godoc text is in the generated docs
+- [X] T024 Run `go test ./internal/cache/ ./internal/business/ -count=1` from `business-bizfinder` and confirm the quickstart section 2 expectations: hit does not call the index, fast-forward past 120 seconds calls the index again, a catalog-fallback answer is not stored, a Redis error still returns the index answer, and a stored detail is gone after forget
 
 ---
 
