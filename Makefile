@@ -36,6 +36,19 @@ deps/down:
 deps/cdc:
 	@cd infra && $(COMPOSE) --profile cdc up --build -d --wait
 
+# Starts Postgres, Redis, and Elasticsearch, applies migrations, then the gateway
+# profile (Keycloak, Kong, business, review). deps/up itself stays without the profile.
+.PHONY: gateway/up
+gateway/up:
+	@$(MAKE) deps/up
+	@cd infra && $(COMPOSE) --profile gateway up --build -d --wait
+
+# Stops the gateway profile and the lab containers. Named volumes stay.
+# make deps/down is what deletes volumes, including keycloak_data.
+.PHONY: gateway/down
+gateway/down:
+	@cd infra && $(COMPOSE) --profile gateway down
+
 # Regenerates Swagger when a business-bizfinder .go file changes or is added.
 # go:generate in business-bizfinder/main.go is the source of the swag command.
 SWAGGER_SPEC := business-bizfinder/docs/docs.go
