@@ -1,0 +1,131 @@
+{
+  "id": "00000000-0000-4000-8000-000000000005",
+  "realm": "bizfinder",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": false,
+  "editUsernameAllowed": false,
+  "bruteForceProtected": false,
+  "roles": {
+    "realm": [],
+    "client": {}
+  },
+  "clients": [
+    {
+      "id": "00000000-0000-4000-8000-0000000000c1",
+      "clientId": "web",
+      "name": "web",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "consentRequired": false,
+      "fullScopeAllowed": true,
+      "redirectUris": [
+        "http://localhost:5173/*"
+      ],
+      "webOrigins": [
+        "http://localhost:5173"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "protocolMappers": [
+        {
+          "name": "bizfinder-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "bizfinder-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-0000000000c2",
+      "clientId": "bizfinder-api",
+      "name": "bizfinder-api",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "consentRequired": false
+    }
+  ],
+  "users": [
+    {
+      "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+      "username": "ada@example.com",
+      "email": "ada@example.com",
+      "emailVerified": true,
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "password",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2",
+      "username": "grace@example.com",
+      "email": "grace@example.com",
+      "emailVerified": true,
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "password",
+          "temporary": false
+        }
+      ]
+    }
+  ],
+  "components": {
+    "org.keycloak.keys.KeyProvider": [
+      {
+        "id": "00000000-0000-4000-8000-0000000000aa",
+        "name": "rsa",
+        "providerId": "rsa",
+        "providerType": "org.keycloak.keys.KeyProvider",
+        "subComponents": {},
+        "config": {
+          "privateKey": [
+            "-----BEGIN PRIVATE KEY-----\nMIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQDPiktm9nXYt0/0\n5+ZS26da/uTDeMC4PaKQB3a9zRm72c1Ijm9UKKsIXn4ojnSWGcXCA1irvaPxZ8bf\nMWEgrf6LSvoPGvXkabUWu/WFSc/kbBBohunWs4lPjCmFUNOS/NRK+NTNFV36pVkB\nrqdrTHJkD5v99v+QUipZhlkZ5v514Qk8XlY+n9rpUkGb4pdYOwl80PkeK+haBC/d\nb14HFEgmkUZeBXZ3AKh45KI1L4U3E+DzxM6I2sgASqmyppa3PjqO6jccbnGEuUyC\nkx9umWWmZSv3R4NYMuiGjdahjsKALjjH4TYDujd4KB311/WdxSgvCmnI/sr1k5TF\neGhN2jBrAgMBAAECggEACPybjD9S1goGB9GnhbdQ4Air3jz911yFNrMOtLmgtM4s\nbJ5iUA9yFyrZpVGZ1yARkfeey30AOtqmtWZy0WfyCZUQY+ljyWVnES9yumKlAmad\nhUaGR0+UkWG9MIfR9DTyJQxGUVpsrIb5ZjBqZnkzy4UTg6Ps6BJuwVv8bWSKaI88\ni5WQ+jRIPcmGuPo0h9HrWaHofgcdNqkaQxXkTXi/IDLfs/PGqjPWPVM0ydD7Q26T\n6vwmGcQCHVB2BsdbDTXvUTnRUqQBIhpvQ82DkVgqSvNaU/9Q1XNup8rIgZp1JmR9\nlE2BRAmXe2h0EO+q+rHM4y7kBLqdK9tV9i4NO9N60QKBgQDxsE0mFAeVH5JdT3tx\nieQz79YJYs3JRmFoXoCo90zrGrS1G3/gfexYJfRgEtSCzZH8xotbLUtiuTs7XBGs\nAiJ3emnMnxrUE4TK1dApLanI/FdgWUtwgxE6m+i2LMnWXEKtKFq5wJWHoyfvA6B4\ncgUIGnW0fIptTdrm2oEF+qIZEQKBgQDb1FhXzd2tx04IAZDDgVmKR/YovDM0djEE\nT2xVlkblZzbFW0lI/vkPhhef57W89WBzvVvArNBuvEvD/FZqtYAl2F1deRozsRUc\nRdZWr386ecN3sMfIQA0WQP8J9YRHhWyQE7zkA70f16cWsJFvhDxpbB6LoEMuNR/Z\num6t20vRuwKBgQDhws+t/BPBJoawBujGfAngwe3rQpH7q3Sd63i/XJJLIt0eN5vR\n9Y5qILoPbEd6D9CIkGXoO30psOE1Z6FSTYQomv5tF0oWRE1Ms0EI1hC9H4n3BDJF\n3Qig+LX+RgQb6n6WBRYKYWzMEIni6D5jhA5TLXQ5rgQYahtKfVz8WsxEIQKBgQDG\ncijWCtflepgsjg07EFfehxvmpg6re07Aj1pC4QhbKxO8ka3UoagApZJKHghn7jMG\nCJj9lIQMkxrqb68rYXGvuGSAb0SCCYf/H+RgGMmH5kfYktOnKHsn7cDOIr8pOX9J\niSfpxp5CUpFZ4EdKHlvS53Gjpic/XWHFUZF8jQ0i5QKBgB8tLpewhLNczEQ6zM4o\nPRRQCmYYaoC3obCXiWExw/RoE2Zc+EldYR6fcpNa4l7V7pI1fUCvD5FwGTqwiW17\n0Ouqs9vNaDs1m1SXaNvKE1N1or0XBz2ohJd/A1Zpfb4wicaP+w9Uh3fxJXmhu3Tt\nhgtS7ZbGGmKnUDuMhwqZC38e\n-----END PRIVATE KEY-----\n"
+          ],
+          "certificate": [
+            "-----BEGIN CERTIFICATE-----\nMIICtDCCAZygAwIBAgIUZmjp3RWV3h4x+Pjtm2341vrrHFEwDQYJKoZIhvcNAQEL\nBQAwFDESMBAGA1UEAwwJYml6ZmluZGVyMB4XDTI2MTExNTIxMjExMloXDTM2MTEx\nMjIxMjExMlowFDESMBAGA1UEAwwJYml6ZmluZGVyMIIBIjANBgkqhkiG9w0BAQEF\nAAOCAQ8AMIIBCgKCAQEAz4pLZvZ12LdP9OfmUtunWv7kw3jAuD2ikAd2vc0Zu9nN\nSI5vVCirCF5+KI50lhnFwgNYq72j8WfG3zFhIK3+i0r6Dxr15Gm1Frv1hUnP5GwQ\naIbp1rOJT4wphVDTkvzUSvjUzRVd+qVZAa6na0xyZA+b/fb/kFIqWYZZGeb+deEJ\nPF5WPp/a6VJBm+KXWDsJfND5HivoWgQv3W9eBxRIJpFGXgV2dwCoeOSiNS+FNxPg\n88TOiNrIAEqpsqaWtz46juo3HG5xhLlMgpMfbpllpmUr90eDWDLoho3WoY7CgC44\nx+E2A7o3eCgd9df1ncUoLwppyP7K9ZOUxXhoTdowawIDAQABMA0GCSqGSIb3DQEB\nCwUAA4IBAQBWw6wcCmjmi5YsHMleomx1R063Y2KoOxJOy8fW/Jhf1MKe+di/+I+o\n5QJ2A12JOxi7645S0d0vTG47KVQcaOOytDJYzowyO5RgXYrLDr6TIRvwGq5oz/VY\n/E/cEOgBaGNVV95L4gQplW2p7YvbxWWbBHzziiHwlg55u9ZXJm8JK4og+fLUnWqZ\nEmvd6mR1xJYOJkD8YEY2bnssHKCfVxq1QgOL3+DQIsKZ4r3BOUm9f2JpbrQNjXgf\n3CTP6/utWaW2cQ8PuMCF2W8Ycf3IUMRbPk2dFKyUKNzYqkVdTgS6qlbW2qmg3MFK\noC27r/EquuwXT0L2Z3HZhw2NP83nQXZE\n-----END CERTIFICATE-----\n"
+          ],
+          "algorithm": [
+            "RS256"
+          ],
+          "priority": [
+            "100"
+          ],
+          "enabled": [
+            "true"
+          ],
+          "active": [
+            "true"
+          ],
+          "keyUse": [
+            "sig"
+          ]
+        }
+      }
+    ]
+  }
+}
