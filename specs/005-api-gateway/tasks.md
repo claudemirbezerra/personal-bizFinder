@@ -21,8 +21,8 @@ description: "Task list for the public API entry and local sign-in"
 
 **Purpose**: Lab entry points that do not change Postgres or the running APIs
 
-- [ ] T001 Add `KC_BOOTSTRAP_ADMIN_USERNAME` and `KC_BOOTSTRAP_ADMIN_PASSWORD` to `.env.example` with placeholder values and a comment that the real values stay in `.env` (gitignored) and must not be committed. Do not put a working admin password in the example
-- [ ] T002 [P] Add `gateway/up` and `gateway/down` to `Makefile`. `gateway/up` runs `make deps/up` first, then `docker compose --env-file ../.env --profile gateway up --build -d --wait` from `infra/`, so migrations including `000006` exist before business and review start. `gateway/down` stops the `gateway` profile and does not delete volumes. Leave `deps/up` without the profile
+- [X] T001 Add `KC_BOOTSTRAP_ADMIN_USERNAME` and `KC_BOOTSTRAP_ADMIN_PASSWORD` to `.env.example` with placeholder values and a comment that the real values stay in `.env` (gitignored) and must not be committed. Do not put a working admin password in the example
+- [X] T002 [P] Add `gateway/up` and `gateway/down` to `Makefile`. `gateway/up` runs `make deps/up` first, then `docker compose --env-file ../.env --profile gateway up --build -d --wait` from `infra/`, so migrations including `000006` exist before business and review start. `gateway/down` stops the `gateway` profile and does not delete volumes. Leave `deps/up` without the profile
 
 **Checkpoint**: `make deps/up` still starts only Postgres, Redis, and Elasticsearch. The new Make targets exist
 
