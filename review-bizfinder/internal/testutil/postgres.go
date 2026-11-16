@@ -23,7 +23,7 @@ const (
 	pgDatabase = "review_test"
 
 	// TruncateTablesSQL removes rows the review tests write and restarts identities.
-	TruncateTablesSQL = `TRUNCATE review.reviews, business.businesses, auth.users RESTART IDENTITY CASCADE`
+	TruncateTablesSQL = `TRUNCATE review.reviews, business.businesses RESTART IDENTITY CASCADE`
 )
 
 // Postgres is a disposable database with migrations 000001–000005 applied.

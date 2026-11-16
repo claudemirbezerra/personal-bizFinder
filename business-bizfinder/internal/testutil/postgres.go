@@ -23,7 +23,7 @@ const (
 	pgDatabase = "business_test"
 
 	// TruncateTablesSQL removes rows the business tests write and restarts identities.
-	TruncateTablesSQL = `TRUNCATE review.reviews, business.businesses, auth.users RESTART IDENTITY CASCADE`
+	TruncateTablesSQL = `TRUNCATE review.reviews, business.businesses RESTART IDENTITY CASCADE`
 )
 
 // Postgres is a disposable database with the schema from infra/migrate applied.

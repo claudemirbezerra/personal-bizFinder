@@ -9,7 +9,7 @@ import (
 )
 
 type ReviewService interface {
-	Create(ctx context.Context, userID, businessID int64, req domain.CreateReviewRequest) (domain.ReviewResponse, error)
+	Create(ctx context.Context, userID string, businessID int64, req domain.CreateReviewRequest) (domain.ReviewResponse, error)
 	ListByBusiness(ctx context.Context, req domain.ListReviewsRequest) (domain.ReviewListResponse, error)
 	GetByID(ctx context.Context, id string) (domain.ReviewResponse, error)
 }
@@ -40,7 +40,7 @@ func (s *ReviewServiceImpl) SetOnReviewChanged(hook ReviewChangedHook) {
 	s.onReviewChanged = hook
 }
 
-func (s *ReviewServiceImpl) Create(ctx context.Context, userID, businessID int64, req domain.CreateReviewRequest) (result domain.ReviewResponse, err error) {
+func (s *ReviewServiceImpl) Create(ctx context.Context, userID string, businessID int64, req domain.CreateReviewRequest) (result domain.ReviewResponse, err error) {
 	if err = req.Validate(); err != nil {
 		return result, err
 	}

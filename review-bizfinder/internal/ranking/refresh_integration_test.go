@@ -13,6 +13,7 @@ import (
 	"github.com/claudemirbezera/review-bizfinder/internal/ranking"
 	"github.com/claudemirbezera/review-bizfinder/internal/repository/postgres"
 	"github.com/claudemirbezera/review-bizfinder/internal/testutil"
+	"github.com/google/uuid"
 )
 
 var pg *testutil.Postgres
@@ -131,7 +132,7 @@ func TestMultiReviewRefreshMatchesFormula(t *testing.T) {
 	reviews := postgres.NewReviewRepository()
 	svc := ranking.NewService(postgres.NewRankingRepository())
 
-	runCreateAndRefresh := func(userID, businessID int64, rating int) {
+	runCreateAndRefresh := func(userID string, businessID int64, rating int) {
 		t.Helper()
 		tx, err := commons.BeginTransactionContext(t.Context())
 		if err != nil {
@@ -257,7 +258,7 @@ func TestBayesianOrderManySolidBeatsSinglePerfect(t *testing.T) {
 	reviews := postgres.NewReviewRepository()
 	svc := ranking.NewService(postgres.NewRankingRepository())
 
-	createAndRefresh := func(userID, businessID int64, rating int) {
+	createAndRefresh := func(userID string, businessID int64, rating int) {
 		t.Helper()
 		tx, err := commons.BeginTransactionContext(t.Context())
 		if err != nil {
@@ -323,25 +324,17 @@ func resetTables(t *testing.T) {
 	}
 }
 
-func seedUserAndBusiness(t *testing.T) (userID, businessID int64) {
+func seedUserAndBusiness(t *testing.T) (userID string, businessID int64) {
 	t.Helper()
 	users := seedUsers(t, 1)
 	return users[0], seedBusiness(t)
 }
 
-func seedUsers(t *testing.T, n int) []int64 {
+func seedUsers(t *testing.T, n int) []string {
 	t.Helper()
-	ids := make([]int64, 0, n)
+	ids := make([]string, 0, n)
 	for i := 0; i < n; i++ {
-		var id int64
-		err := pg.DB.QueryRowContext(t.Context(), `
-			INSERT INTO auth.users (email, password_hash)
-			VALUES ($1, 'hash')
-			RETURNING id`, fmt.Sprintf("ranking-reviewer%d@example.com", i)).Scan(&id)
-		if err != nil {
-			t.Fatalf("insert user %d: %v", i, err)
-		}
-		ids = append(ids, id)
+		ids = append(ids, uuid.NewString())
 	}
 	return ids
 }

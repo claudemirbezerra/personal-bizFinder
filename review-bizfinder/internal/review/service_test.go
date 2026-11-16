@@ -25,9 +25,10 @@ var (
 	createRbTx   = &postgres.MockTransaction{RollbackErr: errRollback}
 	createCmTx   = &postgres.MockTransaction{CommitErr: errCommit}
 
-	sampleReview = domain.ReviewResponse{
+	trustedAuthorID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1"
+	sampleReview    = domain.ReviewResponse{
 		ID:         "10",
-		UserID:     "1",
+		UserID:     trustedAuthorID,
 		BusinessID: "2",
 		Rating:     4,
 	}
@@ -120,7 +121,8 @@ func TestCreateUsesTrustedUserID(t *testing.T) {
 	createOKTx.CommitCount = 0
 	createOKTx.RollbackCount = 0
 
-	var gotUserID, gotBusinessID int64
+	var gotUserID string
+	var gotBusinessID int64
 	var gotRating int
 	var gotComment *string
 	var hookBusinessID int64
@@ -134,7 +136,7 @@ func TestCreateUsesTrustedUserID(t *testing.T) {
 			},
 		},
 		reviewRepository: postgres.MockReview{
-			CreateReviewFunc: func(ctx context.Context, userID, businessID int64, rating int, comment *string, tx repository.Transaction) (domain.ReviewResponse, error) {
+			CreateReviewFunc: func(ctx context.Context, userID string, businessID int64, rating int, comment *string, tx repository.Transaction) (domain.ReviewResponse, error) {
 				if tx == nil {
 					return domain.ReviewResponse{}, errors.New("missing transaction")
 				}
@@ -159,15 +161,15 @@ func TestCreateUsesTrustedUserID(t *testing.T) {
 		}),
 	}
 
-	got, err := svc.Create(t.Context(), 1, 2, domain.CreateReviewRequest{Rating: 4, Comment: &comment})
+	got, err := svc.Create(t.Context(), trustedAuthorID, 2, domain.CreateReviewRequest{Rating: 4, Comment: &comment})
 	if err != nil {
 		t.Fatalf("create: %v", err)
 	}
 	if diff := cmp.Diff(sampleReview, got); diff != "" {
 		t.Fatalf("result mismatch (-want +got):\n%s", diff)
 	}
-	if gotUserID != 1 || gotBusinessID != 2 || gotRating != 4 {
-		t.Fatalf("repo args = (%d,%d,%d), want (1,2,4)", gotUserID, gotBusinessID, gotRating)
+	if gotUserID != trustedAuthorID || gotBusinessID != 2 || gotRating != 4 {
+		t.Fatalf("repo args = (%s,%d,%d), want (%s,2,4)", gotUserID, gotBusinessID, gotRating, trustedAuthorID)
 	}
 	if gotComment == nil || *gotComment != "Bom atendimento" {
 		t.Fatalf("comment = %v, want trimmed value", gotComment)
@@ -191,7 +193,7 @@ func TestCreateRollsBackOnRepositoryError(t *testing.T) {
 			},
 		},
 		reviewRepository: postgres.MockReview{
-			CreateReviewFunc: func(ctx context.Context, userID, businessID int64, rating int, comment *string, tx repository.Transaction) (domain.ReviewResponse, error) {
+			CreateReviewFunc: func(ctx context.Context, userID string, businessID int64, rating int, comment *string, tx repository.Transaction) (domain.ReviewResponse, error) {
 				return domain.ReviewResponse{}, errCreate
 			},
 		},
@@ -200,7 +202,7 @@ func TestCreateRollsBackOnRepositoryError(t *testing.T) {
 		}),
 	}
 
-	_, err := svc.Create(t.Context(), 1, 2, domain.CreateReviewRequest{Rating: 4})
+	_, err := svc.Create(t.Context(), trustedAuthorID, 2, domain.CreateReviewRequest{Rating: 4})
 	if !errors.Is(err, errCreate) {
 		t.Fatalf("error = %v, want %v", err, errCreate)
 	}
@@ -217,13 +219,13 @@ func TestCreateBeginTransactionError(t *testing.T) {
 			},
 		},
 		reviewRepository: postgres.MockReview{
-			CreateReviewFunc: func(ctx context.Context, userID, businessID int64, rating int, comment *string, tx repository.Transaction) (domain.ReviewResponse, error) {
+			CreateReviewFunc: func(ctx context.Context, userID string, businessID int64, rating int, comment *string, tx repository.Transaction) (domain.ReviewResponse, error) {
 				return domain.ReviewResponse{}, errors.New("create should not be called")
 			},
 		},
 	}
 
-	_, err := svc.Create(t.Context(), 1, 2, domain.CreateReviewRequest{Rating: 4})
+	_, err := svc.Create(t.Context(), trustedAuthorID, 2, domain.CreateReviewRequest{Rating: 4})
 	if !errors.Is(err, errBeginTx) {
 		t.Fatalf("error = %v, want %v", err, errBeginTx)
 	}
@@ -240,13 +242,13 @@ func TestCreateRollbackErrorReplacesCreateError(t *testing.T) {
 			},
 		},
 		reviewRepository: postgres.MockReview{
-			CreateReviewFunc: func(ctx context.Context, userID, businessID int64, rating int, comment *string, tx repository.Transaction) (domain.ReviewResponse, error) {
+			CreateReviewFunc: func(ctx context.Context, userID string, businessID int64, rating int, comment *string, tx repository.Transaction) (domain.ReviewResponse, error) {
 				return sampleReview, errCreate
 			},
 		},
 	}
 
-	_, err := svc.Create(t.Context(), 1, 2, domain.CreateReviewRequest{Rating: 4})
+	_, err := svc.Create(t.Context(), trustedAuthorID, 2, domain.CreateReviewRequest{Rating: 4})
 	if !errors.Is(err, errRollback) {
 		t.Fatalf("error = %v, want %v", err, errRollback)
 	}
@@ -263,14 +265,14 @@ func TestCreateCommitError(t *testing.T) {
 			},
 		},
 		reviewRepository: postgres.MockReview{
-			CreateReviewFunc: func(ctx context.Context, userID, businessID int64, rating int, comment *string, tx repository.Transaction) (domain.ReviewResponse, error) {
+			CreateReviewFunc: func(ctx context.Context, userID string, businessID int64, rating int, comment *string, tx repository.Transaction) (domain.ReviewResponse, error) {
 				return sampleReview, nil
 			},
 		},
 		onReviewChanged: NopReviewChanged{},
 	}
 
-	_, err := svc.Create(t.Context(), 1, 2, domain.CreateReviewRequest{Rating: 4})
+	_, err := svc.Create(t.Context(), trustedAuthorID, 2, domain.CreateReviewRequest{Rating: 4})
 	if !errors.Is(err, errCommit) {
 		t.Fatalf("error = %v, want %v", err, errCommit)
 	}
@@ -285,7 +287,7 @@ func TestCreateHookErrorRollsBack(t *testing.T) {
 			},
 		},
 		reviewRepository: postgres.MockReview{
-			CreateReviewFunc: func(ctx context.Context, userID, businessID int64, rating int, comment *string, tx repository.Transaction) (domain.ReviewResponse, error) {
+			CreateReviewFunc: func(ctx context.Context, userID string, businessID int64, rating int, comment *string, tx repository.Transaction) (domain.ReviewResponse, error) {
 				return sampleReview, nil
 			},
 		},
@@ -294,7 +296,7 @@ func TestCreateHookErrorRollsBack(t *testing.T) {
 		}),
 	}
 
-	_, err := svc.Create(t.Context(), 1, 2, domain.CreateReviewRequest{Rating: 4})
+	_, err := svc.Create(t.Context(), trustedAuthorID, 2, domain.CreateReviewRequest{Rating: 4})
 	if !errors.Is(err, errHook) {
 		t.Fatalf("error = %v, want %v", err, errHook)
 	}
