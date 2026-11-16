@@ -13,12 +13,11 @@ services:
               - X-User-Id
               - X-Quota-Anon
               - X-Quota-Auth
-      - name: pre-function
-        instance_name: stamp-author
-        ordering:
-          after:
-            access:
-              - request-transformer
+      # Kong 3.9.0 OSS rejects the ordering field. post-function runs at
+      # priority -1000, after jwt and request-transformer, which is the
+      # stamp the pre-function ordering was meant to get.
+      - name: post-function
+        instance_name: stamp-author-business
         config:
           access:
             - |
@@ -81,12 +80,11 @@ services:
               - X-User-Id
               - X-Quota-Anon
               - X-Quota-Auth
-      - name: pre-function
-        instance_name: stamp-author
-        ordering:
-          after:
-            access:
-              - request-transformer
+      # Kong 3.9.0 OSS rejects the ordering field. post-function runs at
+      # priority -1000, after jwt and request-transformer, which is the
+      # stamp the pre-function ordering was meant to get.
+      - name: post-function
+        instance_name: stamp-author-review
         config:
           access:
             - |
