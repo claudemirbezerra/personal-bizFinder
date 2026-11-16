@@ -123,6 +123,7 @@ func applyMigrations(ctx context.Context, connString string) error {
 		"000002_create_businesses.up.sql",
 		"000003_create_reviews.up.sql",
 		"000005_businesses_ranking_score_idx.up.sql",
+		"000006_review_author_uuid.up.sql",
 	} {
 		body, err := migrationSQL(name)
 		if err != nil {
