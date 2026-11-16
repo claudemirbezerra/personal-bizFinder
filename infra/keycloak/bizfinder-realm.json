@@ -69,6 +69,8 @@
       "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
       "username": "ada@example.com",
       "email": "ada@example.com",
+      "firstName": "Ada",
+      "lastName": "Example",
       "emailVerified": true,
       "enabled": true,
       "credentials": [
@@ -83,6 +85,8 @@
       "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2",
       "username": "grace@example.com",
       "email": "grace@example.com",
+      "firstName": "Grace",
+      "lastName": "Example",
       "emailVerified": true,
       "enabled": true,
       "credentials": [
@@ -100,7 +104,6 @@
         "id": "00000000-0000-4000-8000-0000000000aa",
         "name": "rsa",
         "providerId": "rsa",
-        "providerType": "org.keycloak.keys.KeyProvider",
         "subComponents": {},
         "config": {
           "privateKey": [
