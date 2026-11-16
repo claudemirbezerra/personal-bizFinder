@@ -1,0 +1,28 @@
+_format_version: "3.0"
+
+services:
+  - name: business
+    protocol: http
+    host: business
+    port: 8080
+  - name: review
+    protocol: http
+    host: review
+    port: 8081
+
+consumers:
+  - username: bizfinder-realm
+    jwt_secrets:
+      - key: http://localhost:8080/realms/bizfinder
+        algorithm: RS256
+        rsa_public_key: |
+          -----BEGIN PUBLIC KEY-----
+          MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAz4pLZvZ12LdP9OfmUtun
+          Wv7kw3jAuD2ikAd2vc0Zu9nNSI5vVCirCF5+KI50lhnFwgNYq72j8WfG3zFhIK3+
+          i0r6Dxr15Gm1Frv1hUnP5GwQaIbp1rOJT4wphVDTkvzUSvjUzRVd+qVZAa6na0xy
+          ZA+b/fb/kFIqWYZZGeb+deEJPF5WPp/a6VJBm+KXWDsJfND5HivoWgQv3W9eBxRI
+          JpFGXgV2dwCoeOSiNS+FNxPg88TOiNrIAEqpsqaWtz46juo3HG5xhLlMgpMfbpll
+          pmUr90eDWDLoho3WoY7CgC44x+E2A7o3eCgd9df1ncUoLwppyP7K9ZOUxXhoTdow
+          awIDAQAB
+          -----END PUBLIC KEY-----
+        secret: unused
