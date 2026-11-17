@@ -24,6 +24,7 @@ import (
 	"github.com/claudemirbezera/review-bizfinder/internal/testutil"
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/go-cmp/cmp"
+	"github.com/google/uuid"
 )
 
 // End-to-end tests send HTTP requests through the review handlers, the real
@@ -82,8 +83,8 @@ func TestE2ECreateReviewSuccess(t *testing.T) {
 	}
 
 	got := decodeReview(t, header, payload)
-	if got.UserID != strconv.FormatInt(userID, 10) || got.BusinessID != strconv.FormatInt(businessID, 10) {
-		t.Fatalf("ids = %+v, want user %d business %d", got, userID, businessID)
+	if got.UserID != userID || got.BusinessID != strconv.FormatInt(businessID, 10) {
+		t.Fatalf("ids = %+v, want user %s business %d", got, userID, businessID)
 	}
 	if got.Rating != 4 || got.Comment == nil || *got.Comment != "Bom atendimento" {
 		t.Fatalf("payload = %+v", got)
@@ -109,7 +110,8 @@ func TestE2ECreateReviewInvalidUserID(t *testing.T) {
 		name   string
 		header string
 	}{
-		{name: "non numeric", header: "abc"},
+		{name: "numeric", header: "1"},
+		{name: "non uuid", header: "abc"},
 		{name: "zero", header: "0"},
 		{name: "negative", header: "-1"},
 	}
@@ -175,8 +177,8 @@ func TestE2ECreateReviewIgnoresBodyUserID(t *testing.T) {
 
 	body := `{"rating":4,"user_id":999,"comment":"ok"}`
 	got := postReview(t, userID, businessID, body)
-	if got.UserID != strconv.FormatInt(userID, 10) {
-		t.Fatalf("user_id = %s, want %d from header", got.UserID, userID)
+	if got.UserID != userID {
+		t.Fatalf("user_id = %s, want %s from header", got.UserID, userID)
 	}
 }
 
@@ -302,25 +304,17 @@ func resetTables(t *testing.T) {
 	}
 }
 
-func seedUserAndBusiness(t *testing.T) (userID, businessID int64) {
+func seedUserAndBusiness(t *testing.T) (userID string, businessID int64) {
 	t.Helper()
 	users := seedUsersOnly(t, 1)
 	return users[0], seedBusinessOnly(t)
 }
 
-func seedUsersOnly(t *testing.T, n int) []int64 {
+func seedUsersOnly(t *testing.T, n int) []string {
 	t.Helper()
-	ids := make([]int64, 0, n)
+	ids := make([]string, 0, n)
 	for i := 0; i < n; i++ {
-		var id int64
-		err := pg.DB.QueryRowContext(t.Context(), `
-			INSERT INTO auth.users (email, password_hash)
-			VALUES ($1, 'hash')
-			RETURNING id`, fmt.Sprintf("reviewer%d@example.com", i)).Scan(&id)
-		if err != nil {
-			t.Fatalf("insert user %d: %v", i, err)
-		}
-		ids = append(ids, id)
+		ids = append(ids, uuid.NewString())
 	}
 	return ids
 }
@@ -368,7 +362,7 @@ func listReviews(t *testing.T, businessID int64, limit, offset string) domain.Re
 	return got
 }
 
-func postReview(t *testing.T, userID, businessID int64, body string) domain.ReviewResponse {
+func postReview(t *testing.T, userID string, businessID int64, body string) domain.ReviewResponse {
 	t.Helper()
 	status, header, payload := request(t, http.MethodPost, reviewPath(businessID), body, userIDHeaderValue(userID))
 	if status != http.StatusCreated {
@@ -476,6 +470,6 @@ func reviewByIDPath(id string) string {
 	return "/reviews/" + url.PathEscape(id)
 }
 
-func userIDHeaderValue(userID int64) string {
-	return strconv.FormatInt(userID, 10)
+func userIDHeaderValue(userID string) string {
+	return userID
 }

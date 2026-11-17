@@ -20,7 +20,7 @@ import (
 const reviewResponseColumns = "id::text, user_id::text, business_id::text, rating, comment, created_at, updated_at"
 
 type ReviewRepository interface {
-	CreateReview(ctx context.Context, userID, businessID int64, rating int, comment *string, tx repository.Transaction) (domain.ReviewResponse, error)
+	CreateReview(ctx context.Context, userID string, businessID int64, rating int, comment *string, tx repository.Transaction) (domain.ReviewResponse, error)
 	ListByBusinessID(ctx context.Context, businessID int64, limit, offset int, tx repository.Transaction) ([]domain.ReviewResponse, error)
 	GetByID(ctx context.Context, id string, tx repository.Transaction) (domain.ReviewResponse, error)
 }
@@ -39,7 +39,7 @@ func NewReviewRepository() ReviewRepository {
 	return reviewRepositoryInstance
 }
 
-func (r reviewRepositoryImpl) CreateReview(ctx context.Context, userID, businessID int64, rating int, comment *string, tx repository.Transaction) (domain.ReviewResponse, error) {
+func (r reviewRepositoryImpl) CreateReview(ctx context.Context, userID string, businessID int64, rating int, comment *string, tx repository.Transaction) (domain.ReviewResponse, error) {
 	ctx, cancel := context.WithTimeout(ctx, common.GetEnvDurationMilliseconds("DB_TIMEOUT_MILLIS_POSTGRES"))
 	defer cancel()
 
@@ -137,10 +137,7 @@ func mapCreateError(err error) error {
 			if strings.Contains(constraint, "business_id") {
 				return ErrBusinessNotFound
 			}
-			if strings.Contains(constraint, "user_id") {
-				return ErrUserNotFound
-			}
-			return ErrBusinessNotFound
+			return fmt.Errorf("create review: %w", err)
 		}
 	}
 	return fmt.Errorf("create review: %w", err)

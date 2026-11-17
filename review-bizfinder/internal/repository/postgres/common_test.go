@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/claudemirbezera/review-bizfinder/internal/testutil"
+	"github.com/google/uuid"
 )
 
 // Integration tests use a disposable Postgres 16 container and the SQL migrations
@@ -57,18 +58,11 @@ func resetTables(t *testing.T) {
 	}
 }
 
-func seedUserAndBusiness(t *testing.T) (userID, businessID int64) {
+func seedUserAndBusiness(t *testing.T) (userID string, businessID int64) {
 	t.Helper()
+	userID = uuid.NewString()
 
 	err := dbInstanceWrite.QueryRowContext(t.Context(), `
-		INSERT INTO auth.users (email, password_hash)
-		VALUES ('reviewer@example.com', 'hash')
-		RETURNING id`).Scan(&userID)
-	if err != nil {
-		t.Fatalf("insert user: %v", err)
-	}
-
-	err = dbInstanceWrite.QueryRowContext(t.Context(), `
 		INSERT INTO business.businesses (name, category, city, state, country)
 		VALUES ('Cafe do Porto', 'cafe', 'Sao Paulo', 'SP', 'BR')
 		RETURNING id`).Scan(&businessID)

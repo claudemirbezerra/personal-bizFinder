@@ -46,6 +46,10 @@ func TestE2EFailedCreateLeavesAggregatesUnchanged(t *testing.T) {
 	assertError(t, status, header, body, http.StatusUnauthorized, "X-User-Id header is required")
 	assertAggregatesUnchanged(t, businessID, beforeAvg, beforeCount, beforeScore)
 
+	status, header, body = request(t, http.MethodPost, reviewPath(businessID), `{"rating":1}`, "1")
+	assertError(t, status, header, body, http.StatusUnauthorized, "X-User-Id is invalid")
+	assertAggregatesUnchanged(t, businessID, beforeAvg, beforeCount, beforeScore)
+
 	status, header, body = request(t, http.MethodPost, reviewPath(businessID), `{"rating":2}`, userIDHeaderValue(userID))
 	assertError(t, status, header, body, http.StatusConflict, postgres.ErrConflict.Error())
 	assertAggregatesUnchanged(t, businessID, beforeAvg, beforeCount, beforeScore)

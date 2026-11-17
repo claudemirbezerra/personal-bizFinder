@@ -6,6 +6,8 @@ import (
 	"errors"
 	"strconv"
 	"testing"
+
+	"github.com/google/uuid"
 )
 
 func TestCreateReviewInsert(t *testing.T) {
@@ -21,8 +23,8 @@ func TestCreateReviewInsert(t *testing.T) {
 	if got.ID == "" {
 		t.Fatal("created review has an empty id")
 	}
-	if got.UserID != strconv.FormatInt(userID, 10) || got.BusinessID != strconv.FormatInt(businessID, 10) {
-		t.Fatalf("ids = user %s business %s, want %d/%d", got.UserID, got.BusinessID, userID, businessID)
+	if got.UserID != userID || got.BusinessID != strconv.FormatInt(businessID, 10) {
+		t.Fatalf("ids = user %s business %s, want %s/%d", got.UserID, got.BusinessID, userID, businessID)
 	}
 	if got.Rating != 4 || got.Comment == nil || *got.Comment != comment {
 		t.Fatalf("payload = %+v", got)
@@ -58,14 +60,18 @@ func TestCreateReviewMissingBusiness(t *testing.T) {
 	}
 }
 
-func TestCreateReviewMissingUser(t *testing.T) {
+func TestCreateReviewStoresUUIDAuthorWithoutLoginRow(t *testing.T) {
 	resetTables(t)
 	repo := NewReviewRepository()
 	_, businessID := seedUserAndBusiness(t)
+	userID := uuid.MustParse("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1").String()
 
-	_, err := repo.CreateReview(t.Context(), 999999, businessID, 4, nil, nil)
-	if !errors.Is(err, ErrUserNotFound) {
-		t.Fatalf("error = %v, want ErrUserNotFound", err)
+	got, err := repo.CreateReview(t.Context(), userID, businessID, 4, nil, nil)
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	if got.UserID != userID {
+		t.Fatalf("user_id = %s, want %s", got.UserID, userID)
 	}
 }
 

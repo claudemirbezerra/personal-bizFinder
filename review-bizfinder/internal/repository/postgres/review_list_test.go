@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"testing"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 func TestListByBusinessIDEmpty(t *testing.T) {
@@ -79,19 +81,11 @@ func TestListByBusinessIDNewestFirstAndPagination(t *testing.T) {
 	}
 }
 
-func seedUsers(t *testing.T, n int) []int64 {
+func seedUsers(t *testing.T, n int) []string {
 	t.Helper()
-	ids := make([]int64, 0, n)
+	ids := make([]string, 0, n)
 	for i := 0; i < n; i++ {
-		var id int64
-		err := dbInstanceWrite.QueryRowContext(t.Context(), `
-			INSERT INTO auth.users (email, password_hash)
-			VALUES ($1, 'hash')
-			RETURNING id`, fmt.Sprintf("reviewer%d@example.com", i)).Scan(&id)
-		if err != nil {
-			t.Fatalf("insert user %d: %v", i, err)
-		}
-		ids = append(ids, id)
+		ids = append(ids, uuid.NewString())
 	}
 	return ids
 }
@@ -109,7 +103,7 @@ func seedBusiness(t *testing.T) int64 {
 	return id
 }
 
-func insertReviewAt(t *testing.T, userID, businessID int64, rating int, createdAt time.Time) string {
+func insertReviewAt(t *testing.T, userID string, businessID int64, rating int, createdAt time.Time) string {
 	t.Helper()
 	var id string
 	err := dbInstanceWrite.QueryRowContext(t.Context(), `

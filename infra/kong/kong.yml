@@ -5,10 +5,116 @@ services:
     protocol: http
     host: business
     port: 8080
+    plugins:
+      - name: request-transformer
+        config:
+          remove:
+            headers:
+              - X-User-Id
+              - X-Quota-Anon
+              - X-Quota-Auth
+      # Kong 3.9.0 OSS rejects the ordering field. post-function runs at
+      # priority -1000, after jwt and request-transformer, which is the
+      # stamp the pre-function ordering was meant to get.
+      - name: post-function
+        instance_name: stamp-author-business
+        config:
+          access:
+            - |
+              local path = kong.request.get_path()
+              kong.service.request.set_path((path:gsub("^/api", "", 1)))
+              local token = kong.ctx.shared.authenticated_jwt_token
+              if type(token) ~= "string" then
+                return
+              end
+              local payload_b64 = token:match("^[^%.]+%.([^%.]+)")
+              if not payload_b64 then
+                return
+              end
+              local padded = payload_b64:gsub("-", "+"):gsub("_", "/")
+              local rem = #padded % 4
+              if rem > 0 then
+                padded = padded .. string.rep("=", 4 - rem)
+              end
+              local raw = ngx.decode_base64(padded)
+              if not raw then
+                return
+              end
+              local payload = require("cjson.safe").decode(raw)
+              if type(payload) ~= "table" or type(payload.sub) ~= "string" then
+                return
+              end
+              if not payload.sub:match("^%x%x%x%x%x%x%x%x%-%x%x%x%x%-%x%x%x%x%-%x%x%x%x%-%x%x%x%x%x%x%x%x%x%x%x%x$") then
+                return
+              end
+              kong.service.request.set_header("X-User-Id", payload.sub)
   - name: review
     protocol: http
     host: review
     port: 8081
+    routes:
+      - name: review-create
+        paths:
+          - "~/api/businesses/[^/]+/reviews$"
+        methods:
+          - POST
+          - OPTIONS
+        regex_priority: 200
+        strip_path: false
+        plugins:
+          - name: jwt
+            config:
+              key_claim_name: iss
+              claims_to_verify:
+                - exp
+              header_names:
+                - authorization
+              uri_param_names: []
+              cookie_names: []
+              run_on_preflight: false
+    plugins:
+      - name: request-transformer
+        config:
+          remove:
+            headers:
+              - X-User-Id
+              - X-Quota-Anon
+              - X-Quota-Auth
+      # Kong 3.9.0 OSS rejects the ordering field. post-function runs at
+      # priority -1000, after jwt and request-transformer, which is the
+      # stamp the pre-function ordering was meant to get.
+      - name: post-function
+        instance_name: stamp-author-review
+        config:
+          access:
+            - |
+              local path = kong.request.get_path()
+              kong.service.request.set_path((path:gsub("^/api", "", 1)))
+              local token = kong.ctx.shared.authenticated_jwt_token
+              if type(token) ~= "string" then
+                return
+              end
+              local payload_b64 = token:match("^[^%.]+%.([^%.]+)")
+              if not payload_b64 then
+                return
+              end
+              local padded = payload_b64:gsub("-", "+"):gsub("_", "/")
+              local rem = #padded % 4
+              if rem > 0 then
+                padded = padded .. string.rep("=", 4 - rem)
+              end
+              local raw = ngx.decode_base64(padded)
+              if not raw then
+                return
+              end
+              local payload = require("cjson.safe").decode(raw)
+              if type(payload) ~= "table" or type(payload.sub) ~= "string" then
+                return
+              end
+              if not payload.sub:match("^%x%x%x%x%x%x%x%x%-%x%x%x%x%-%x%x%x%x%-%x%x%x%x%-%x%x%x%x%x%x%x%x%x%x%x%x$") then
+                return
+              end
+              kong.service.request.set_header("X-User-Id", payload.sub)
 
 consumers:
   - username: bizfinder-realm

@@ -23,7 +23,7 @@ const (
 	pgDatabase = "review_test"
 
 	// TruncateTablesSQL removes rows the review tests write and restarts identities.
-	TruncateTablesSQL = `TRUNCATE review.reviews, business.businesses, auth.users RESTART IDENTITY CASCADE`
+	TruncateTablesSQL = `TRUNCATE review.reviews, business.businesses RESTART IDENTITY CASCADE`
 )
 
 // Postgres is a disposable database with migrations 000001–000005 applied.
@@ -124,6 +124,7 @@ func applyMigrations(ctx context.Context, connString string) error {
 		"000003_create_reviews.up.sql",
 		"000004_seed.up.sql",
 		"000005_businesses_ranking_score_idx.up.sql",
+		"000006_review_author_uuid.up.sql",
 	} {
 		body, err := migrationSQL(name)
 		if err != nil {

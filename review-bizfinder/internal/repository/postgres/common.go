@@ -102,7 +102,7 @@ func getConnectionString(host, port string) string {
 }
 
 // withReviewSearchPath keeps pool sessions on the review schema.
-// Schema-qualified names (auth.users, business.businesses) still resolve.
+// Schema-qualified names (business.businesses) still resolve.
 func withReviewSearchPath(conn string) string {
 	if strings.Contains(strings.ToLower(conn), "search_path") {
 		return conn
