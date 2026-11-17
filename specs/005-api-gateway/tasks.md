@@ -72,7 +72,7 @@ description: "Task list for the public API entry and local sign-in"
 
 ### Implementation for User Story 2
 
-- [ ] T012 [US2] In `infra/kong/kong.yml`, add `GET` and `OPTIONS` `~/api/businesses/[^/]+/reviews$` to `review` with `regex_priority` 200 and `strip_path: false`, `GET` and `OPTIONS` `/api/reviews` to `review`, and `GET`, `POST`, and `OPTIONS` `/api/businesses` to `business`. Do not attach `jwt` to these routes. They inherit service-level `request-transformer` and `stamp-author` from T011, so `/api/businesses/search` arrives as `/businesses/search` and a caller-supplied `X-User-Id` is removed. Do not put `jwt` on `POST /api/businesses` (contracts/gateway-routes.md)
+- [X] T012 [US2] In `infra/kong/kong.yml`, add `GET` and `OPTIONS` `~/api/businesses/[^/]+/reviews$` to `review` with `regex_priority` 200 and `strip_path: false`, `GET` and `OPTIONS` `/api/reviews` to `review`, and `GET`, `POST`, and `OPTIONS` `/api/businesses` to `business`. Do not attach `jwt` to these routes. They inherit service-level `request-transformer` and `stamp-author` from T011, so `/api/businesses/search` arrives as `/businesses/search` and a caller-supplied `X-User-Id` is removed. Do not put `jwt` on `POST /api/businesses` (contracts/gateway-routes.md)
 
 **Checkpoint**: US2 independent test passes. US1 create still requires a token. `POST /api/businesses` is still reachable without a sign-in
 

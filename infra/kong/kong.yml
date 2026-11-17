@@ -5,6 +5,18 @@ services:
     protocol: http
     host: business
     port: 8080
+    routes:
+      # Prefix, not a regex: /search and /{id} stay on business. The review
+      # regex below wins /{id}/reviews because its regex_priority is 200.
+      # No jwt: business create stays open until story 13, and reads stay public.
+      - name: business-public
+        paths:
+          - /api/businesses
+        methods:
+          - GET
+          - POST
+          - OPTIONS
+        strip_path: false
     plugins:
       - name: request-transformer
         config:
@@ -72,6 +84,22 @@ services:
               uri_param_names: []
               cookie_names: []
               run_on_preflight: false
+      # Separate from review-create so a bad token on a read is not a 401.
+      - name: review-list
+        paths:
+          - "~/api/businesses/[^/]+/reviews$"
+        methods:
+          - GET
+          - OPTIONS
+        regex_priority: 200
+        strip_path: false
+      - name: review-read
+        paths:
+          - /api/reviews
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
     plugins:
       - name: request-transformer
         config:
