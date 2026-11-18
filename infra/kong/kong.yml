@@ -18,6 +18,29 @@ services:
           - OPTIONS
         strip_path: false
     plugins:
+      # Kong 3.9 keeps one config per plugin name on a service, so a second
+      # rate-limiting instance never runs. quota-keys only chooses the two
+      # bucket ids. stamp-author applies the stock handler twice after jwt.
+      - name: pre-function
+        instance_name: quota-keys-business
+        config:
+          access:
+            - |
+              local headers = ngx.req.get_headers()
+              local auth = headers["authorization"]
+              if type(auth) == "table" then
+                auth = auth[1]
+              end
+              local bypass = "bypass:" .. ngx.var.request_id
+              if type(auth) ~= "string" or not auth:find("%S") then
+                kong.ctx.shared.quota_anon = kong.client.get_forwarded_ip()
+                kong.ctx.shared.quota_auth = bypass
+              else
+                kong.ctx.shared.quota_auth = auth
+                kong.ctx.shared.quota_anon = bypass
+              end
+              ngx.req.clear_header("X-Quota-Anon")
+              ngx.req.clear_header("X-Quota-Auth")
       - name: request-transformer
         config:
           remove:
@@ -25,14 +48,75 @@ services:
               - X-User-Id
               - X-Quota-Anon
               - X-Quota-Auth
-      # Kong 3.9.0 OSS rejects the ordering field. post-function runs at
-      # priority -1000, after jwt and request-transformer, which is the
-      # stamp the pre-function ordering was meant to get.
+      # Kong 3.9 keeps one rate-limiting config per plugin name on a service,
+      # so a second instance never runs, and the sandbox cannot load that
+      # handler. This phase uses the same Redis INCR as the plugin: fixed
+      # minute window, database 1, fault tolerant, 429 with Retry-After.
+      # It runs after jwt, so a 401 does not consume a bucket.
       - name: post-function
         instance_name: stamp-author-business
         config:
           access:
             - |
+              local anon_key = kong.ctx.shared.quota_anon
+              local auth_key = kong.ctx.shared.quota_auth
+              if type(anon_key) == "string" and type(auth_key) == "string" then
+                local redis = require("resty.redis")
+                local red = redis:new()
+                red:set_timeout(2000)
+                local ok, err = red:connect("redis", 6379, { pool = "quota-db-1" })
+                if not ok then
+                  kong.log.err("quota redis connect: ", err)
+                else
+                  local limited = false
+                  local retry_after = 1
+                  local reused = red:get_reused_times()
+                  if reused == 0 then
+                    ok, err = red:select(1)
+                  end
+                  if not ok then
+                    kong.log.err("quota redis select: ", err)
+                  else
+                    local service = kong.router.get_service()
+                    local service_id = service and service.id or "entry"
+                    local now = ngx.time()
+                    local window = math.floor(now / 60)
+                    retry_after = 60 - (now % 60)
+                    if retry_after < 1 then
+                      retry_after = 1
+                    end
+                    local function consume(identifier, limit)
+                      local key = "ratelimit:" .. service_id .. ":" .. identifier .. ":" .. window .. ":minute"
+                      local count, incr_err = red:eval([[
+                        local result = redis.call("incr", KEYS[1])
+                        if result == 1 then
+                          redis.call("expire", KEYS[1], ARGV[1])
+                        end
+                        return result
+                      ]], 1, key, 120)
+                      if not count then
+                        kong.log.err("quota redis incr: ", incr_err)
+                        return
+                      end
+                      if tonumber(count) > limit then
+                        limited = true
+                      end
+                    end
+                    consume(anon_key, 30)
+                    if not limited then
+                      consume(auth_key, 120)
+                    end
+                  end
+                  local keepalive_ok, keepalive_err = red:set_keepalive(10000, 100)
+                  if not keepalive_ok then
+                    kong.log.err("quota redis keepalive: ", keepalive_err)
+                  end
+                  if limited then
+                    kong.response.set_header("Retry-After", tostring(retry_after))
+                    kong.response.error(429, "API rate limit exceeded")
+                  end
+                end
+              end
               local path = kong.request.get_path()
               kong.service.request.set_path((path:gsub("^/api", "", 1)))
               local token = kong.ctx.shared.authenticated_jwt_token
@@ -101,6 +185,28 @@ services:
           - OPTIONS
         strip_path: false
     plugins:
+      # A review read with a bad token still counts: jwt is not on that route.
+      # Same bucket ids as business. The stock limits run in stamp-author.
+      - name: pre-function
+        instance_name: quota-keys-review
+        config:
+          access:
+            - |
+              local headers = ngx.req.get_headers()
+              local auth = headers["authorization"]
+              if type(auth) == "table" then
+                auth = auth[1]
+              end
+              local bypass = "bypass:" .. ngx.var.request_id
+              if type(auth) ~= "string" or not auth:find("%S") then
+                kong.ctx.shared.quota_anon = kong.client.get_forwarded_ip()
+                kong.ctx.shared.quota_auth = bypass
+              else
+                kong.ctx.shared.quota_auth = auth
+                kong.ctx.shared.quota_anon = bypass
+              end
+              ngx.req.clear_header("X-Quota-Anon")
+              ngx.req.clear_header("X-Quota-Auth")
       - name: request-transformer
         config:
           remove:
@@ -108,14 +214,75 @@ services:
               - X-User-Id
               - X-Quota-Anon
               - X-Quota-Auth
-      # Kong 3.9.0 OSS rejects the ordering field. post-function runs at
-      # priority -1000, after jwt and request-transformer, which is the
-      # stamp the pre-function ordering was meant to get.
+      # Kong 3.9 keeps one rate-limiting config per plugin name on a service,
+      # so a second instance never runs, and the sandbox cannot load that
+      # handler. This phase uses the same Redis INCR as the plugin: fixed
+      # minute window, database 1, fault tolerant, 429 with Retry-After.
+      # It runs after jwt, so a 401 does not consume a bucket.
       - name: post-function
         instance_name: stamp-author-review
         config:
           access:
             - |
+              local anon_key = kong.ctx.shared.quota_anon
+              local auth_key = kong.ctx.shared.quota_auth
+              if type(anon_key) == "string" and type(auth_key) == "string" then
+                local redis = require("resty.redis")
+                local red = redis:new()
+                red:set_timeout(2000)
+                local ok, err = red:connect("redis", 6379, { pool = "quota-db-1" })
+                if not ok then
+                  kong.log.err("quota redis connect: ", err)
+                else
+                  local limited = false
+                  local retry_after = 1
+                  local reused = red:get_reused_times()
+                  if reused == 0 then
+                    ok, err = red:select(1)
+                  end
+                  if not ok then
+                    kong.log.err("quota redis select: ", err)
+                  else
+                    local service = kong.router.get_service()
+                    local service_id = service and service.id or "entry"
+                    local now = ngx.time()
+                    local window = math.floor(now / 60)
+                    retry_after = 60 - (now % 60)
+                    if retry_after < 1 then
+                      retry_after = 1
+                    end
+                    local function consume(identifier, limit)
+                      local key = "ratelimit:" .. service_id .. ":" .. identifier .. ":" .. window .. ":minute"
+                      local count, incr_err = red:eval([[
+                        local result = redis.call("incr", KEYS[1])
+                        if result == 1 then
+                          redis.call("expire", KEYS[1], ARGV[1])
+                        end
+                        return result
+                      ]], 1, key, 120)
+                      if not count then
+                        kong.log.err("quota redis incr: ", incr_err)
+                        return
+                      end
+                      if tonumber(count) > limit then
+                        limited = true
+                      end
+                    end
+                    consume(anon_key, 30)
+                    if not limited then
+                      consume(auth_key, 120)
+                    end
+                  end
+                  local keepalive_ok, keepalive_err = red:set_keepalive(10000, 100)
+                  if not keepalive_ok then
+                    kong.log.err("quota redis keepalive: ", keepalive_err)
+                  end
+                  if limited then
+                    kong.response.set_header("Retry-After", tostring(retry_after))
+                    kong.response.error(429, "API rate limit exceeded")
+                  end
+                end
+              end
               local path = kong.request.get_path()
               kong.service.request.set_path((path:gsub("^/api", "", 1)))
               local token = kong.ctx.shared.authenticated_jwt_token
