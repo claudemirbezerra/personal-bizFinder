@@ -68,7 +68,7 @@ const docTemplate = `{
                 }
             },
             "post": {
-                "description": "Creates a review for a business. Author comes from X-User-Id only. On 201, business avg_rating, review_count, and ranking_score are refreshed in the same transaction.",
+                "description": "Creates a review for a business. The author is the realm subject UUID from X-User-Id. On 201, business avg_rating, review_count, and ranking_score are refreshed in the same transaction.",
                 "consumes": [
                     "application/json"
                 ],
@@ -89,7 +89,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "Trusted author id",
+                        "description": "Realm subject UUID",
                         "name": "X-User-Id",
                         "in": "header",
                         "required": true
@@ -276,7 +276,7 @@ var SwaggerInfo = &swag.Spec{
 	BasePath:         "/",
 	Schemes:          []string{},
 	Title:            "Review Bizfinder API",
-	Description:      "Review domain service. Creates and lists reviews. Author identity on writes comes from trusted X-User-Id.",
+	Description:      "Review domain service. Creates and lists reviews. The trusted author is the realm subject UUID in X-User-Id.",
 	InfoInstanceName: "swagger",
 	SwaggerTemplate:  docTemplate,
 	LeftDelim:        "{{",

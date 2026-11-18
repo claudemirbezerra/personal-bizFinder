@@ -4,7 +4,7 @@ import "github.com/claudemirbezera/review-bizfinder/cmd"
 
 // @title       Review Bizfinder API
 // @version     1.0
-// @description Review domain service. Creates and lists reviews. Author identity on writes comes from trusted X-User-Id.
+// @description Review domain service. Creates and lists reviews. The trusted author is the realm subject UUID in X-User-Id.
 // @host        localhost:8081
 // @BasePath    /
 

@@ -38,7 +38,7 @@ func SetOnReviewChanged(hook ReviewChangedHook) {
 // PostReview godoc
 //
 //	@Summary		Create a review
-//	@Description	Creates a review for a business. Author comes from X-User-Id only. On 201, business avg_rating, review_count, and ranking_score are refreshed in the same transaction.
+//	@Description	Creates a review for a business. The author is the realm subject UUID from X-User-Id. On 201, business avg_rating, review_count, and ranking_score are refreshed in the same transaction.
 //	@Tags			reviews
 //	@Accept			json
 //	@Produce		json
