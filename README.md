@@ -13,6 +13,20 @@ cd infra && docker compose --env-file ../.env up -d --force-recreate --no-deps d
 
 A busca e o rebuild do índice estão em [`business-bizfinder/README.md`](business-bizfinder/README.md). `make reindex/search` recria o índice `businesses` a partir do catálogo.
 
+# Entrada pública
+
+`make gateway/up` sobe Keycloak, Kong e as duas APIs em cima do Postgres, Redis e Elasticsearch do laboratório. Não entra gateway pago nem provedor de identidade pago. `make gateway/down` para esse profile e mantém os volumes.
+
+A porta do visitante é `http://localhost:8000`. O issuer é `http://localhost:8080/realms/bizfinder`. O pedido de token vai direto ao Keycloak, não passa pelo Kong.
+
+As pessoas de laboratório são `ada@example.com` e `grace@example.com`, senha `password`. O usuário e a senha de administrador do Keycloak ficam só no ambiente (`KC_BOOTSTRAP_ADMIN_USERNAME` e `KC_BOOTSTRAP_ADMIN_PASSWORD` no `.env`, que não vai para o git).
+
+Na janela fixa de 60 segundos a cota é 30 chamadas por endereço quando não há `Authorization`, e 120 chamadas por valor exato de `Authorization`. Só `POST /api/businesses/{id}/reviews` exige sign-in. `GET /api/businesses`, `GET /api/businesses/search`, `GET /api/businesses/{id}`, `POST /api/businesses`, `GET /api/businesses/{id}/reviews` e `GET /api/reviews/{id}` seguem sem token. A story 13 ainda é dona do sign-in nas escritas de negócio e nas chamadas que pulam o Kong.
+
+A origem padrão do browser é `http://localhost:5173`.
+
+Se `infra/keycloak/bizfinder-realm.json` mudar depois do primeiro import, apague o volume `keycloak_data` e suba de novo. O import não altera um realm que já existe. `make deps/down` é o comando que remove os volumes, inclusive `keycloak_data`.
+
 # Migrations
 
 O Postgres precisa estar no ar. Os alvos do `Makefile` leem `DATABASE_URL` do `.env`. O bash expande `${POSTGRES_USER}`, `${POSTGRES_PASSWORD}` e `${POSTGRES_DB}` na hora de carregar o arquivo.
