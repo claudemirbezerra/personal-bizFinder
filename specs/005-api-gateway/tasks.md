@@ -102,8 +102,8 @@ The column change and the test updates already landed in T006–T010 so US1 coul
 
 ### Implementation for User Story 4
 
-- [ ] T014 [P] [US4] Update the schema section of `README.md`. `review.reviews.user_id` is a `uuid NOT NULL` with no foreign key to a login table, unique with `business_id` under `reviews_user_id_business_id_key`. There is no `auth.users` table and no `password_hash` column. Login and the lab password live in the Keycloak realm. Businesses remain. Do not document a numeric author
-- [ ] T015 [P] [US4] Update `review-bizfinder/README.md` so the trusted author is the realm subject UUID from `X-User-Id`, not an integer account id. State that the service does not parse the access token and does not read a body `user_id`
+- [X] T014 [P] [US4] Update the schema section of `README.md`. `review.reviews.user_id` is a `uuid NOT NULL` with no foreign key to a login table, unique with `business_id` under `reviews_user_id_business_id_key`. There is no `auth.users` table and no `password_hash` column. Login and the lab password live in the Keycloak realm. Businesses remain. Do not document a numeric author
+- [X] T015 [P] [US4] Update `review-bizfinder/README.md` so the trusted author is the realm subject UUID from `X-User-Id`, not an integer account id. State that the service does not parse the access token and does not read a body `user_id`
 
 **Checkpoint**: The SQL checks in quickstart section 7 match the README. Direct numeric `X-User-Id` stays `401` from T010
 

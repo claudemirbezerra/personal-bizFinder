@@ -36,7 +36,7 @@ make migrate-up
 
 # Schema
 
-Um único database. Três schemas separam os domínios. As migrations usam nomes qualificados (`auth.users`, `business.businesses`, `review.reviews`), então o `DATABASE_URL` das migrations fica sem `search_path` e a tabela `schema_migrations` permanece em `public`.
+Um único database. Os schemas `business` e `review` separam o catálogo das avaliações. O schema `auth` e a extensão `citext` permanecem, mas não existe tabela `auth.users` nem coluna `password_hash`. Login e a senha de laboratório ficam no realm do Keycloak. As migrations usam nomes qualificados (`business.businesses`, `review.reviews`), então o `DATABASE_URL` das migrations fica sem `search_path` e a tabela `schema_migrations` permanece em `public`.
 
 Business e review services usam o mesmo `DATABASE_URL` e só mudam o `search_path` (ou qualificam o nome da tabela no SQL).
 
@@ -44,7 +44,7 @@ Business e review services usam o mesmo `DATABASE_URL` e só mudam o `search_pat
 |---------|-------------|-------------------------|
 | migrations | `public` (padrão) | todas, com nome qualificado |
 | business | `business` | `businesses` |
-| review | `review` | `reviews`; FKs para `auth.users` e `business.businesses` |
+| review | `review` | `reviews`; `business_id` referencia `business.businesses`. `user_id` não tem chave estrangeira |
 
 ```
 # business service
@@ -56,15 +56,7 @@ postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@localhost:5432/${POSTGRES_DB}?s
 
 ```mermaid
 erDiagram
-  auth_users ||--o{ review_reviews : "user_id RESTRICT"
   business_businesses ||--o{ review_reviews : "business_id RESTRICT"
-
-  auth_users {
-    bigint id PK
-    citext email UK
-    text password_hash
-    timestamptz created_at
-  }
 
   business_businesses {
     bigint id PK
@@ -85,7 +77,7 @@ erDiagram
 
   review_reviews {
     bigint id PK
-    bigint user_id FK
+    uuid user_id
     bigint business_id FK
     smallint rating
     text comment
@@ -96,11 +88,10 @@ erDiagram
 
 | Schema | Tabela | Regras |
 |--------|--------|--------|
-| `auth` | `users` | schema atual do MVP anterior: `email` único e `password_hash` bcrypt. A story 08 remove esta tabela; login passa a ser Keycloak |
 | `business` | `businesses` | índices em `category`, `city` e GIN `pg_trgm` em `name`; `avg_rating` / `review_count` / `ranking_score` atualizados no create de review — fórmula em [`review-bizfinder/README.md`](review-bizfinder/README.md) |
-| `review` | `reviews` | `rating` entre 1 e 5; `UNIQUE (user_id, business_id)`; `ON DELETE RESTRICT` nas duas FKs |
+| `review` | `reviews` | `user_id` é `uuid NOT NULL`, sem chave estrangeira para tabela de login, único com `business_id` em `reviews_user_id_business_id_key`; `business_id` referencia `business.businesses` com `ON DELETE RESTRICT`; `rating` entre 1 e 5 |
 
-A migration `000004_seed` insere 2 usuários (`ada@example.com`, `grace@example.com`, senha `password`) e 3 negócios para smoke test local.
+A migration `000004_seed` insere só os três negócios de demonstração. As pessoas de laboratório existem no realm, não no Postgres.
 
 # CI/CD
 
