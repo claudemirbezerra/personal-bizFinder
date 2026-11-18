@@ -1,6 +1,6 @@
 # Review Bizfinder
 
-Go service that creates and lists reviews for a business. Author identity on writes comes from the trusted `X-User-Id` header (no JWT parsing in-process).
+Go service that creates and lists reviews for a business. The trusted author is the realm subject UUID in the `X-User-Id` header. The service does not parse the access token and does not read a `user_id` in the JSON body.
 
 On a successful create (`201`), this service also refreshes that business’s ranking aggregates on `business.businesses` in the **same database transaction**.
 
@@ -11,7 +11,7 @@ On a successful create (`201`), this service also refreshes that business’s ra
 - Local validation: [`../specs/001-review-service/quickstart.md`](../specs/001-review-service/quickstart.md), [`../specs/002-business-ranking/quickstart.md`](../specs/002-business-ranking/quickstart.md)
 - Runtime Swagger UI (after `make run/review`): `http://localhost:8081/swagger/index.html`
 
-Gateway and frontend consumers should treat the OpenAPI file (and the generated Swagger) as the HTTP contract. Kong/Keycloak injection of `X-User-Id` remains a later story.
+Gateway and frontend consumers should treat the OpenAPI file (and the generated Swagger) as the HTTP contract. Callers pass the realm subject UUID in `X-User-Id`. This service does not derive the author from an access token or from a body `user_id`.
 
 ## Ranking formula
 
