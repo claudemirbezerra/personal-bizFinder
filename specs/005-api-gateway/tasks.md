@@ -119,7 +119,7 @@ Realm registration, PKCE S256, the fixed signing key, and volume `keycloak_data`
 
 ### Implementation for User Story 5
 
-- [ ] T016 [US5] Add the `cors` plugin on both services in `infra/kong/kong.yml`. `origins: [http://localhost:5173]`, methods `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `OPTIONS`, request headers `Authorization`, `Content-Type`, and `Accept`, exposed header `Retry-After`, `credentials: false`. Do not list `X-User-Id` as a browser request header. Do not proxy Keycloak through Kong (research R7, contracts/gateway-routes.md)
+- [X] T016 [US5] Add the `cors` plugin on both services in `infra/kong/kong.yml`. `origins: [http://localhost:5173]`, methods `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `OPTIONS`, request headers `Authorization`, `Content-Type`, and `Accept`, exposed header `Retry-After`, `credentials: false`. Do not list `X-User-Id` as a browser request header. Do not proxy Keycloak through Kong (research R7, contracts/gateway-routes.md)
 
 **Checkpoint**: US5 independent test passes. Quickstart sections 1, 7, and 8 succeed without a cloud account. Changing the origin still means editing `infra/kong/kong.yml` and `infra/keycloak/bizfinder-realm.json` together and recreating `keycloak_data`
 
