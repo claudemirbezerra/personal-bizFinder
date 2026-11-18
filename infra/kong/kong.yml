@@ -41,6 +41,30 @@ services:
               end
               ngx.req.clear_header("X-Quota-Anon")
               ngx.req.clear_header("X-Quota-Auth")
+      # Priority 2000. preflight_continue false answers OPTIONS here, so a
+      # browser preflight does not reach the quota counter or the upstream.
+      # A single plain origin makes Kong 3.9 send that origin on every
+      # response. The extra ^ keeps a real match, so another Origin gets no
+      # allow-origin. X-User-Id is not a browser request header.
+      - name: cors
+        config:
+          origins:
+            - ^^http://localhost:5173$
+          methods:
+            - GET
+            - POST
+            - PUT
+            - PATCH
+            - DELETE
+            - OPTIONS
+          headers:
+            - Authorization
+            - Content-Type
+            - Accept
+          exposed_headers:
+            - Retry-After
+          credentials: false
+          preflight_continue: false
       - name: request-transformer
         config:
           remove:
@@ -207,6 +231,30 @@ services:
               end
               ngx.req.clear_header("X-Quota-Anon")
               ngx.req.clear_header("X-Quota-Auth")
+      # Priority 2000. preflight_continue false answers OPTIONS here, so a
+      # browser preflight does not reach the quota counter or the upstream.
+      # A single plain origin makes Kong 3.9 send that origin on every
+      # response. The extra ^ keeps a real match, so another Origin gets no
+      # allow-origin. X-User-Id is not a browser request header.
+      - name: cors
+        config:
+          origins:
+            - ^^http://localhost:5173$
+          methods:
+            - GET
+            - POST
+            - PUT
+            - PATCH
+            - DELETE
+            - OPTIONS
+          headers:
+            - Authorization
+            - Content-Type
+            - Accept
+          exposed_headers:
+            - Retry-After
+          credentials: false
+          preflight_continue: false
       - name: request-transformer
         config:
           remove:
