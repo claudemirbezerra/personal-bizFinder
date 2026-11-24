@@ -114,6 +114,8 @@ test/e2e-review:
 	@cd review-bizfinder && go test -tags=e2e ./internal/review/ -run TestE2E -count=1
 
 IMAGE_TAG ?= local
+# Local rehearsal registry (US4 adds the publish targets). Builds do not push here yet.
+IMAGE_REGISTRY ?= localhost:5000
 
 .PHONY: docker/build-business
 docker/build-business:

@@ -21,8 +21,8 @@ description: "Task list for the versioned image pipeline (story 09 CI/CD)"
 
 **Purpose**: Confirm the living baseline and the out-of-scope paid path before changing triggers
 
-- [ ] T001 Confirm `.github/workflows/publish-ecr.yml` stays `workflow_dispatch` only with no `pull_request` or `push` triggers, and do not edit that file in this feature (spec FR-014, research R8)
-- [ ] T002 [P] Confirm baseline inputs exist and stay the default check/build commands: `.github/workflows/business-ci.yml`, `.github/workflows/review-ci.yml`, `business-bizfinder/Dockerfile`, `review-bizfinder/Dockerfile`, `infra/migrate/Dockerfile`, and Makefile targets `test/integration`, `test/integration-review`, `test/e2e`, `test/e2e-review`, `docker/build-business`, `docker/build-review`, `docker/build-migrate`
+- [X] T001 Confirm `.github/workflows/publish-ecr.yml` stays `workflow_dispatch` only with no `pull_request` or `push` triggers, and do not edit that file in this feature (spec FR-014, research R8)
+- [X] T002 [P] Confirm baseline inputs exist and stay the default check/build commands: `.github/workflows/business-ci.yml`, `.github/workflows/review-ci.yml`, `business-bizfinder/Dockerfile`, `review-bizfinder/Dockerfile`, `infra/migrate/Dockerfile`, and Makefile targets `test/integration`, `test/integration-review`, `test/e2e`, `test/e2e-review`, `docker/build-business`, `docker/build-review`, `docker/build-migrate`
 
 **Checkpoint**: ECR workflow untouched. Existing job commands and Dockerfiles are the ones the plan will wire to PR/`main` events
 
@@ -34,8 +34,8 @@ description: "Task list for the versioned image pipeline (story 09 CI/CD)"
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete
 
-- [ ] T003 In `Makefile`, keep `IMAGE_TAG ?= local` and add `IMAGE_REGISTRY ?= localhost:5000` for the local rehearsal (research R6). Do not add registry up/down/publish targets yet (those are US4)
-- [ ] T004 Document the shared publish predicate that both CI files will use: push is allowed only when `(github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'`; every other event builds with `push: false`. Put a one-line comment above the existing `docker-build` job in `.github/workflows/business-ci.yml` and `.github/workflows/review-ci.yml` stating that rule (research R4, contracts/pipeline-images.md). Do not change `on:` triggers yet
+- [X] T003 In `Makefile`, keep `IMAGE_TAG ?= local` and add `IMAGE_REGISTRY ?= localhost:5000` for the local rehearsal (research R6). Do not add registry up/down/publish targets yet (those are US4)
+- [X] T004 Document the shared publish predicate that both CI files will use: push is allowed only when `(github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'`; every other event builds with `push: false`. Put a one-line comment above the existing `docker-build` job in `.github/workflows/business-ci.yml` and `.github/workflows/review-ci.yml` stating that rule (research R4, contracts/pipeline-images.md). Do not change `on:` triggers yet
 
 **Checkpoint**: Makefile has `IMAGE_REGISTRY`. Both workflow files still run only on `workflow_dispatch`, but the publish rule is written where implementers will apply it
 
