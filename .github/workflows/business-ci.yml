@@ -2,6 +2,11 @@ name: Business CI
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - "business-bizfinder/**"
+      - "infra/migrate/**"
+      - ".github/workflows/business-ci.yml"
 
 permissions:
   contents: read
