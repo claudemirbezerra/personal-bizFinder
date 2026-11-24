@@ -114,8 +114,11 @@ test/e2e-review:
 	@cd review-bizfinder && go test -tags=e2e ./internal/review/ -run TestE2E -count=1
 
 IMAGE_TAG ?= local
-# Local rehearsal registry (US4 adds the publish targets). Builds do not push here yet.
+# Local rehearsal registry. publish-local is the stand-in for a successful
+# default-branch publish. Skip it when checks failed. It does not log in to
+# ghcr.io and it does not call AWS.
 IMAGE_REGISTRY ?= localhost:5000
+LOCAL_REGISTRY_NAME ?= bizfinder-local-registry
 
 .PHONY: docker/build-business
 docker/build-business:
@@ -128,6 +131,24 @@ docker/build-review:
 .PHONY: docker/build-migrate
 docker/build-migrate:
 	docker build -f infra/migrate/Dockerfile -t migrate:$(IMAGE_TAG) infra/migrate
+
+.PHONY: docker/registry-up
+docker/registry-up:
+	-docker rm -f $(LOCAL_REGISTRY_NAME)
+	docker run -d --name $(LOCAL_REGISTRY_NAME) -p 5000:5000 registry:2
+
+.PHONY: docker/registry-down
+docker/registry-down:
+	docker rm -f $(LOCAL_REGISTRY_NAME)
+
+.PHONY: docker/publish-local
+docker/publish-local: docker/build-business docker/build-review docker/build-migrate
+	docker tag business:$(IMAGE_TAG) $(IMAGE_REGISTRY)/business:$(IMAGE_TAG)
+	docker tag review:$(IMAGE_TAG) $(IMAGE_REGISTRY)/review:$(IMAGE_TAG)
+	docker tag migrate:$(IMAGE_TAG) $(IMAGE_REGISTRY)/migrate:$(IMAGE_TAG)
+	docker push $(IMAGE_REGISTRY)/business:$(IMAGE_TAG)
+	docker push $(IMAGE_REGISTRY)/review:$(IMAGE_TAG)
+	docker push $(IMAGE_REGISTRY)/migrate:$(IMAGE_TAG)
 
 # Extra goal is the migration name: make migration create_reviews
 %:
