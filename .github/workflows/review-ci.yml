@@ -56,6 +56,7 @@ jobs:
       - name: Run end-to-end tests
         run: make test/e2e-review
 
+  # Publish only when (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'; every other event builds with push: false.
   docker-build:
     name: Build and push images
     needs: [test, integration, e2e]
