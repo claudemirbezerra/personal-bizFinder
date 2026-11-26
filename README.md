@@ -109,28 +109,42 @@ A migration `000004_seed` insere só os três negócios de demonstração. As pe
 
 # CI/CD
 
-[![Business CI](https://github.com/claudemirbezerra/personal-yelp/actions/workflows/business-ci.yml/badge.svg)](https://github.com/claudemirbezerra/personal-yelp/actions/workflows/business-ci.yml)
+[![Business CI](https://github.com/claudemirbezerra/personal-bizFinder/actions/workflows/business-ci.yml/badge.svg)](https://github.com/claudemirbezerra/personal-bizFinder/actions/workflows/business-ci.yml)
+[![Review CI](https://github.com/claudemirbezerra/personal-bizFinder/actions/workflows/review-ci.yml/badge.svg)](https://github.com/claudemirbezerra/personal-bizFinder/actions/workflows/review-ci.yml)
 
-Workflow: [`.github/workflows/business-ci.yml`](.github/workflows/business-ci.yml)
+Workflows: [`.github/workflows/business-ci.yml`](.github/workflows/business-ci.yml) e [`.github/workflows/review-ci.yml`](.github/workflows/review-ci.yml). Os dois sobem só com `workflow_dispatch`. Não há trigger de pull request nem de push.
 
-| Evento | Comportamento |
-|--------|----------------|
-| **Pull request** em `business-bizfinder/**` ou `infra/migrate/**` | unit, integration e e2e; build das imagens **sem** push |
-| **Push em `main`** (sem path filter) | mesmos testes; push de `business` e `migrate` para o GHCR com a mesma tag `${{ github.sha }}` |
+| Disparo | Comportamento |
+|---------|----------------|
+| **workflow_dispatch** em `main` | unit, integration e e2e; se passarem, publica as imagens desse workflow no GHCR com a tag `${{ github.sha }}` |
+| **workflow_dispatch** fora de `main` | os mesmos testes e o build, com `push: false` |
+| Pull request ou push | estes workflows não iniciam |
+
+Business CI publica `business` e `migrate`. Review CI publica `review`. Uma revisão só é implantável quando os dois workflows passaram e as três tags existem para a mesma SHA.
 
 Imagens GHCR (tag = SHA do commit):
 
 - `ghcr.io/<owner>/business:<sha>`
+- `ghcr.io/<owner>/review:<sha>`
 - `ghcr.io/<owner>/migrate:<sha>`
 
 Auth: só o `GITHUB_TOKEN` padrão do Actions, com `packages: write` no job de build/push. Nenhum secret extra.
 
-Builds locais (paridade com o CI):
+[`.github/workflows/publish-ecr.yml`](.github/workflows/publish-ecr.yml) é o caminho legado de ECR. Continua só em `workflow_dispatch` e não faz parte deste gate.
+
+Builds locais, sem login no GHCR e sem AWS. `IMAGE_TAG` padrão é `local`. `IMAGE_REGISTRY` padrão é `localhost:5000`.
 
 ```
 make docker/build-business
+make docker/build-review
 make docker/build-migrate
 ```
 
-Tag padrão `local` (`business:local`, `migrate:local`). Override: `make docker/build-business IMAGE_TAG=dev`.
+`make docker/publish-local` é o substituto local de uma publicação bem-sucedida: sobe as três imagens para `$(IMAGE_REGISTRY)/business|review|migrate:$(IMAGE_TAG)`. Pule esse alvo quando algum check falhar. O registry descartável:
+
+```
+make docker/registry-up
+make docker/publish-local IMAGE_TAG=local-proof
+make docker/registry-down
+```
 
