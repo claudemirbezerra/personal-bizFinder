@@ -41,3 +41,4 @@
   - A successful `main` update publishes business, review, and migration under the same commit identifier, with no path filter. A commit is deployable only when that pipeline succeeded and all three images exist.
   - Proof of the whole flow is a local container rehearsal. No paid runner, ECR, or billed registry is required, and the rehearsal must not push to GHCR.
   - The legacy ECR workflow is left untouched and is not a required check.
+- Implementation note (2026-11-26): the living workflows stayed on `workflow_dispatch` only. Pull-request path filters and a `push` to `main` were not added. A manual dispatch on `refs/heads/main` can publish `business` and `migrate` from Business CI and `review` from Review CI, using `secrets.GITHUB_TOKEN` with `packages: write`. No registry password, cloud key, or token was committed. The local proof pushes only to `localhost:5000`.

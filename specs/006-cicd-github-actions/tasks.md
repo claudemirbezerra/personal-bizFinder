@@ -107,9 +107,9 @@ description: "Task list for the versioned image pipeline (story 09 CI/CD)"
 
 **Purpose**: Align docs with the finished YAML and close the feature checklist
 
-- [ ] T015 [P] Re-read `.github/workflows/business-ci.yml`, `.github/workflows/review-ci.yml`, and `.github/workflows/publish-ecr.yml` against [contracts/pipeline-images.md](./contracts/pipeline-images.md): PR paths, no path filter on `main`, three image ownership rules, ECR still dispatch-only
-- [ ] T016 [P] Update `stories/09-cicd-github-actions.md` acceptance checkboxes or a short note only if they still contradict the living workflows (Spec Kit artifacts remain source of truth; do not rewrite the whole story)
-- [ ] T017 Mark completed items in `specs/006-cicd-github-actions/checklists/requirements.md` notes if implement changed any assumption, and confirm no secrets were committed
+- [X] T015 [P] Re-read `.github/workflows/business-ci.yml`, `.github/workflows/review-ci.yml`, and `.github/workflows/publish-ecr.yml` against [contracts/pipeline-images.md](./contracts/pipeline-images.md): PR paths, no path filter on `main`, three image ownership rules, ECR still dispatch-only
+- [X] T016 [P] Update `stories/09-cicd-github-actions.md` acceptance checkboxes or a short note only if they still contradict the living workflows (Spec Kit artifacts remain source of truth; do not rewrite the whole story)
+- [X] T017 Mark completed items in `specs/006-cicd-github-actions/checklists/requirements.md` notes if implement changed any assumption, and confirm no secrets were committed
 
 ---
 
