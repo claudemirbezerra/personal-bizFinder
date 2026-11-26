@@ -58,6 +58,10 @@ Começar **assim que o business service tiver o primeiro endpoint**. Padrão de 
 - [ ] Workflow falha se testes falharem.
 - [ ] Documentação de secrets e como rodar localmente o mesmo Dockerfile.
 
+## Nota de implementação (2026-11-26)
+
+Os workflows vivos disparam só em `workflow_dispatch`. Não há `pull_request` nem `push`. Um dispatch manual em `refs/heads/main` publica no GHCR com `GITHUB_TOKEN`: Business CI publica `business` e `migrate`, Review CI publica `review`. Os critérios acima que falam de pull request e de merge em `main` continuam sendo o texto original da story; o YAML atual não faz isso. A prova sem conta paga é `make docker/registry-up`, `make docker/publish-local` e `make docker/registry-down`. `publish-ecr.yml` segue manual e fora do gate. A spec em `specs/006-cicd-github-actions/` permanece a fonte da especificação.
+
 ## Definition of Done
 
 Esteira verde no business service; template reutilizável para os outros serviços; artefato no GHCR pronto para o minikube (story 10).
