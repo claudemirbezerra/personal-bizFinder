@@ -14,6 +14,7 @@ image:
   pullSecret: ""
 
 storageClass: standard
+storageSize: 1Gi
 
 ingress:
   className: nginx
