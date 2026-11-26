@@ -6,7 +6,7 @@
 
 **Status**: Draft
 
-**Input**: User description: "Especificar a story `stories/10-minikube-k8s.md`. Não subir nada que gere cobrança. Se a prova do fluxo precisar de infraestrutura paga, validar no cluster local gratuito que já está em execução. No fim, abrir branch e pull request."
+**Input**: User description: "Especificar a story `stories/10-minikube-k8s.md`. Não subir nada que gere cobrança. Se a prova do fluxo precisar de infraestrutura paga, validar no cluster local gratuito que já está em execução. Se algum passo precisar de um elemento no formato AWS, usar um substituto local gratuito que o cluster alcance. No fim, abrir branch e pull request."
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -71,7 +71,7 @@ A developer who was not part of the install can start the cluster, or use one th
 
 **Why this priority**: The cluster is a practice environment. Without the runbook, the first install is not repeatable, and the boundary with the fast path and with a future cloud stays tribal knowledge.
 
-**Independent Test**: Using only the cluster runbook, find the start steps, the already-running path, the upgrade command, the entry address, the startup-task logs, dirty recovery, the fast-path boundary, and teardown. Follow teardown and confirm no paid resource remains, because none was created.
+**Independent Test**: Using only the cluster runbook, find the start steps, the already-running path, the upgrade command, the entry address, the startup-task logs, dirty recovery, the fast-path boundary, teardown, and the rule for a local stand-in of a cloud API. Follow teardown and confirm no paid resource remains, because none was created. Confirm the default install does not require that stand-in.
 
 **Acceptance Scenarios**:
 
@@ -79,6 +79,8 @@ A developer who was not part of the install can start the cluster, or use one th
 2. **Given** the fast day-to-day path, **When** the developer reads the runbook, **Then** it states that the fast path stays the daily loop, that change capture stays on the fast path for this feature, and that the search store is an optional profile rather than part of the default install.
 3. **Given** the runbook's future-cloud note, **When** the developer reads it, **Then** it says the same package is reused by changing image source, entry class, and storage class, and that this feature does not deliver that cloud.
 4. **Given** a successful install, **When** the developer deletes the local cluster as the runbook describes, **Then** the lab cluster is gone and no paid cloud resource was created along the way.
+5. **Given** a proof step that cannot be shown without a cloud API, **When** the developer follows the runbook, **Then** a free local stand-in serves that API, workloads on the cluster can call it, and no paid cloud account is used.
+6. **Given** no proof step needs a cloud API, **When** the developer runs the default install, **Then** the local stand-in stays off and the install still succeeds.
 
 ---
 
@@ -99,6 +101,8 @@ A developer who was not part of the install can start the cluster, or use one th
 - The optional metrics add-on is absent: the install still succeeds.
 - Local sample data that already ships with the migrations is applied on this local lab. This feature does not add a separate production seed policy.
 - A dedicated ready signal does not exist yet: services withhold traffic until the existing health signal passes. When a dedicated ready signal exists, that signal is the one that gates traffic.
+- A proof step would call a real cloud API: the free local stand-in serves that API and the cluster can reach it. The step fails closed when the stand-in is required and is not running. It does not fall through to a real cloud account.
+- No proof step needs a cloud API: the default install succeeds with the stand-in left off.
 
 ## Requirements *(mandatory)*
 
@@ -124,6 +128,7 @@ A developer who was not part of the install can start the cluster, or use one th
 - **FR-018**: The runbook MUST state that the fast path remains the day-to-day loop, that change capture stays on the fast path for this feature, that the search store is an optional profile, and that a future paid cloud reuses the same package by changing image source, entry class, and storage class.
 - **FR-019**: The package MUST allow image source, entry class, and storage class to change without rewriting the workloads. This feature MUST NOT provision a cloud network, a managed cluster, a managed database, a managed cache, a paid registry, or a cloud login.
 - **FR-020**: An optional metrics add-on, an optional remote dry-run of the package, and an optional separate address for the identity admin screen are not required for acceptance. If the identity admin screen is exposed, it MUST NOT change the issuer the entry already trusts, and the public entry's own admin interface MUST stay off the public door.
+- **FR-021**: The default install MUST NOT depend on a cloud API. If a proof step of this feature cannot be shown without a cloud API, that API MUST be served by a free local stand-in that workloads on the cluster can call. The stand-in MUST NOT be a paid product, a paid tier, or a real cloud account. The runbook MUST say when the stand-in is required and how the cluster reaches it. When no step needs that API, the stand-in MUST stay off.
 
 ### Key Entities
 
@@ -135,6 +140,7 @@ A developer who was not part of the install can start the cluster, or use one th
 - **Search store**: The optional read model. It is a profile, not part of the default install. Change capture that fills it stays on the fast path for this feature.
 - **Public entry**: The only public door to the domain services. It keeps the configuration the lab already uses.
 - **Identity**: The existing sign-in service, reachable at the issuer the public entry already trusts, with its own database on the shared instance.
+- **Local cloud stand-in**: A free local substitute for a cloud API, used only when a proof step would otherwise need that API. Workloads on the cluster can call it. It is off for the default install.
 
 ## Success Criteria *(mandatory)*
 
@@ -146,6 +152,7 @@ A developer who was not part of the install can start the cluster, or use one th
 - **SC-004**: A developer with no registry login can load one revision's business, review, and migration packages into the local cluster and complete the SC-001 proof without contacting a paid registry.
 - **SC-005**: From the cluster runbook, a developer can find start, upgrade, the entry address, startup-task logs, dirty recovery, the fast-path boundary, and teardown in under 2 minutes per topic.
 - **SC-006**: The whole proof, including teardown, creates zero paid cloud resources. The future-cloud note is present in the runbook and is not something the developer has to run.
+- **SC-007**: The default install succeeds with the local cloud stand-in left off. If a proof step uses that stand-in, every call in that step stays on the stand-in, the cluster can reach it, and the step still creates zero paid cloud resources.
 
 ## Assumptions
 
@@ -167,3 +174,4 @@ A developer who was not part of the install can start the cluster, or use one th
 - The public-read proof is a read the entry already exposes without sign-in. This feature does not reopen search, ranking, review, or sign-in behavior specified elsewhere. It proves those doors come up on the cluster.
 - The frontend and the observability profile stay out of this package. Health and readiness probes are in scope; the metrics stack is not.
 - Acceptance MUST NOT require a paid runner, a paid registry, ECR, EKS, or any billed cloud resource. Deleting the local cluster (`minikube delete` in the runbook) removes only the local lab.
+- A cloud API is not part of the default install. Postgres, Redis, the optional search store, the public entry, and identity already cover story 10. If planning finds a proof step that would otherwise call AWS (for example a registry, a secret store, or an object store), that step uses LocalStack Community on the developer machine, reachable from the minikube workloads. LocalStack Cloud, LocalStack Pro, and a real AWS account stay out. The runbook records the endpoint the cluster uses and the fact that the stand-in stays off when nothing needs it. No LocalStack license key is committed.

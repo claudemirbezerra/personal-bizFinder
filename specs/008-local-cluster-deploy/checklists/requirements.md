@@ -32,7 +32,8 @@
 ## Notes
 
 - Validation iteration 1 (2026-11-26): passed. User stories cover the first install on an empty database, a failed upgrade that keeps the previous revision, one revision identifier with a no-login local proof, and the runbook. FR-001 through FR-020 each map to a scenario or success criterion. No `[NEEDS CLARIFICATION]` markers.
-- Minikube, Helm, GHCR, Postgres, Redis, Elasticsearch, Kong, Keycloak, hook weights, and the future EKS note stay in Assumptions. Requirements and success criteria speak in outcomes (free local cluster, startup tasks, revision identifier, public read, no paid account). Planning chooses chart layout.
+- Validation iteration 2 (2026-11-26): passed after adding the free local cloud stand-in. FR-021 maps to User Story 4 scenarios 5 and 6, the two new edge cases, and SC-007. The default install still does not depend on it. The product name stays in Assumptions.
+- Minikube, Helm, GHCR, Postgres, Redis, Elasticsearch, Kong, Keycloak, LocalStack, hook weights, and the future EKS note stay in Assumptions. Requirements and success criteria speak in outcomes (free local cluster, startup tasks, revision identifier, public read, local cloud stand-in, no paid account). Planning chooses chart layout.
 - Defaults chosen without a follow-up question, because the story, the constitution, spec 005, spec 006, and the no-charge constraint already fix them:
   - The lab space name is `bizfinder`. The story also allowed `dev`.
   - The search store is an optional profile. Change capture stays on the fast path. Neither blocks the default install.
@@ -42,3 +43,4 @@
   - The developer may already have the local cluster running. The runbook covers that path as well as a fresh start.
   - Story 12 is not a dependency. The existing health signal gates traffic until a dedicated ready signal exists.
   - Local sample data that already ships with the migrations is applied. There is no separate production seed in this feature.
+  - A cloud API is off the default install. If a proof step needs one, the stand-in is free LocalStack Community, reachable from the local cluster. A paid tier and a real cloud account stay out.
