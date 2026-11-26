@@ -1,0 +1,48 @@
+# Non-secret defaults for the bizfinder chart.
+# Passwords stay empty here. make k8s/deploy injects them with --set-string
+# from the gitignored root .env. Do not commit a real password or a JWT secret.
+
+workloads:
+  apps: true
+
+image:
+  # Empty registry selects the local names business:<tag>, review:<tag>, migrate:<tag>.
+  registry: ""
+  tag: local
+  pullPolicy: IfNotPresent
+  # Name of a pull secret created outside git. Empty renders no imagePullSecrets.
+  pullSecret: ""
+
+storageClass: standard
+
+ingress:
+  className: nginx
+
+search:
+  enabled: false
+
+localstack:
+  enabled: false
+
+jobs:
+  failMigration: false
+
+probe:
+  readyPath: /health
+
+# Official tags match infra/docker-compose.yml. Elasticsearch is unused while search.enabled is false.
+images:
+  postgres: "postgres:16.3"
+  redis: "redis:7-alpine"
+  kong: "kong:3.9.0"
+  keycloak: "quay.io/keycloak/keycloak:26.8.2"
+  elasticsearch: "docker.elastic.co/elasticsearch/elasticsearch:8.19.0"
+
+# Empty on purpose. DATABASE_URL is built in the Secret template, not stored here.
+secrets:
+  postgresUser: ""
+  postgresPassword: ""
+  postgresDb: ""
+  kcBootstrapAdminUsername: ""
+  kcBootstrapAdminPassword: ""
+  keycloakDbPassword: ""

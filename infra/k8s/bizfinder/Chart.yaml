@@ -1,0 +1,6 @@
+apiVersion: v2
+name: bizfinder
+description: Local cluster install for the BizFinder lab
+type: application
+version: 0.1.0
+appVersion: "local"

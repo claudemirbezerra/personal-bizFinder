@@ -21,9 +21,9 @@ description: "Task list for the free local cluster deploy (story 10)"
 
 **Purpose**: Create the chart skeleton and the non-secret defaults every template reads
 
-- [ ] T001 Create `infra/k8s/bizfinder/Chart.yaml` with `apiVersion: v2`, `name: bizfinder`, `type: application`, `version: 0.1.0`, `appVersion: "local"` (plan.md project structure)
-- [ ] T002 Create `infra/k8s/bizfinder/values.yaml` with empty secret fields and these defaults, and no password values: `workloads.apps: true`, `image.registry: ""`, `image.tag: local`, `image.pullPolicy: IfNotPresent`, `image.pullSecret: ""`, `storageClass: standard`, `ingress.className: nginx`, `search.enabled: false`, `localstack.enabled: false`, `jobs.failMigration: false`, `probe.readyPath: /health`, images `postgres:16.3`, `redis:7-alpine`, `kong:3.9.0`, `quay.io/keycloak/keycloak:26.8.2`, `docker.elastic.co/elasticsearch/elasticsearch:8.19.0` (data-model.md swappable settings; research R3, R6, R7)
-- [ ] T003 [P] Create `infra/k8s/bizfinder/templates/_helpers.tpl` defining the image reference: empty `image.registry` yields `<name>:<image.tag>`, otherwise `<image.registry>/<name>:<image.tag>`, for names `business`, `review`, and `migrate` (data-model.md revision identifier)
+- [X] T001 Create `infra/k8s/bizfinder/Chart.yaml` with `apiVersion: v2`, `name: bizfinder`, `type: application`, `version: 0.1.0`, `appVersion: "local"` (plan.md project structure)
+- [X] T002 Create `infra/k8s/bizfinder/values.yaml` with empty secret fields and these defaults, and no password values: `workloads.apps: true`, `image.registry: ""`, `image.tag: local`, `image.pullPolicy: IfNotPresent`, `image.pullSecret: ""`, `storageClass: standard`, `ingress.className: nginx`, `search.enabled: false`, `localstack.enabled: false`, `jobs.failMigration: false`, `probe.readyPath: /health`, images `postgres:16.3`, `redis:7-alpine`, `kong:3.9.0`, `quay.io/keycloak/keycloak:26.8.2`, `docker.elastic.co/elasticsearch/elasticsearch:8.19.0` (data-model.md swappable settings; research R3, R6, R7)
+- [X] T003 [P] Create `infra/k8s/bizfinder/templates/_helpers.tpl` defining the image reference: empty `image.registry` yields `<name>:<image.tag>`, otherwise `<image.registry>/<name>:<image.tag>`, for names `business`, `review`, and `migrate` (data-model.md revision identifier)
 
 **Checkpoint**: Chart exists. `values.yaml` has empty passwords. Official image tags match Compose
 
