@@ -39,7 +39,11 @@ images:
   keycloak: "quay.io/keycloak/keycloak:26.8.2"
   elasticsearch: "docker.elastic.co/elasticsearch/elasticsearch:8.19.0"
 
-# Empty on purpose. DATABASE_URL is built in the Secret template, not stored here.
+# Empty on purpose. make k8s/deploy passes these with --set-string on both Helm
+# calls. Postgres refuses to initialize when POSTGRES_PASSWORD is empty, and the
+# chart must not store a password or switch the database to trust auth.
+# keycloakDbPassword is optional: an empty value copies postgresPassword into
+# KEYCLOAK_DB_PASSWORD. Set it only to give the keycloak role a different password.
 secrets:
   postgresUser: ""
   postgresPassword: ""
