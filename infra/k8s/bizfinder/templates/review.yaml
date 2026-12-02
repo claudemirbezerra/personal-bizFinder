@@ -36,6 +36,10 @@ spec:
         app.kubernetes.io/name: review
         app.kubernetes.io/instance: {{ .Release.Name }}
     spec:
+      {{- if .Values.image.pullSecret }}
+      imagePullSecrets:
+        - name: {{ .Values.image.pullSecret | quote }}
+      {{- end }}
       containers:
         - name: review
           image: {{ include "bizfinder.image" (dict "name" "review" "root" .) | quote }}

@@ -151,9 +151,27 @@ docker/publish-local: docker/build-business docker/build-review docker/build-mig
 	docker push $(IMAGE_REGISTRY)/review:$(IMAGE_TAG)
 	docker push $(IMAGE_REGISTRY)/migrate:$(IMAGE_TAG)
 
+# Loads the one TAG into minikube. Builds use IMAGE_TAG, so this target sets it
+# from TAG. Empty chart image.registry is the only path that runs this.
+# Does not log in, call AWS, or push to ghcr.io.
+.PHONY: k8s/load
+k8s/load: IMAGE_TAG = $(TAG)
+k8s/load: docker/build-business docker/build-review docker/build-migrate
+	minikube image load business:$(TAG)
+	minikube image load review:$(TAG)
+	minikube image load migrate:$(TAG)
+
+# Chart image.registry. Empty loads the three local tags. A non-empty value
+# (for example ghcr.io/<owner>) skips the load and is passed to Helm.
+K8S_REGISTRY ?=
+
+ifeq ($(K8S_REGISTRY),)
+k8s/deploy: k8s/load
+endif
+
 # First install waits for Postgres before any app pod exists. A later deploy skips
 # that call: rendering apps=false again would delete the serving Deployments.
-# Does not log in to a registry and does not call AWS. Image load is a later target.
+# Does not log in to a registry and does not call AWS.
 # Helm's comma escape is built at runtime: a backslash written in the recipe is
 # eaten once when Windows make wraps it in sh -c "...".
 .PHONY: k8s/deploy
@@ -181,6 +199,10 @@ k8s/deploy:
 	if [ "$(JOBS_FAIL_MIGRATION)" = "true" ]; then \
 		fail_set="--set jobs.failMigration=true"; \
 	fi; \
+	registry_set=""; \
+	if [ -n "$(K8S_REGISTRY)" ]; then \
+		registry_set="--set-string image.registry=$(K8S_REGISTRY)"; \
+	fi; \
 	kubectl create namespace bizfinder --dry-run=client -o yaml | kubectl apply -f -; \
 	kubectl create configmap kong-declarative --namespace bizfinder --from-file=infra/kong/kong.yml --dry-run=client -o yaml | kubectl apply -f -; \
 	kubectl create configmap keycloak-realm --namespace bizfinder --from-file=infra/keycloak/bizfinder-realm.json --dry-run=client -o yaml | kubectl apply -f -; \
@@ -205,6 +227,7 @@ k8s/deploy:
 		--set-string secrets.kcBootstrapAdminUsername="$$kc_user" \
 		--set-string secrets.kcBootstrapAdminPassword="$$kc_password" \
 		$$fail_set \
+		$$registry_set \
 		--wait --timeout 15m
 
 # Clears a dirty schema_migrations row with the migrate image already loaded

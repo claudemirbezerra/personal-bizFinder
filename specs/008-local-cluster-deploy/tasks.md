@@ -90,9 +90,9 @@ description: "Task list for the free local cluster deploy (story 10)"
 
 ### Implementation for User Story 3
 
-- [ ] T020 [US3] In `Makefile`, add `k8s/load` depending on `docker/build-business`, `docker/build-review`, and `docker/build-migrate` for `TAG` (default `local`, same value as `IMAGE_TAG` for those builds). It runs `minikube image load` for `business:$(TAG)`, `review:$(TAG)`, and `migrate:$(TAG)`. `k8s/deploy` depends on `k8s/load` only when `image.registry` is empty. Never run `docker login`, `aws`, or a push to `ghcr.io` (research R6, contracts/cluster-deploy.md revision)
-- [ ] T021 [P] [US3] In `infra/k8s/bizfinder/templates/business.yaml`, `infra/k8s/bizfinder/templates/review.yaml`, and `infra/k8s/bizfinder/templates/migrate-job.yaml`, render `imagePullSecrets` only when `image.pullSecret` is non-empty. `image.pullPolicy` stays `IfNotPresent`. Empty `image.pullSecret` in `values.yaml` must not create a pull secret (data-model.md pull rule)
-- [ ] T022 [US3] Run `make k8s/deploy TAG=local` and confirm the log shows `minikube image load` for all three tags and no registry login. `curl -fsS http://127.0.0.1/api/businesses` still returns HTTP 200 (quickstart.md section 1)
+- [X] T020 [US3] In `Makefile`, add `k8s/load` depending on `docker/build-business`, `docker/build-review`, and `docker/build-migrate` for `TAG` (default `local`, same value as `IMAGE_TAG` for those builds). It runs `minikube image load` for `business:$(TAG)`, `review:$(TAG)`, and `migrate:$(TAG)`. `k8s/deploy` depends on `k8s/load` only when `image.registry` is empty. Never run `docker login`, `aws`, or a push to `ghcr.io` (research R6, contracts/cluster-deploy.md revision)
+- [X] T021 [P] [US3] In `infra/k8s/bizfinder/templates/business.yaml`, `infra/k8s/bizfinder/templates/review.yaml`, and `infra/k8s/bizfinder/templates/migrate-job.yaml`, render `imagePullSecrets` only when `image.pullSecret` is non-empty. `image.pullPolicy` stays `IfNotPresent`. Empty `image.pullSecret` in `values.yaml` must not create a pull secret (data-model.md pull rule)
+- [X] T022 [US3] Run `make k8s/deploy TAG=local` and confirm the log shows `minikube image load` for all three tags and no registry login. `curl -fsS http://127.0.0.1/api/businesses` still returns HTTP 200 (quickstart.md section 1)
 
 **Checkpoint**: One tag is loaded locally. The deploy command does not need a registry
 
