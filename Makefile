@@ -114,6 +114,7 @@ test/e2e-review:
 	@cd review-bizfinder && go test -tags=e2e ./internal/review/ -run TestE2E -count=1
 
 IMAGE_TAG ?= local
+TAG ?= local
 # Local rehearsal registry. publish-local is the stand-in for a successful
 # default-branch publish. Skip it when checks failed. It does not log in to
 # ghcr.io and it does not call AWS.
@@ -149,6 +150,43 @@ docker/publish-local: docker/build-business docker/build-review docker/build-mig
 	docker push $(IMAGE_REGISTRY)/business:$(IMAGE_TAG)
 	docker push $(IMAGE_REGISTRY)/review:$(IMAGE_TAG)
 	docker push $(IMAGE_REGISTRY)/migrate:$(IMAGE_TAG)
+
+# Installs data first, then the app release. Passwords come from .env on both Helm calls.
+# Does not log in to a registry and does not call AWS. Image load is a later target.
+.PHONY: k8s/deploy
+k8s/deploy:
+	@$(LOAD_ENV); \
+	if [ -z "$${POSTGRES_USER}" ] || [ -z "$${POSTGRES_PASSWORD}" ] || [ -z "$${POSTGRES_DB}" ] || [ -z "$${KC_BOOTSTRAP_ADMIN_USERNAME}" ] || [ -z "$${KC_BOOTSTRAP_ADMIN_PASSWORD}" ]; then \
+		echo "k8s/deploy requires POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB, KC_BOOTSTRAP_ADMIN_USERNAME, and KC_BOOTSTRAP_ADMIN_PASSWORD in .env" >&2; \
+		exit 1; \
+	fi; \
+	set -euo pipefail; \
+	helm_escape() { printf '%s' "$$1" | sed -e 's/\\/\\\\/g' -e 's/,/\\,/g'; }; \
+	pg_user=$$(helm_escape "$$POSTGRES_USER"); \
+	pg_password=$$(helm_escape "$$POSTGRES_PASSWORD"); \
+	pg_db=$$(helm_escape "$$POSTGRES_DB"); \
+	kc_user=$$(helm_escape "$$KC_BOOTSTRAP_ADMIN_USERNAME"); \
+	kc_password=$$(helm_escape "$$KC_BOOTSTRAP_ADMIN_PASSWORD"); \
+	kubectl create namespace bizfinder --dry-run=client -o yaml | kubectl apply -f -; \
+	kubectl create configmap kong-declarative --namespace bizfinder --from-file=infra/kong/kong.yml --dry-run=client -o yaml | kubectl apply -f -; \
+	kubectl create configmap keycloak-realm --namespace bizfinder --from-file=infra/keycloak/bizfinder-realm.json --dry-run=client -o yaml | kubectl apply -f -; \
+	helm upgrade --install bizfinder infra/k8s/bizfinder --namespace bizfinder --create-namespace \
+		--set workloads.apps=false \
+		--set-string secrets.postgresUser="$$pg_user" \
+		--set-string secrets.postgresPassword="$$pg_password" \
+		--set-string secrets.postgresDb="$$pg_db" \
+		--set-string secrets.kcBootstrapAdminUsername="$$kc_user" \
+		--set-string secrets.kcBootstrapAdminPassword="$$kc_password" \
+		--wait --timeout 15m; \
+	helm upgrade --install bizfinder infra/k8s/bizfinder --namespace bizfinder --create-namespace \
+		--set workloads.apps=true \
+		--set-string image.tag="$(TAG)" \
+		--set-string secrets.postgresUser="$$pg_user" \
+		--set-string secrets.postgresPassword="$$pg_password" \
+		--set-string secrets.postgresDb="$$pg_db" \
+		--set-string secrets.kcBootstrapAdminUsername="$$kc_user" \
+		--set-string secrets.kcBootstrapAdminPassword="$$kc_password" \
+		--wait --timeout 15m
 
 # Extra goal is the migration name: make migration create_reviews
 %:

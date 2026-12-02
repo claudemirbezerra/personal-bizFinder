@@ -1,0 +1,82 @@
+{{- if .Values.workloads.apps }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: review
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/name: review
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  selector:
+    app.kubernetes.io/name: review
+    app.kubernetes.io/instance: {{ .Release.Name }}
+  ports:
+    - name: http
+      port: 8081
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: review
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/name: review
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: review
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: review
+        app.kubernetes.io/instance: {{ .Release.Name }}
+    spec:
+      containers:
+        - name: review
+          image: {{ include "bizfinder.image" (dict "name" "review" "root" .) | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy | quote }}
+          ports:
+            - name: http
+              containerPort: 8081
+          env:
+            - name: HTTP_PORT
+              value: "8081"
+            - name: DB_HOST_POSTGRES_WRITE
+              value: db
+            - name: DB_HOST_POSTGRES_READ
+              value: db
+            - name: REDIS_URL
+              value: redis://redis:6379/0
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: bizfinder-env
+                  key: DATABASE_URL
+            - name: ELASTICSEARCH_URL
+              {{- if .Values.search.enabled }}
+              value: http://elasticsearch:9200
+              {{- else }}
+              value: ""
+              {{- end }}
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.probe.readyPath | quote }}
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 6
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.probe.readyPath | quote }}
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 6
+{{- end }}
