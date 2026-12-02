@@ -154,6 +154,8 @@ docker/publish-local: docker/build-business docker/build-review docker/build-mig
 # First install waits for Postgres before any app pod exists. A later deploy skips
 # that call: rendering apps=false again would delete the serving Deployments.
 # Does not log in to a registry and does not call AWS. Image load is a later target.
+# Helm's comma escape is built at runtime: a backslash written in the recipe is
+# eaten once when Windows make wraps it in sh -c "...".
 .PHONY: k8s/deploy
 k8s/deploy:
 	@$(LOAD_ENV); \
@@ -162,13 +164,23 @@ k8s/deploy:
 		exit 1; \
 	fi; \
 	set -euo pipefail; \
-	helm_escape() { printf '%s' "$$1" | sed -e 's/\\/\\\\/g' -e 's/,/\\,/g'; }; \
+	helm_escape() { \
+		value="$$1"; \
+		slash=$$(awk 'BEGIN{printf "%c", 92}'); \
+		value=$${value//"$$slash"/"$$slash$$slash"}; \
+		value=$${value//,/$$slash,}; \
+		printf '%s' "$$value"; \
+	}; \
 	pg_user=$$(helm_escape "$$POSTGRES_USER"); \
 	pg_password=$$(helm_escape "$$POSTGRES_PASSWORD"); \
 	pg_db=$$(helm_escape "$$POSTGRES_DB"); \
 	kc_user=$$(helm_escape "$$KC_BOOTSTRAP_ADMIN_USERNAME"); \
 	kc_password=$$(helm_escape "$$KC_BOOTSTRAP_ADMIN_PASSWORD"); \
 	kong_sum=$$(sha256sum infra/kong/kong.yml | awk '{print $$1}'); \
+	fail_set=""; \
+	if [ "$(JOBS_FAIL_MIGRATION)" = "true" ]; then \
+		fail_set="--set jobs.failMigration=true"; \
+	fi; \
 	kubectl create namespace bizfinder --dry-run=client -o yaml | kubectl apply -f -; \
 	kubectl create configmap kong-declarative --namespace bizfinder --from-file=infra/kong/kong.yml --dry-run=client -o yaml | kubectl apply -f -; \
 	kubectl create configmap keycloak-realm --namespace bizfinder --from-file=infra/keycloak/bizfinder-realm.json --dry-run=client -o yaml | kubectl apply -f -; \
@@ -192,7 +204,26 @@ k8s/deploy:
 		--set-string secrets.postgresDb="$$pg_db" \
 		--set-string secrets.kcBootstrapAdminUsername="$$kc_user" \
 		--set-string secrets.kcBootstrapAdminPassword="$$kc_password" \
+		$$fail_set \
 		--wait --timeout 15m
+
+# Clears a dirty schema_migrations row with the migrate image already loaded
+# in the cluster. Updates that table only: no DROP DATABASE and no namespace delete.
+.PHONY: k8s/migrate-force
+k8s/migrate-force:
+	@if [ -z "$(VERSION)" ]; then echo "Usage: make k8s/migrate-force VERSION=<n> [TAG=<revision>]"; exit 1; fi
+	@case "$(VERSION)" in \
+		*[!0-9]*) echo "VERSION must be a non-negative integer"; exit 1 ;; \
+	esac
+	@kubectl delete pod migrate-force --namespace bizfinder --ignore-not-found
+	@kubectl run migrate-force \
+		--namespace bizfinder \
+		--restart=Never \
+		--image="migrate:$(TAG)" \
+		--image-pull-policy=IfNotPresent \
+		--rm \
+		--attach \
+		--overrides='{"spec":{"containers":[{"name":"migrate-force","image":"migrate:$(TAG)","imagePullPolicy":"IfNotPresent","command":["/bin/sh","-c","migrate -path /migrations -database \"$$DATABASE_URL\" force $(VERSION)"],"env":[{"name":"DATABASE_URL","valueFrom":{"secretKeyRef":{"name":"bizfinder-env","key":"DATABASE_URL"}}}]}]}}'
 
 # Extra goal is the migration name: make migration create_reviews
 %:
