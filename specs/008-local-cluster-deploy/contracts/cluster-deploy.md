@@ -19,7 +19,7 @@ make k8s/deploy TAG=<revision>
 
 A raw first `helm upgrade --install` that already enables apps is not the supported path: the `pre-install` hooks would run before Postgres exists.
 
-Passwords are read from `.env` and passed as `--set-string`. They are not written to the chart.
+Passwords are read from `.env` and passed as `--set-string` on both Helm calls. The data call needs them: Postgres rejects an empty `POSTGRES_PASSWORD` while initializing. They are not written to the chart. `KEYCLOAK_DB_PASSWORD` is a separate Secret key. When `secrets.keycloakDbPassword` is empty, that key copies `POSTGRES_PASSWORD`.
 
 ## Revision
 
