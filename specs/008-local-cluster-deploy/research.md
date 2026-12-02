@@ -7,7 +7,7 @@
 1. `--set workloads.apps=false` and wait until Postgres is ready. This creates Secrets, Postgres, and Redis (and Elasticsearch only when `search.enabled=true`). No hook Jobs and no domain Deployments.
 2. `--set workloads.apps=true` with the same tag. The release already exists, so Helm runs `pre-upgrade` hooks and only then updates Deployments.
 
-The data call runs only when release `bizfinder` is not installed yet. Repeating it later would render the chart without the Deployments, and Helm would delete the serving pods before the migration hook can fail closed.
+The data call runs only when release `bizfinder` is not installed yet. Repeating it later would render the chart without the Deployments, and Helm would delete the serving pods before the migration hook can fail closed. Before the apps upgrade, the command waits until StatefulSet `db` is Ready. Helm `--wait` on that upgrade starts only after the pre-upgrade hooks, and bootstrap has one retry, so a restarting database would fail the hook inside the 15 minute budget.
 
 **Rationale**: Spec FR-015 asks for one documented command. Story 10’s Jobs are `pre-install,pre-upgrade` hooks. A Helm `pre-install` hook runs before any normal resource of that release exists, so a bootstrap Job cannot reach a Postgres defined in the same first install. A second call is an upgrade: Postgres is already Ready, `pre-upgrade` runs the hooks, and a hook failure aborts the upgrade before Deployments change. That is the spec’s failed-upgrade rule (FR-011). `helm uninstall` still tracks Postgres because it is a normal resource, not a hook.
 

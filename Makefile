@@ -182,6 +182,7 @@ k8s/deploy:
 			--set-string secrets.kcBootstrapAdminPassword="$$kc_password" \
 			--wait --timeout 15m; \
 	fi; \
+	kubectl rollout status statefulset/db --namespace bizfinder --timeout=15m; \
 	helm upgrade --install bizfinder infra/k8s/bizfinder --namespace bizfinder --create-namespace \
 		--set workloads.apps=true \
 		--set-string image.tag="$(TAG)" \

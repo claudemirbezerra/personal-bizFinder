@@ -15,7 +15,7 @@ make k8s/deploy TAG=<revision>
 1. Builds `business`, `review`, and `migrate` for that tag if `image.registry` is empty, then `minikube image load`s the three images.
 2. Applies ConfigMaps from `infra/kong/kong.yml` and `infra/keycloak/bizfinder-realm.json` into namespace `bizfinder`.
 3. When release `bizfinder` is not installed yet, `helm upgrade --install bizfinder infra/k8s/bizfinder -n bizfinder --create-namespace` with apps disabled, and waits until Postgres is ready. A later deploy skips this call so Helm does not delete the serving Deployments.
-4. Runs the upgrade with apps enabled. Hooks run, then Deployments roll. The Kong pod template carries the sha256 of `infra/kong/kong.yml`, so a changed declarative file rolls Kong. The realm file is not a rollout trigger: startup import skips a realm that already exists.
+4. Waits until StatefulSet `db` is Ready, without rendering apps disabled, then runs the upgrade with apps enabled. Hooks run, then Deployments roll. The Kong pod template carries the sha256 of `infra/kong/kong.yml`, so a changed declarative file rolls Kong. The realm file is not a rollout trigger: startup import skips a realm that already exists.
 
 A raw first `helm upgrade --install` that already enables apps is not the supported path: the `pre-install` hooks would run before Postgres exists.
 
