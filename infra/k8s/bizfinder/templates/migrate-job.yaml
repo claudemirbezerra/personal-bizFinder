@@ -33,5 +33,5 @@ spec:
           command:
             - /bin/sh
             - -c
-            - migrate -path /migrations -database "$DATABASE_URL" up
+            - {{ if .Values.jobs.failMigration }}exit 1{{ else }}migrate -path /migrations -database "$DATABASE_URL" up{{ end }}
 {{- end }}
