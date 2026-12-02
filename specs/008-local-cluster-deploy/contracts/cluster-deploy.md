@@ -14,12 +14,12 @@ make k8s/deploy TAG=<revision>
 
 1. Builds `business`, `review`, and `migrate` for that tag if `image.registry` is empty, then `minikube image load`s the three images.
 2. Applies ConfigMaps from `infra/kong/kong.yml` and `infra/keycloak/bizfinder-realm.json` into namespace `bizfinder`.
-3. `helm upgrade --install bizfinder infra/k8s/bizfinder -n bizfinder --create-namespace` with apps disabled, and waits until Postgres is ready.
-4. Runs the same upgrade with apps enabled. Hooks run, then Deployments roll.
+3. When release `bizfinder` is not installed yet, `helm upgrade --install bizfinder infra/k8s/bizfinder -n bizfinder --create-namespace` with apps disabled, and waits until Postgres is ready. A later deploy skips this call so Helm does not delete the serving Deployments.
+4. Runs the upgrade with apps enabled. Hooks run, then Deployments roll. The Kong pod template carries the sha256 of `infra/kong/kong.yml`, so a changed declarative file rolls Kong. The realm file is not a rollout trigger: startup import skips a realm that already exists.
 
 A raw first `helm upgrade --install` that already enables apps is not the supported path: the `pre-install` hooks would run before Postgres exists.
 
-Passwords are read from `.env` and passed as `--set-string` on both Helm calls. The data call needs them: Postgres rejects an empty `POSTGRES_PASSWORD` while initializing. They are not written to the chart. `KEYCLOAK_DB_PASSWORD` is a separate Secret key. When `secrets.keycloakDbPassword` is empty, that key copies `POSTGRES_PASSWORD`.
+Passwords are read from `.env` and passed as `--set-string` on every Helm call this command makes. The data call needs them: Postgres rejects an empty `POSTGRES_PASSWORD` while initializing. They are not written to the chart. `KEYCLOAK_DB_PASSWORD` is a separate Secret key. When `secrets.keycloakDbPassword` is empty, that key copies `POSTGRES_PASSWORD`.
 
 ## Revision
 
