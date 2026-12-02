@@ -36,6 +36,10 @@ spec:
         app.kubernetes.io/name: business
         app.kubernetes.io/instance: {{ .Release.Name }}
     spec:
+      {{- if .Values.image.pullSecret }}
+      imagePullSecrets:
+        - name: {{ .Values.image.pullSecret | quote }}
+      {{- end }}
       containers:
         - name: business
           image: {{ include "bizfinder.image" (dict "name" "business" "root" .) | quote }}
