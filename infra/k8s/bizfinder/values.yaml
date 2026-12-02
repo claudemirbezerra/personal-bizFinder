@@ -28,6 +28,11 @@ localstack:
 jobs:
   failMigration: false
 
+# Empty unless make k8s/deploy sets the sha256 of infra/kong/kong.yml.
+# The file is mounted with subPath, so Kong only sees a new copy when this checksum changes and the pod rolls.
+kong:
+  configChecksum: ""
+
 probe:
   readyPath: /health
 

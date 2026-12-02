@@ -1,0 +1,22 @@
+{{- if .Values.workloads.apps }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: bizfinder
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/name: bizfinder
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  ingressClassName: {{ .Values.ingress.className | quote }}
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: kong
+                port:
+                  number: 8000
+{{- end }}
