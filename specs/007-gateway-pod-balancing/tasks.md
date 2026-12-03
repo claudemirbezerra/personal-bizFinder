@@ -28,7 +28,7 @@ description: "Task list for sharing each visit across ready copies on the existi
 
 **Purpose**: Replica and keepalive values on the chart that is already installed. No new workloads
 
-- [ ] T001 Add to `infra/k8s/bizfinder/values.yaml` the keys `replicaCount.business: 2`, `replicaCount.review: 2`, `replicaCount.kong: 1`, and `share.upstreamKeepaliveRequests: "1"`. Leave `replicaCount.kong` at 1 until T014. Do not add replica keys for Postgres, Redis, or Keycloak. Do not put passwords in this file. Keep the existing keys (`workloads.apps`, `image`, `storageClass`, `ingress.className`, `search.enabled`, `localstack.enabled`, `jobs.failMigration`, `kong.configChecksum`, `probe.readyPath`, `images`, `secrets`)
+- [x] T001 Add to `infra/k8s/bizfinder/values.yaml` the keys `replicaCount.business: 2`, `replicaCount.review: 2`, `replicaCount.kong: 1`, and `share.upstreamKeepaliveRequests: "1"`. Leave `replicaCount.kong` at 1 until T014. Do not add replica keys for Postgres, Redis, or Keycloak. Do not put passwords in this file. Keep the existing keys (`workloads.apps`, `image`, `storageClass`, `ingress.className`, `search.enabled`, `localstack.enabled`, `jobs.failMigration`, `kong.configChecksum`, `probe.readyPath`, `images`, `secrets`)
 
 **Checkpoint**: `values.yaml` still contains no password. `replicaCount.business` and `replicaCount.review` are 2. `replicaCount.kong` is 1
 
