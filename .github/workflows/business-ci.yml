@@ -56,6 +56,7 @@ jobs:
       - name: Run end-to-end tests
         run: make test/e2e
 
+  # Publish only on workflow_dispatch when github.ref is refs/heads/main. There is no pull_request or push trigger. A revision is deployable only when Business CI and Review CI both passed and the business, review, and migrate tags exist for that SHA.
   docker-build:
     name: Build and push images
     needs: [test, integration, e2e]
