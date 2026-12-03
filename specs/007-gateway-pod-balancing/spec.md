@@ -22,8 +22,8 @@ A visitor reaches the catalog and the reviews through the one public entry. The 
 
 1. **Given** two ready copies of the catalog and two ready copies of the reviews, **When** a visitor searches the catalog through the public entry with no sign-in, **Then** the catalog answers, the reviews do not, and exactly one ready catalog copy handled that call.
 2. **Given** the same ready copies, **When** a visitor reads a review through the public entry with no sign-in, **Then** the reviews answer, the catalog does not, and exactly one ready review copy handled that call.
-3. **Given** two ready catalog copies, **When** a visitor repeats a catalog read through the public entry for a sample of 40 calls, and no caller is held on one copy for the whole sample, **Then** both copies answer at least one call and every call is still a catalog answer.
-4. **Given** two ready review copies, **When** a visitor repeats a review read through the public entry for a sample of 40 calls, and no caller is held on one copy for the whole sample, **Then** both copies answer at least one call and every call is still a review answer.
+3. **Given** two ready catalog copies, **When** a visitor repeats a catalog read through the public entry for a sample of 20 calls inside one anonymous quota window, and no caller is held on one copy for the whole sample, **Then** both copies answer at least one call and every call is still a successful catalog answer.
+4. **Given** two ready review copies, **When** a visitor repeats a review read through the public entry for a sample of 20 calls inside one anonymous quota window, and no caller is held on one copy for the whole sample, **Then** both copies answer at least one call and every call is still a successful review answer.
 5. **Given** two ready review copies and a current sign-in, **When** the visitor creates a valid review through the public entry, **Then** the stored author is that sign-in's subject. **Given** ten such creates in one sample, **When** no caller is held on one copy for the whole sample, **Then** both review copies handle at least one create and every stored author is the sign-in subject.
 6. **Given** a finished sample of catalog and review calls, **When** the operator inspects the record of which copy handled each call, **Then** each call maps to exactly one copy and the answer the visitor received does not name that copy.
 
@@ -53,12 +53,12 @@ The public entry keeps one stable address per capability. An operator does not k
 
 **Why this priority**: A balancer that only works after someone rewrites the route list is not routing to the copies. The entry must follow the ready set.
 
-**Independent Test**: Start from two ready catalog copies. Add a third, send up to 50 catalog reads with no caller held on one copy for the sample, and confirm the new copy answers at least one without any edit to the entry. Remove that copy and confirm the next 20 catalog reads do not use it.
+**Independent Test**: Start from two ready catalog copies. Add a third, send 20 catalog reads inside one anonymous quota window with no caller held on one copy for the sample, and confirm the new copy answers at least one without any edit to the entry. Delete that copy and confirm the next 20 catalog reads do not use it.
 
 **Acceptance Scenarios**:
 
-1. **Given** the entry's routes and two ready catalog copies, **When** a third catalog copy becomes ready and the operator does not edit the entry, **Then** within the next 50 catalog reads at least one is handled by the new copy, and every read is still a catalog answer.
-2. **Given** that third copy was receiving calls, **When** it leaves the ready set and the operator does not edit the entry, **Then** the next 20 catalog reads succeed on the copies that remain and the removed copy handles none of them.
+1. **Given** the entry's routes and two ready catalog copies, **When** a third catalog copy becomes ready and the operator does not edit the entry, **Then** within the next 20 catalog reads inside one anonymous quota window at least one is handled by the new copy, and every read is still a successful catalog answer.
+2. **Given** that third copy was receiving calls, **When** that copy is deleted and the operator does not edit the entry, **Then** the next 20 catalog reads succeed on the copies that remain and the deleted copy handles none of them.
 3. **Given** a catalog copy is being replaced by a newer copy and both are ready, **When** a visitor reads the catalog through the public entry, **Then** exactly one of those copies answers and the answer is still the catalog.
 4. **Given** a visitor sends a preferred copy name with the call, **When** the entry handles it, **Then** the visitor does not choose the copy. The entry still picks one ready copy of the right capability.
 
@@ -66,7 +66,7 @@ The public entry keeps one stable address per capability. An operator does not k
 
 ### User Story 4 - Share the front door across entry copies (Priority: P2)
 
-The workstation reaches the public entry through one cluster door. The entry itself can run as more than one ready copy behind that door. Calls through the door are shared across those entry copies. Each entry copy still delivers a catalog call to the catalog and a review call to the reviews. Quota and author rules stay one set of rules for the whole entry: reaching a different entry copy does not grant a fresh quota or a different author.
+The workstation reaches the public entry through one cluster door. The entry itself can run as more than one ready copy behind that door. Calls through the door are shared across those entry copies. Each entry copy still delivers a catalog call to the catalog and a review call to the reviews. Quota and author rules stay the rules the entry already has: reaching a different entry copy does not grant a fresh quota or a different author.
 
 **Why this priority**: The visit is balanced twice: at the door in front of the entry, and from the entry to each capability. The capability balancing in stories 1–3 is already useful with one entry copy. This story proves the door and the entry still agree when the entry has more than one copy.
 
@@ -76,7 +76,7 @@ The workstation reaches the public entry through one cluster door. The entry its
 
 1. **Given** two ready copies of the public entry, **When** a visitor sends 20 calls through the cluster door and no caller is held on one entry copy for the whole sample, **Then** both entry copies serve at least one call.
 2. **Given** those two entry copies, **When** one of the 20 calls is a catalog read and another is a review read, **Then** the catalog read is answered by the catalog and the review read is answered by the reviews.
-3. **Given** two ready entry copies and the anonymous quota of 30 calls per 60 seconds for one network address, **When** that address sends calls through the cluster door until both entry copies have handled at least one and at most 29 of them, **Then** the next call in that same window is refused as too many requests. The refusal is the address reaching 30 for the whole entry. It is not each entry copy reaching 30 on its own. A second network address inside its own quota is still handled. A trial that reaches 30 calls before both copies have taken part is discarded and repeated.
+3. **Given** two ready entry copies and the anonymous quota of 30 calls per 60 seconds for one network address on one capability bucket, **When** that address sends calls for that capability through the cluster door until both entry copies have handled at least one and at most 29 of them, **Then** the next call for that same capability in that same window is refused as too many requests. The refusal is that capability's existing bucket reaching 30 across every entry copy. It is not each entry copy reaching 30 on its own, and it is not the other capability's bucket. A second network address inside its own quota is still handled. A trial that reaches 30 calls before both copies have taken part is discarded and repeated.
 4. **Given** two ready entry copies and a current sign-in, **When** the visitor creates a valid review through the cluster door, **Then** the stored author is the sign-in subject, whichever entry copy handled the call.
 5. **Given** one entry copy is not ready, **When** the visitor calls through the cluster door, **Then** a remaining ready entry copy serves the call and still routes it to the right capability.
 6. **Given** the sample of door calls, **When** the operator inspects the record of which entry copy served each call, **Then** each call maps to exactly one entry copy and the answer the visitor received does not name that copy.
@@ -113,7 +113,7 @@ The workstation reaches the public entry through one cluster door. The entry its
 - **FR-010**: While a retiring copy and its replacement are both ready, a visitor call is answered by exactly one of them, and the answer still belongs to that capability.
 - **FR-011**: The cluster door is the workstation's way to reach the public entry on the study cluster. While two or more entry copies are ready, a sample of calls through that door is served by more than one entry copy, as long as the caller is not held on one entry copy for the whole sample. Each of those entry copies still obeys FR-002.
 - **FR-012**: A copy that is not ready does not serve new calls at the cluster door. A remaining ready entry copy does, and it still routes to the right capability.
-- **FR-013**: Quota remains one count per network address and one count per sign-in for the whole entry. A call served by a different entry copy consumes the same count. It does not open a second quota.
+- **FR-013**: Quota remains the count the public entry already keeps: one count per network address and one count per sign-in, on each capability's existing bucket. A call served by a different entry copy consumes that same bucket. It does not open a second count on another entry copy. Catalog calls and review calls stay in the separate buckets the entry already uses.
 - **FR-014**: A review create the entry already accepts still stores the sign-in subject when more than one review copy is ready and when more than one entry copy is ready. A public catalog read still succeeds with no sign-in.
 - **FR-015**: The visitor cannot select the copy. A copy name sent by the visitor does not decide which copy answers.
 - **FR-016**: An operator can attribute each sampled call to the single copy that handled it, for the entry and for both capabilities, without putting that copy identity in the visitor-facing answer.
@@ -128,19 +128,19 @@ The workstation reaches the public entry through one cluster door. The entry its
 - **Running copy**: One running instance of the entry or of a capability. The distribution proof uses at least two ready copies of the catalog, of the reviews, and, for the front door, of the entry.
 - **Ready set**: The copies currently allowed to receive new calls. Starting, failing, and stopped copies are outside it.
 - **Stable capability address**: The single name the entry uses for a capability. It stays the same while copies come and go.
-- **Quota count**: The existing count for one network address, or for one sign-in, shared by every entry copy.
+- **Quota count**: The existing count for one network address, or for one sign-in, on one capability bucket, shared by every entry copy.
 
 ## Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
 
-- **SC-001**: With two ready catalog copies, all 40 catalog reads in one sample succeed as catalog answers, and both copies handle at least one read. The caller is not held on one copy for that sample.
-- **SC-002**: With two ready review copies, all 40 review reads in one sample succeed as review answers, and both copies handle at least one read. The caller is not held on one copy for that sample.
+- **SC-001**: With two ready catalog copies, all 20 catalog reads in one sample inside one anonymous quota window succeed as catalog answers, and both copies handle at least one read. The caller is not held on one copy for that sample.
+- **SC-002**: With two ready review copies, all 20 review reads in one sample inside one anonymous quota window succeed as review answers, and both copies handle at least one read. The caller is not held on one copy for that sample.
 - **SC-003**: With one of two catalog copies not ready, all of the next 20 catalog reads succeed on the other copy, and the copy that is not ready handles 0 of them.
 - **SC-004**: With no ready review copy, a review read is refused as unavailable within 5 seconds and the catalog does not answer it. With no ready catalog copy, a catalog read is refused as unavailable within 5 seconds and the reviews do not answer it.
-- **SC-005**: After a third catalog copy becomes ready, at least one of the next 50 catalog reads is handled by that copy, with no edit to the entry. After that copy leaves the ready set, 0 of the next 20 catalog reads are handled by it.
+- **SC-005**: After a third catalog copy becomes ready, at least one of the next 20 catalog reads inside one anonymous quota window is handled by that copy, with no edit to the entry. After that copy is deleted, 0 of the next 20 catalog reads are handled by it.
 - **SC-006**: With two ready entry copies, both serve at least one call in a sample of 20 calls through the cluster door. In that sample, a catalog read is answered by the catalog and a review read is answered by the reviews. The caller is not held on one entry copy for that sample.
-- **SC-007**: In one 60-second window, one network address sends anonymous calls through the cluster door until both entry copies have handled at least one call and at most 29. The next call in that window is refused as too many requests. A second network address that is still inside its own quota is handled. A trial that reaches 30 calls before both entry copies have taken part is discarded and repeated.
+- **SC-007**: In one 60-second window, one network address sends anonymous calls for one capability through the cluster door until both entry copies have handled at least one of those calls and at most 29. The next call for that capability in that window is refused as too many requests. A second network address that is still inside its own quota for that capability is handled. A trial that reaches 30 calls before both entry copies have taken part is discarded and repeated.
 - **SC-008**: In a sample of 10 review creates with a current sign-in, while two review copies are ready, 100% store the sign-in subject and both review copies handle at least one create.
 - **SC-009**: An operator following the project guide finishes the proof in one study-cluster session, with no paid account, no cloud balancer, and no local stand-in for a cloud balancer.
 

@@ -62,14 +62,14 @@ HTTP 503 is the lab wording of "refused as unavailable". No new error body is re
 
 For each sampled call the operator can point at one pod:
 
-- Business and review: log message `request` with `method`, `path`, `status`, and `pod` when `POD_NAME` is set. Read with `kubectl logs -n bizfinder -l app.kubernetes.io/name=<name> --prefix`.
-- Kong: the pod prefix on the proxy access log, same label `app.kubernetes.io/name=kong`.
+- Business and review: log message `request` with `method`, `path`, `status`, and `pod` when `POD_NAME` is set. Read with `kubectl logs -n bizfinder -l app.kubernetes.io/name=<name> --prefix --since-time=<sample start>`, then keep only the sampled path. A `/health` line is a probe, not a visitor call.
+- Kong: the pod prefix on the proxy access log, same label `app.kubernetes.io/name=kong`, bounded to the same `--since-time`.
 
 The response body is the body the route already returned. It does not include the pod name.
 
 ## Quota across entry copies
 
-Anonymous: 30 calls per 60 seconds per source address, counted in Redis database 1. Signed-in: 120 per `Authorization` value, same store. Both Kong pods use host `redis`. The 31st anonymous call is HTTP 429 with `Retry-After` when both pods have served some of the first 30 and neither has served 30 by itself. A second source address under its own 30 is still handled. The quickstart produces that second address from a pod that dials Service `kong`, not from a forged `X-Forwarded-For`. Earlier samples in the same guide belong to other windows; the quota proof waits for a fresh 60 seconds.
+Anonymous: 30 calls per 60 seconds per source address per capability bucket, counted in Redis database 1. The key keeps `service_id`, so a catalog call and a review call do not share a count. Signed-in: 120 per `Authorization` value, same split. Both Kong pods use host `redis` and increment the same key for a given bucket. The 31st anonymous catalog call is HTTP 429 with `Retry-After` when both pods have served some of the first 30 catalog calls and neither has served 30 by itself. A review call in that window does not spend the catalog bucket. A second source address under its own 30 for that bucket is still handled. The quickstart produces that second address from a pod that dials Service `kong`, not from a forged `X-Forwarded-For`. Distribution samples are 20 calls and start in a window that still has room for all 20.
 
 ## Author check while shared
 

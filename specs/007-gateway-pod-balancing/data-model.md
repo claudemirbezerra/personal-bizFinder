@@ -72,9 +72,9 @@ The counter already implemented in `infra/kong/kong.yml`. This feature does not 
 | Field | Rule |
 |---|---|
 | Store | Redis database 1, host `redis`, one StatefulSet |
-| Anonymous key | Caller network address, 30 per 60-second window |
-| Signed-in key | The `Authorization` value, 120 per 60-second window |
-| Scope | Every Kong pod increments the same key (FR-013). A pod-local counter is invalid |
+| Anonymous key | `ratelimit:{service_id}:{address}:{window}:minute`, 30 per 60-second window. `service_id` is the Kong service for that capability |
+| Signed-in key | `ratelimit:{service_id}:{Authorization}:{window}:minute`, 120 per 60-second window |
+| Scope | Every Kong pod increments that same key (FR-013). A pod-local counter is invalid. Catalog and review stay different keys |
 
 ## Operator record
 

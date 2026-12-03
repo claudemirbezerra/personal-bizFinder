@@ -50,7 +50,7 @@ description: "Task list for sharing each visit across ready copies on the existi
 
 **Goal**: A catalog call is answered by one business pod and a review call by one review pod. With two ready pods of each, a sample that is not held on one connection hits both pods. The visitor body does not name the pod
 
-**Independent Test**: Through the Ingress, 40 `GET /api/businesses?page=1&size=1` return HTTP 200 and the `request` logs name both business pods. 40 `GET /api/businesses/{id}/reviews` return HTTP 200 and name both review pods. No review log contains the catalog path, and no response body contains a pod name (`specs/007-gateway-pod-balancing/quickstart.md` sections 1 and 2, with `replicaCount.kong` still 1)
+**Independent Test**: Through the Ingress, 20 `GET /api/businesses?page=1&size=1` inside one anonymous quota window return HTTP 200, and the `request` logs for that path name both business pods. 20 `GET /api/businesses/{id}/reviews` inside the review bucket return HTTP 200 and name both review pods. No review log for that sample contains the catalog path. Probe lines on `/health` are not part of the sample. No response body contains a pod name (`specs/007-gateway-pod-balancing/quickstart.md` sections 1 and 2, with `replicaCount.kong` still 1)
 
 ### Tests for User Story 1
 
@@ -73,7 +73,7 @@ description: "Task list for sharing each visit across ready copies on the existi
 
 **Goal**: A pod that is not ready receives no new call. One remaining ready pod still answers. Zero ready pods for a capability return HTTP 503 within 5 seconds, and the other capability does not answer that call
 
-**Independent Test**: Scale `deploy/business` to 1 and send 20 catalog reads: all HTTP 200 on the remaining pod. Scale `deploy/review` to 0 and `GET /api/businesses/{id}/reviews`: HTTP 503 within 5 seconds and no business `request` log for that path (`quickstart.md` section 3)
+**Independent Test**: Scale `deploy/business` to 1 and send 20 catalog reads: all HTTP 200 on the remaining pod. Scale `deploy/review` to 0, wait until `rollout status` finishes and `endpoints/review` has no addresses, then `GET /api/businesses/{id}/reviews`: HTTP 503 within 5 seconds and no business `request` log for that path (`quickstart.md` section 3)
 
 ### Implementation for User Story 2
 
@@ -89,7 +89,7 @@ description: "Task list for sharing each visit across ready copies on the existi
 
 **Goal**: Raising or lowering the business replica count changes membership of Service `business` without an edit to Kong routes. A visitor header that names a pod does not choose the pod
 
-**Independent Test**: Scale `deploy/business` to 3, send up to 50 catalog reads, and see the new pod in the `request` logs. Scale back to 2 and the next 20 reads have zero lines from the removed pod. `infra/kong/kong.yml` has no new host and no pod IP (`quickstart.md` section 4)
+**Independent Test**: Scale `deploy/business` to 3, send 20 catalog reads inside one anonymous quota window, and see the new pod in the `request` logs for that path. Delete that pod and the next 20 reads have zero lines from its name. `infra/kong/kong.yml` has no new host and no pod IP (`quickstart.md` section 4)
 
 ### Implementation for User Story 3
 
@@ -103,7 +103,7 @@ description: "Task list for sharing each visit across ready copies on the existi
 
 **Goal**: Two Kong pods both serve calls from the Ingress. They share one anonymous quota in Redis. A Kong pod that is not ready receives no new door call. Realm admin and Kong admin stay off the door
 
-**Independent Test**: After a fresh 60-second window, 20 catalog reads through the Ingress show both Kong pods in `kubectl logs --prefix`. The anonymous 31st call is HTTP 429 when both pods served some of the first 30 and neither served 30 alone. A curl from a pod inside the namespace, with no `X-Forwarded-For`, still gets HTTP 200. One review create with Ada's token stores her `sub` (`quickstart.md` sections 5 and 6)
+**Independent Test**: After a fresh 60-second window, catalog reads through the Ingress, plus one review read, show both Kong pods in logs bounded with `--since-time`. The next anonymous catalog call is HTTP 429 when both pods served some of the first 30 catalog calls and neither served 30 alone. A curl from a pod inside the namespace, after that pod reaches Succeeded, with no `X-Forwarded-For`, still gets HTTP 200. One review create with Ada's token stores her `sub` (`quickstart.md` sections 5 and 6)
 
 ### Implementation for User Story 4
 

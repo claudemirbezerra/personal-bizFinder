@@ -22,7 +22,7 @@ Visitors on the minikube lab already reach the catalog and the reviews through K
 
 **Project Type**: A small amendment to the existing chart, plus a log line in the two Fiber apps. `infra/kong/kong.yml` gains timeouts and `retries: 0` on the `business` and `review` services. No new service and no new Make target.
 
-**Performance Goals**: Lab samples, not a throughput target. A capability with no Ready pod returns HTTP 503 within 5 seconds. The 31st anonymous call in a 60-second window is HTTP 429. Samples of 20, 40, and 50 calls are enough to see more than one Ready pod.
+**Performance Goals**: Lab samples, not a throughput target. A capability with no Ready pod returns HTTP 503 within 5 seconds. The 31st anonymous call in a 60-second window, on that capability's existing bucket, is HTTP 429. A sample of 20 calls stays inside the anonymous quota of 30 and is enough to see more than one Ready pod.
 
 **Constraints**: Public GETs stay public. Review create still requires the realm token and still stores `sub`. Kong admin and Keycloak stay off the Ingress. Issuer remains `http://localhost:8080/realms/bizfinder` via port-forward. `kong.yml` is not given a list of pod IPs. Kong's ready check stays the chart's TCP probe on port 8000; this feature does not open port 8100. No paid account, no LocalStack, no autoscaler. Postgres, Redis, and Keycloak stay at one copy. Search and the change-data path stay as spec 008 left them.
 

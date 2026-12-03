@@ -49,13 +49,14 @@
 
 ## 5. Two Kong pods, one quota
 
-**Decision**: Keep the existing Redis `INCR` in `infra/kong/kong.yml` (database 1, key per address or per `Authorization` value, host `redis`). Both Kong pods use that Service. Do not set a `policy: local` counter and do not add `KONG_TRUSTED_IPS`. The quickstart's second address is a pod that dials Service `kong` directly. It does not send `X-Forwarded-For`.
+**Decision**: Keep the existing Redis `INCR` in `infra/kong/kong.yml` (database 1, host `redis`). The key stays `ratelimit:{service_id}:{identifier}:{window}:minute`, so catalog and review keep the separate buckets the public entry already uses. Both Kong pods increment that same key. Do not set a `policy: local` counter and do not add `KONG_TRUSTED_IPS`. The quickstart's second address is a pod that dials Service `kong` directly. It does not send `X-Forwarded-For`.
 
-**Rationale**: SC-007 fails if each Kong pod counts alone. The declarative config already shares the counter. Forging a forwarded header depends on Kong trusting the proxy; a real second source address does not. The chart already runs one Redis.
+**Rationale**: SC-007 fails if each Kong pod counts alone. The declarative config already shares each capability bucket across pods. Dropping `service_id` would make a catalog call spend the review budget, which is a different quota contract. Forging a forwarded header depends on Kong trusting the proxy; a real second source address does not. The chart already runs one Redis.
 
 **Alternatives considered**:
 
 - Kong `rate-limiting` plugin with `policy: local`. Rejected. One bucket per pod.
+- Remove `service_id` from the key so the whole entry shares one count. Rejected. Spec 005 already splits the buckets by Kong service, and this feature does not re-specify that entry.
 - A second Redis just for the cluster. Rejected. Database 1 on the lab Redis is already the quota store. Business cache, when used, stays on database 0.
 
 ## 6. What this feature changes in the chart
@@ -100,5 +101,5 @@
 
 **Alternatives considered**:
 
-- `hey` or a Go load generator. Rejected. `curl` is enough for samples of 20–50.
+- `hey` or a Go load generator. Rejected. `curl` is enough for a sample of 20, which stays under the anonymous quota of 30 per 60 seconds.
 - `minikube delete` as the feature teardown. Rejected. The 008 runbook keeps the cluster and deletes the namespace. This proof does the same.
