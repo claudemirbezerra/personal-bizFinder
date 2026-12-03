@@ -40,7 +40,7 @@ description: "Task list for sharing each visit across ready copies on the existi
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete
 
-- [ ] T002 In `Makefile`, leave `k8s/load`, `k8s/deploy`, and `k8s/migrate-force` as they are. Do not add `k8s/up` or `k8s/down`. Do not change the image tags `business:$(TAG)`, `review:$(TAG)`, and `migrate:$(TAG)`. Do not add a target that copies `infra/kong/kong.yml` into `infra/k8s/bizfinder/files/`
+- [x] T002 In `Makefile`, leave `k8s/load`, `k8s/deploy`, and `k8s/migrate-force` as they are. Do not add `k8s/up` or `k8s/down`. Do not change the image tags `business:$(TAG)`, `review:$(TAG)`, and `migrate:$(TAG)`. Do not add a target that copies `infra/kong/kong.yml` into `infra/k8s/bizfinder/files/`
 
 **Checkpoint**: `make -n k8s/deploy TAG=local` still loads `business:local`, `review:local`, and `migrate:local`. Compose targets are unchanged
 
