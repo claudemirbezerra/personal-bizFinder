@@ -119,9 +119,9 @@ description: "Task list for the free local cluster deploy (story 10)"
 
 **Purpose**: Check the chart against the contract and finish the unpaid proof without deleting minikube
 
-- [ ] T027 [P] Re-read `infra/k8s/bizfinder/templates/*.yaml`, `infra/k8s/bizfinder/values.yaml`, and the `k8s/*` targets in `Makefile` against [contracts/cluster-deploy.md](./contracts/cluster-deploy.md): two Helm calls, hook weights `-10` then `-5`, one tag, ingress only to Kong, issuer unchanged, LocalStack default off, no `JWT_SECRET`
-- [ ] T028 Run the remaining [quickstart.md](./quickstart.md) checks still outstanding: section 3 (second `make k8s/deploy TAG=local` succeeds with database `keycloak` already present) and section 7 using only `kubectl delete namespace bizfinder`. Do not run `minikube delete`. Do not set `localstack.enabled` or `search.enabled`
-- [ ] T029 [P] Confirm `infra/k8s/bizfinder/values.yaml` and `git status` contain no value from `.env` and no AWS credential. Do not edit `.github/workflows/`
+- [X] T027 [P] Re-read `infra/k8s/bizfinder/templates/*.yaml`, `infra/k8s/bizfinder/values.yaml`, and the `k8s/*` targets in `Makefile` against [contracts/cluster-deploy.md](./contracts/cluster-deploy.md): two Helm calls, hook weights `-10` then `-5`, one tag, ingress only to Kong, issuer unchanged, LocalStack default off, no `JWT_SECRET`
+- [X] T028 Run the remaining [quickstart.md](./quickstart.md) checks still outstanding: section 3 (second `make k8s/deploy TAG=local` succeeds with database `keycloak` already present) and section 7 using only `kubectl delete namespace bizfinder`. Do not run `minikube delete`. Do not set `localstack.enabled` or `search.enabled`
+- [X] T029 [P] Confirm `infra/k8s/bizfinder/values.yaml` and `git status` contain no value from `.env` and no AWS credential. Do not edit `.github/workflows/`
 
 ---
 
