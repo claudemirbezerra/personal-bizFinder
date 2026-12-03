@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"os"
 	"os/signal"
@@ -74,6 +75,33 @@ func HealthHandler(c *fiber.Ctx) error {
 	return c.SendStatus(fiber.StatusOK)
 }
 
+func requestLog(c *fiber.Ctx) error {
+	err := c.Next()
+	args := []any{
+		"method", c.Method(),
+		"path", c.Path(),
+		"status", requestStatus(c, err),
+	}
+	if pod := os.Getenv("POD_NAME"); pod != "" {
+		args = append(args, "pod", pod)
+	}
+	slog.Info("request", args...)
+	return err
+}
+
+// Fiber runs its error handler only after this middleware returns. That handler
+// replaces the status from the error, so a returned error is not status 200.
+func requestStatus(c *fiber.Ctx, err error) int {
+	if err == nil {
+		return c.Response().StatusCode()
+	}
+	var fiberErr *fiber.Error
+	if errors.As(err, &fiberErr) {
+		return fiberErr.Code
+	}
+	return fiber.StatusInternalServerError
+}
+
 func CreateApp() *fiber.App {
 	app := fiber.New(fiber.Config{
 		ReadTimeout:           common.GetEnvDurationSeconds("HTTP_READ_TIMEOUT"),
@@ -81,6 +109,7 @@ func CreateApp() *fiber.App {
 		DisableStartupMessage: true,
 	})
 
+	app.Use(requestLog)
 	app.Use(cors.New(corsConfig))
 
 	if common.GetEnvBool("ENABLE_GO_PROFILING") {
