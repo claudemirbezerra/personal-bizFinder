@@ -5,6 +5,19 @@
 workloads:
   apps: true
 
+# Proof counts for the Deployments that share a visit.
+# Postgres, Redis, and Keycloak stay at one copy in their own templates.
+# Kong stays at 1 until the front-door story raises it.
+replicaCount:
+  business: 2
+  review: 2
+  kong: 1
+
+# One request per upstream connection. Kong and the Ingress both read this
+# so a later call can land on another Ready pod.
+share:
+  upstreamKeepaliveRequests: "1"
+
 image:
   # Empty registry selects the local names business:<tag>, review:<tag>, migrate:<tag>.
   registry: ""
