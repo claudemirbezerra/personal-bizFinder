@@ -25,7 +25,7 @@ metadata:
     app.kubernetes.io/name: kong
     app.kubernetes.io/instance: {{ .Release.Name }}
 spec:
-  replicas: 1
+  replicas: {{ .Values.replicaCount.kong }}
   selector:
     matchLabels:
       app.kubernetes.io/name: kong
@@ -58,6 +58,8 @@ spec:
               value: 127.0.0.1:8001
             - name: KONG_UNTRUSTED_LUA_SANDBOX_REQUIRES
               value: cjson.safe,resty.redis
+            - name: KONG_NGINX_HTTP_UPSTREAM_KEEPALIVE_REQUESTS
+              value: {{ .Values.share.upstreamKeepaliveRequests | quote }}
           volumeMounts:
             - name: declarative
               mountPath: /etc/kong/kong.yml

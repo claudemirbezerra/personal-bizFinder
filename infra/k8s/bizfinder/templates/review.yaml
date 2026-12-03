@@ -25,7 +25,7 @@ metadata:
     app.kubernetes.io/name: review
     app.kubernetes.io/instance: {{ .Release.Name }}
 spec:
-  replicas: 1
+  replicas: {{ .Values.replicaCount.review }}
   selector:
     matchLabels:
       app.kubernetes.io/name: review
@@ -50,6 +50,10 @@ spec:
           env:
             - name: HTTP_PORT
               value: "8081"
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
             - name: DB_HOST_POSTGRES_WRITE
               value: db
             - name: DB_HOST_POSTGRES_READ

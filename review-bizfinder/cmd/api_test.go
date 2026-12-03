@@ -1,7 +1,9 @@
 package cmd_test
 
 import (
+	"bytes"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -30,6 +32,84 @@ func TestHealthHandler(t *testing.T) {
 	}
 	if diff := cmp.Diff("OK", string(body)); diff != "" {
 		t.Fatalf("body mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestHealthRequestLog(t *testing.T) {
+	t.Run("empty pod name", func(t *testing.T) {
+		t.Setenv("POD_NAME", "")
+		body, header, logText := getHealth(t)
+
+		if diff := cmp.Diff("OK", body); diff != "" {
+			t.Fatalf("body mismatch (-want +got):\n%s", diff)
+		}
+		if !strings.Contains(logText, "msg=request") || !strings.Contains(logText, "path=/health") {
+			t.Fatalf("log = %q, want message request and path /health", logText)
+		}
+		if strings.Contains(logText, "pod=") {
+			t.Fatalf("empty POD_NAME logged a pod field: %s", logText)
+		}
+		if strings.Contains(body, logText) || strings.Contains(body, "pod=") {
+			t.Fatalf("response body contains the log line: %q", body)
+		}
+		assertNoPodInHeader(t, header, "")
+	})
+
+	t.Run("pod name stays out of the response", func(t *testing.T) {
+		const podName = "review-pod-a"
+		t.Setenv("POD_NAME", podName)
+		body, header, logText := getHealth(t)
+
+		if diff := cmp.Diff("OK", body); diff != "" {
+			t.Fatalf("body mismatch (-want +got):\n%s", diff)
+		}
+		if !strings.Contains(logText, "pod="+podName) {
+			t.Fatalf("log = %q, want pod=%s", logText, podName)
+		}
+		if strings.Contains(body, podName) || strings.Contains(body, logText) {
+			t.Fatalf("response body contains the pod name or the log line: %q", body)
+		}
+		assertNoPodInHeader(t, header, podName)
+	})
+}
+
+func getHealth(t *testing.T) (body string, header http.Header, logText string) {
+	t.Helper()
+
+	var buf bytes.Buffer
+	previous := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelInfo})))
+	t.Cleanup(func() { slog.SetDefault(previous) })
+
+	app := cmd.CreateApp()
+	resp, err := app.Test(httptest.NewRequest(http.MethodGet, cmd.HealthHandlerPath, nil))
+	if err != nil {
+		t.Fatalf("request health: %v", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status = %d, want %d", resp.StatusCode, http.StatusOK)
+	}
+
+	raw, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatalf("read body: %v", err)
+	}
+	return string(raw), resp.Header, buf.String()
+}
+
+func assertNoPodInHeader(t *testing.T, header http.Header, podName string) {
+	t.Helper()
+	for key, values := range header {
+		if strings.EqualFold(key, "pod") {
+			t.Fatalf("response header %s exposes a pod field", key)
+		}
+		for _, value := range values {
+			if podName != "" && strings.Contains(value, podName) {
+				t.Fatalf("response header %s contains the pod name %q", key, podName)
+			}
+		}
 	}
 }
 

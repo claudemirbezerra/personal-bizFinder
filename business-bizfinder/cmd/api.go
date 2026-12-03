@@ -74,6 +74,20 @@ func HealthHandler(c *fiber.Ctx) error {
 	return c.SendStatus(fiber.StatusOK)
 }
 
+func requestLog(c *fiber.Ctx) error {
+	err := c.Next()
+	args := []any{
+		"method", c.Method(),
+		"path", c.Path(),
+		"status", c.Response().StatusCode(),
+	}
+	if pod := os.Getenv("POD_NAME"); pod != "" {
+		args = append(args, "pod", pod)
+	}
+	slog.Info("request", args...)
+	return err
+}
+
 func CreateApp() *fiber.App {
 	app := fiber.New(fiber.Config{
 		ReadTimeout:           common.GetEnvDurationSeconds("HTTP_READ_TIMEOUT"),
@@ -81,6 +95,7 @@ func CreateApp() *fiber.App {
 		DisableStartupMessage: true,
 	})
 
+	app.Use(requestLog)
 	app.Use(cors.New(corsConfig))
 
 	if common.GetEnvBool("ENABLE_GO_PROFILING") {
