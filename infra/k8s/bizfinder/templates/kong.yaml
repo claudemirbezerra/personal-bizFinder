@@ -58,7 +58,7 @@ spec:
               value: 127.0.0.1:8001
             - name: KONG_UNTRUSTED_LUA_SANDBOX_REQUIRES
               value: cjson.safe,resty.redis
-            - name: KONG_NGINX_HTTP_UPSTREAM_KEEPALIVE_REQUESTS
+            - name: KONG_UPSTREAM_KEEPALIVE_MAX_REQUESTS
               value: {{ .Values.share.upstreamKeepaliveRequests | quote }}
           volumeMounts:
             - name: declarative

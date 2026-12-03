@@ -37,7 +37,7 @@ Hostnames resolve inside namespace `bizfinder`. The chart does not list pod IPs 
 | `kong` | 2 | `replicaCount.kong` |
 | `redis`, `db`, `keycloak` | 1 | Unchanged templates |
 
-`sessionAffinity` stays unset (`None`) on every Service. Kong env `KONG_NGINX_HTTP_UPSTREAM_KEEPALIVE_REQUESTS=1`. Ingress annotation `nginx.ingress.kubernetes.io/upstream-keepalive-requests: "1"`. Both read the same chart value.
+`sessionAffinity` stays unset (`None`) on every Service. Kong env `KONG_UPSTREAM_KEEPALIVE_MAX_REQUESTS=1`. Ingress annotation `nginx.ingress.kubernetes.io/upstream-keepalive-requests: "1"`. Both read the same chart value.
 
 ## Routing rules
 

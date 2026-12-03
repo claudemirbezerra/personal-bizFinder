@@ -14,13 +14,14 @@
 
 ## 2. Why a reused connection would hide the share
 
-**Decision**: Kong runs with `KONG_NGINX_HTTP_UPSTREAM_KEEPALIVE_REQUESTS=1`, and the Ingress sets `nginx.ingress.kubernetes.io/upstream-keepalive-requests: "1"`. Both values come from one chart value so they cannot drift. Both Kong services set `retries: 0`. The quickstart sends one `curl` per call with `--http1.1` and `Connection: close`.
+**Decision**: Kong runs with `KONG_UPSTREAM_KEEPALIVE_MAX_REQUESTS=1`, and the Ingress sets `nginx.ingress.kubernetes.io/upstream-keepalive-requests: "1"`. Both values come from one chart value so they cannot drift. Both Kong services set `retries: 0`. The quickstart sends one `curl` per call with `--http1.1` and `Connection: close`.
 
 **Rationale**: Kong and nginx reuse a TCP connection. kube-proxy picks the pod when the connection opens, then every later request on that connection stays on that pod. One request per upstream connection lets the next call move. `retries: 0` keeps FR-002 honest: one visitor call is one attempt, so a review create is not sent to a second pod after a failure. Kong's own defaults, confirmed for the Service object, are `connect_timeout` 60000, `read_timeout` 60000, `write_timeout` 60000, and `retries` 5. Those defaults can pin a sample and can also miss the 5-second refusal. The spec does not require an even split.
 
 **Alternatives considered**:
 
 - Leave the default keepalive. The sample could pass only by luck, or stay on one pod for the whole sample and fail SC-001.
+- Inject `keepalive_requests` with `KONG_NGINX_HTTP_UPSTREAM_KEEPALIVE_REQUESTS`. Rejected. Kong 3.9 does not define that property. `nginx_http_*` injects a directive into the `http` block, and `upstream_keepalive_requests` is not an nginx directive there. The pool Kong uses for an upstream connection is `upstream_keepalive_max_requests`. The Ingress annotation keeps its own name.
 - Kong active health checks against pod IPs. Rejected. Same second balancer as decision 1.
 
 ## 3. How the operator knows which copy answered

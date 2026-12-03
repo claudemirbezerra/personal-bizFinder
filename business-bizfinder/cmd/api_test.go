@@ -2,6 +2,7 @@ package cmd_test
 
 import (
 	"bytes"
+	"errors"
 	"io"
 	"log/slog"
 	"net/http"
@@ -10,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/claudemirbezera/business-bizfinder/cmd"
+	"github.com/gofiber/fiber/v2"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -98,6 +100,60 @@ func TestHealthRequestLog(t *testing.T) {
 		}
 		assertNoPodInHeader(t, header, podName)
 	})
+}
+
+func TestRequestLogStatus(t *testing.T) {
+	t.Setenv("POD_NAME", "")
+
+	t.Run("not found", func(t *testing.T) {
+		status, logText := logStatus(t, nil, "/missing")
+		if status != http.StatusNotFound || !strings.Contains(logText, "status=404") || strings.Contains(logText, "status=200") {
+			t.Fatalf("status = %d, log = %q, want 404", status, logText)
+		}
+	})
+
+	t.Run("explicit status", func(t *testing.T) {
+		status, logText := logStatus(t, func(app *fiber.App) {
+			app.Get("/created", func(c *fiber.Ctx) error {
+				return c.SendStatus(http.StatusCreated)
+			})
+		}, "/created")
+		if status != http.StatusCreated || !strings.Contains(logText, "status=201") {
+			t.Fatalf("status = %d, log = %q, want 201", status, logText)
+		}
+	})
+
+	t.Run("plain error", func(t *testing.T) {
+		status, logText := logStatus(t, func(app *fiber.App) {
+			app.Get("/boom", func(c *fiber.Ctx) error {
+				return errors.New("boom")
+			})
+		}, "/boom")
+		if status != http.StatusInternalServerError || !strings.Contains(logText, "status=500") || strings.Contains(logText, "status=200") {
+			t.Fatalf("status = %d, log = %q, want 500", status, logText)
+		}
+	})
+}
+
+func logStatus(t *testing.T, setup func(*fiber.App), path string) (int, string) {
+	t.Helper()
+
+	var buf bytes.Buffer
+	previous := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelInfo})))
+	t.Cleanup(func() { slog.SetDefault(previous) })
+
+	app := cmd.CreateApp()
+	if setup != nil {
+		setup(app)
+	}
+	resp, err := app.Test(httptest.NewRequest(http.MethodGet, path, nil))
+	if err != nil {
+		t.Fatalf("request %s: %v", path, err)
+	}
+	defer resp.Body.Close()
+	_, _ = io.Copy(io.Discard, resp.Body)
+	return resp.StatusCode, buf.String()
 }
 
 func getHealth(t *testing.T) (body string, header http.Header, logText string) {
