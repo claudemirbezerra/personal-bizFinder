@@ -5,6 +5,12 @@ services:
     protocol: http
     host: business
     port: 8080
+    # One visitor call is one upstream attempt. A dead dial returns
+    # inside the 5-second refusal.
+    connect_timeout: 1000
+    read_timeout: 3000
+    write_timeout: 3000
+    retries: 0
     routes:
       # Prefix, not a regex: /search and /{id} stay on business. The review
       # regex below wins /{id}/reviews because its regex_priority is 200.
@@ -172,6 +178,12 @@ services:
     protocol: http
     host: review
     port: 8081
+    # One visitor call is one upstream attempt. A dead dial returns
+    # inside the 5-second refusal.
+    connect_timeout: 1000
+    read_timeout: 3000
+    write_timeout: 3000
+    retries: 0
     routes:
       - name: review-create
         paths:
