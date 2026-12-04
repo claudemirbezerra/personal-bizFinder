@@ -77,9 +77,9 @@ description: "Task list for sharing each visit across ready copies on the existi
 
 ### Implementation for User Story 2
 
-- [ ] T010 [P] [US2] In `infra/kong/kong.yml`, on both services `business` and `review`, set `connect_timeout: 1000`, `read_timeout: 3000`, `write_timeout: 3000`, and `retries: 0`. Do not change hosts, ports, routes, plugins, or the Redis `INCR` block. `retries: 0` means one visitor call is one upstream attempt. Compose `make gateway/up` keeps using this same file
-- [ ] T011 [P] [US2] In `infra/k8s/bizfinder/templates/business.yaml`, leave the readiness and liveness probes as `httpGet` on `probe.readyPath` (default `/health`) and port `http`. A pod that fails readiness, or is stopped, must leave the Service endpoints. Do not add a lab flag that forces `/health` to fail while the process stays up. Do not add `/ready`
-- [ ] T012 [P] [US2] In `infra/k8s/bizfinder/templates/review.yaml`, leave the readiness and liveness probes as `httpGet` on `probe.readyPath` and the review port, with the same endpoint rule as T011
+- [x] T010 [P] [US2] In `infra/kong/kong.yml`, on both services `business` and `review`, set `connect_timeout: 1000`, `read_timeout: 3000`, `write_timeout: 3000`, and `retries: 0`. Do not change hosts, ports, routes, plugins, or the Redis `INCR` block. `retries: 0` means one visitor call is one upstream attempt. Compose `make gateway/up` keeps using this same file
+- [x] T011 [P] [US2] In `infra/k8s/bizfinder/templates/business.yaml`, leave the readiness and liveness probes as `httpGet` on `probe.readyPath` (default `/health`) and port `http`. A pod that fails readiness, or is stopped, must leave the Service endpoints. Do not add a lab flag that forces `/health` to fail while the process stays up. Do not add `/ready`
+- [x] T012 [P] [US2] In `infra/k8s/bizfinder/templates/review.yaml`, leave the readiness and liveness probes as `httpGet` on `probe.readyPath` and the review port, with the same endpoint rule as T011
 
 **Checkpoint**: US2 independent test passes. US1 samples still hit both pods when two are ready. Kong's probe stays TCP on port 8000
 
