@@ -93,7 +93,7 @@ description: "Task list for sharing each visit across ready copies on the existi
 
 ### Implementation for User Story 3
 
-- [ ] T013 [US3] In `infra/k8s/bizfinder/templates/business.yaml`, `infra/k8s/bizfinder/templates/review.yaml`, `infra/k8s/bizfinder/templates/kong.yaml`, and `infra/kong/kong.yml`, the copy count stays the integer `replicaCount` value and Service Endpoints. `sessionAffinity` stays unset (`None`). Delete any pod name list, pod IP, or Kong `targets` list if one appeared. Do not add a `pre-function` in `infra/kong/kong.yml` that reads a caller-supplied pod header. Changing `replicaCount.business` must not require an edit to the `kong.yml` routes. Do not change the replica numbers T001 and T014 own
+- [x] T013 [US3] In `infra/k8s/bizfinder/templates/business.yaml`, `infra/k8s/bizfinder/templates/review.yaml`, `infra/k8s/bizfinder/templates/kong.yaml`, and `infra/kong/kong.yml`, the copy count stays the integer `replicaCount` value and Service Endpoints. `sessionAffinity` stays unset (`None`). Delete any pod name list, pod IP, or Kong `targets` list if one appeared. Do not add a `pre-function` in `infra/kong/kong.yml` that reads a caller-supplied pod header. Changing `replicaCount.business` must not require an edit to the `kong.yml` routes. Do not change the replica numbers T001 and T014 own
 
 **Checkpoint**: US3 independent test passes. The only `kong.yml` edits in this feature remain the T010 timeout fields
 
@@ -107,9 +107,9 @@ description: "Task list for sharing each visit across ready copies on the existi
 
 ### Implementation for User Story 4
 
-- [ ] T014 [P] [US4] In `infra/k8s/bizfinder/values.yaml` set `replicaCount.kong` to 2. Leave `replicaCount.business` and `replicaCount.review` at 2. Do not add replica keys for Postgres, Redis, or Keycloak
-- [ ] T015 [P] [US4] In `infra/k8s/bizfinder/templates/ingress.yaml` set annotation `nginx.ingress.kubernetes.io/upstream-keepalive-requests` from `share.upstreamKeepaliveRequests` (`"1"`). The only backend remains Service `kong` port 8000. Keep `ingress.className` and the `workloads.apps` guard. Keycloak stays off this Ingress
-- [ ] T016 [P] [US4] In `infra/k8s/bizfinder/templates/kong.yaml`, keep `replicas` bound to `replicaCount.kong`, `KONG_ADMIN_LISTEN` at `127.0.0.1:8001`, the Service publishing only port 8000, and TCP probes on port 8000. Do not set `KONG_STATUS_LISTEN`, `KONG_TRUSTED_IPS`, or a Service port for 8100. In `infra/kong/kong.yml`, leave both pods on `red:connect("redis", 6379)` and database 1. Do not set a `policy: local` counter
+- [x] T014 [P] [US4] In `infra/k8s/bizfinder/values.yaml` set `replicaCount.kong` to 2. Leave `replicaCount.business` and `replicaCount.review` at 2. Do not add replica keys for Postgres, Redis, or Keycloak
+- [x] T015 [P] [US4] In `infra/k8s/bizfinder/templates/ingress.yaml` set annotation `nginx.ingress.kubernetes.io/upstream-keepalive-requests` from `share.upstreamKeepaliveRequests` (`"1"`). The only backend remains Service `kong` port 8000. Keep `ingress.className` and the `workloads.apps` guard. Keycloak stays off this Ingress
+- [x] T016 [P] [US4] In `infra/k8s/bizfinder/templates/kong.yaml`, keep `replicas` bound to `replicaCount.kong`, `KONG_ADMIN_LISTEN` at `127.0.0.1:8001`, the Service publishing only port 8000, and TCP probes on port 8000. Do not set `KONG_STATUS_LISTEN`, `KONG_TRUSTED_IPS`, or a Service port for 8100. In `infra/kong/kong.yml`, leave both pods on `red:connect("redis", 6379)` and database 1. Do not set a `policy: local` counter
 
 **Checkpoint**: US4 independent test passes. US1 and US2 still pass with two Kong pods. `http://localhost:8080/realms/bizfinder` is reached only by `kubectl port-forward -n bizfinder svc/keycloak 8080:8080`
 
