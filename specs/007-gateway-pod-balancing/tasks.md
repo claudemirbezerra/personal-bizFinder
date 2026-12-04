@@ -93,7 +93,7 @@ description: "Task list for sharing each visit across ready copies on the existi
 
 ### Implementation for User Story 3
 
-- [ ] T013 [US3] In `infra/k8s/bizfinder/templates/business.yaml`, `infra/k8s/bizfinder/templates/review.yaml`, `infra/k8s/bizfinder/templates/kong.yaml`, and `infra/kong/kong.yml`, the copy count stays the integer `replicaCount` value and Service Endpoints. `sessionAffinity` stays unset (`None`). Delete any pod name list, pod IP, or Kong `targets` list if one appeared. Do not add a `pre-function` in `infra/kong/kong.yml` that reads a caller-supplied pod header. Changing `replicaCount.business` must not require an edit to the `kong.yml` routes. Do not change the replica numbers T001 and T014 own
+- [x] T013 [US3] In `infra/k8s/bizfinder/templates/business.yaml`, `infra/k8s/bizfinder/templates/review.yaml`, `infra/k8s/bizfinder/templates/kong.yaml`, and `infra/kong/kong.yml`, the copy count stays the integer `replicaCount` value and Service Endpoints. `sessionAffinity` stays unset (`None`). Delete any pod name list, pod IP, or Kong `targets` list if one appeared. Do not add a `pre-function` in `infra/kong/kong.yml` that reads a caller-supplied pod header. Changing `replicaCount.business` must not require an edit to the `kong.yml` routes. Do not change the replica numbers T001 and T014 own
 
 **Checkpoint**: US3 independent test passes. The only `kong.yml` edits in this feature remain the T010 timeout fields
 
