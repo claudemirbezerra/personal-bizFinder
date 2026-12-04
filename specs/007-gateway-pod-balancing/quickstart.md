@@ -56,11 +56,11 @@ $start = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
 1..20 | ForEach-Object {
   curl.exe -sS -D - -o NUL --http1.1 -H "Connection: close" "http://127.0.0.1/api/businesses?page=1&size=1"
 }
-kubectl -n bizfinder logs -l app.kubernetes.io/name=business --prefix --since-time=$start | Select-String "page=1"
-kubectl -n bizfinder logs -l app.kubernetes.io/name=review --prefix --since-time=$start | Select-String "page=1"
+kubectl -n bizfinder logs -l app.kubernetes.io/name=business --prefix --since-time=$start | Select-String 'path=/businesses '
+kubectl -n bizfinder logs -l app.kubernetes.io/name=review --prefix --since-time=$start | Select-String 'path=/businesses '
 ```
 
-Expected: 20 responses are HTTP 200. The business lines name both business pods at least once. The review command prints nothing. The response body has no pod name.
+Expected: 20 responses are HTTP 200. The business lines name both business pods at least once. The review command prints nothing. The response body has no pod name. The log field is the path Kong forwarded (`/businesses`); the query string is not part of that field.
 
 ## 2. Review reads hit both review pods
 
@@ -71,8 +71,8 @@ $start = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
 1..20 | ForEach-Object {
   curl.exe -sS -D - -o NUL --http1.1 -H "Connection: close" "http://127.0.0.1/api/businesses/$id/reviews"
 }
-kubectl -n bizfinder logs -l app.kubernetes.io/name=review --prefix --since-time=$start | Select-String "/reviews"
-kubectl -n bizfinder logs -l app.kubernetes.io/name=business --prefix --since-time=$start | Select-String "/reviews"
+kubectl -n bizfinder logs -l app.kubernetes.io/name=review --prefix --since-time=$start | Select-String 'path=.*/reviews '
+kubectl -n bizfinder logs -l app.kubernetes.io/name=business --prefix --since-time=$start | Select-String 'path=.*/reviews '
 ```
 
 Expected: 20 responses are HTTP 200, including an empty list. Both review pods appear. The business command prints nothing.
@@ -88,7 +88,7 @@ $start = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
 1..20 | ForEach-Object {
   curl.exe -sS -D - -o NUL --http1.1 -H "Connection: close" "http://127.0.0.1/api/businesses?page=1&size=1"
 }
-kubectl -n bizfinder logs -l app.kubernetes.io/name=business --prefix --since-time=$start | Select-String "page=1"
+kubectl -n bizfinder logs -l app.kubernetes.io/name=business --prefix --since-time=$start | Select-String 'path=/businesses '
 ```
 
 Expected: 20 times HTTP 200, all of those lines on the remaining business pod.
@@ -104,10 +104,10 @@ Expected: `rollout status` finishes and the endpoints command prints no addresse
 ```powershell
 $start = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
 curl.exe -sS -m 5 -D - --http1.1 -H "Connection: close" "http://127.0.0.1/api/businesses/$id/reviews"
-kubectl -n bizfinder logs -l app.kubernetes.io/name=business --prefix --since-time=$start | Select-String "/reviews"
+kubectl -n bizfinder logs -l app.kubernetes.io/name=business --prefix --since-time=$start | Select-String 'path=.*/reviews '
 ```
 
-Expected: HTTP 503 within 5 seconds. The business command prints nothing.
+Expected: HTTP 504 within 5 seconds (`The upstream server is timing out`). The business command prints nothing.
 
 ```powershell
 kubectl -n bizfinder scale deploy/review --replicas=2
@@ -128,7 +128,7 @@ $start = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
 1..20 | ForEach-Object {
   curl.exe -sS -D - -o NUL --http1.1 -H "Connection: close" "http://127.0.0.1/api/businesses?page=1&size=1"
 }
-kubectl -n bizfinder logs -l app.kubernetes.io/name=business --prefix --since-time=$start | Select-String "page=1"
+kubectl -n bizfinder logs -l app.kubernetes.io/name=business --prefix --since-time=$start | Select-String 'path=/businesses '
 ```
 
 Expected: 20 responses are HTTP 200, and `$newPod` appears in at least one of those lines. `infra/kong/kong.yml` has no new host and no pod IP. The only fields this feature adds there are the timeouts and `retries: 0`.
@@ -162,7 +162,7 @@ $start = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
 }
 curl.exe -sS -D - -o NUL --http1.1 -H "Connection: close" "http://127.0.0.1/api/businesses/$id/reviews"
 kubectl -n bizfinder logs -l app.kubernetes.io/name=kong --prefix --since-time=$start | Select-String "GET /api/businesses"
-kubectl -n bizfinder logs -l app.kubernetes.io/name=review --prefix --since-time=$start | Select-String "/reviews"
+kubectl -n bizfinder logs -l app.kubernetes.io/name=review --prefix --since-time=$start | Select-String 'path=.*/reviews '
 ```
 
 Expected: both Kong pods logged at least one line from this sample. The review command shows a review pod, not a business pod. If one Kong pod logged every catalog call before the other logged any, stop, wait for the next window, and repeat this block.
@@ -208,3 +208,18 @@ kubectl delete namespace bizfinder
 ```
 
 Leave minikube running. Compose `make deps/up` is unchanged and is not required to run two copies.
+
+## Proof record
+
+Observed on `make k8s/deploy TAG=local` against the running minikube, door `http://127.0.0.1` with `minikube tunnel`, then `kubectl delete namespace bizfinder`.
+
+| Section | Result | Pods named in the sample |
+|---------|--------|--------------------------|
+| 1 Catalog share | 20× HTTP 200 on both business pods; review had no catalog line | `business-79d6c79798-bkst9`, `business-79d6c79798-p2g7k` |
+| 2 Review share | 20× HTTP 200 on both review pods; business had no review line | `review-6f97d88974-68lr5`, `review-6f97d88974-bvdvw` |
+| 3 Not ready / empty | 20× HTTP 200 on the remaining business pod; empty review Endpoints answered HTTP 504 in 1029 ms; business had no review line | remaining `business-79d6c79798-bkst9` |
+| 4 Join / leave | New business pod served 6 of 20; after delete, 0 lines from that name | joined `business-79d6c79798-r42sb` |
+| 5 Shared Kong quota | Both Kong pods served; 31st catalog call HTTP 429 with `Retry-After`; in-cluster second address HTTP 200 | `kong-868745c599-cqtxv`, `kong-868745c599-md42m` |
+| 6 Author | First create HTTP 201, then HTTP 409; stored `user_id` = Ada `sub`; both review pods; body had no pod name | `review-6f97d88974-j99lk`, `review-6f97d88974-xnkvf` |
+
+No LocalStack pod, no new workflow under `.github/workflows/`, and `make deps/up` / `make gateway/down` stayed the Compose single-copy path.

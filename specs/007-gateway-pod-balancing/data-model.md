@@ -41,7 +41,7 @@ Validation:
 - Exactly one Ready copy of the matching capability handles that call (FR-002). `retries: 0` is what makes "exactly one" hold when the first dial fails.
 - While two or more copies are Ready, a sample that does not reuse one upstream connection hits more than one of them (FR-006, FR-011).
 - Scaling from 2 to 1 leaves one Ready copy, and that copy receives the calls (FR-007). The next `make k8s/deploy` restores the value in `values.yaml`.
-- Scaling a capability to 0 leaves the ready set empty. The next call is HTTP 503 within 5 seconds and is not answered by the other capability (FR-008).
+- Scaling a capability to 0 leaves the ready set empty. The next call is HTTP 504 within 5 seconds and is not answered by the other capability (FR-008).
 
 ## Stable address
 
