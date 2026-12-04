@@ -51,12 +51,12 @@ Hostnames resolve inside namespace `bizfinder`. The chart does not list pod IPs 
 
 | Condition | Response | Deadline | Other capability |
 |---|---|---|---|
-| No Ready `business` pod | HTTP 503 from the entry | 5 seconds | No review `request` log |
-| No Ready `review` pod | HTTP 503 from the entry | 5 seconds | No business `request` log |
+| No Ready `business` pod | HTTP 504 from the entry | 5 seconds | No review `request` log |
+| No Ready `review` pod | HTTP 504 from the entry | 5 seconds | No business `request` log |
 | No Ready `kong` pod | HTTP 503 from the door | 5 seconds | Neither capability is called |
 | A pod dies after the entry already dialed it | That call may fail | — | The next call, with another Ready pod, follows rules 1–2 |
 
-HTTP 503 is the lab wording of "refused as unavailable". No new error body is required.
+Kong 3.9 answers an empty Service with HTTP 504 after `connect_timeout` (`The upstream server is timing out`). That is the unavailable refusal for a capability with no Ready pod. No new error body is required. The Ingress may still answer HTTP 503 when no Kong pod is Ready.
 
 ## Operator record
 

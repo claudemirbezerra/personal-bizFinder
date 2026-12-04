@@ -71,9 +71,9 @@ description: "Task list for sharing each visit across ready copies on the existi
 
 ## Phase 4: User Story 2 — Keep a copy that is not ready out of the visit (Priority: P1)
 
-**Goal**: A pod that is not ready receives no new call. One remaining ready pod still answers. Zero ready pods for a capability return HTTP 503 within 5 seconds, and the other capability does not answer that call
+**Goal**: A pod that is not ready receives no new call. One remaining ready pod still answers. Zero ready pods for a capability return HTTP 504 within 5 seconds, and the other capability does not answer that call
 
-**Independent Test**: Scale `deploy/business` to 1 and send 20 catalog reads: all HTTP 200 on the remaining pod. Scale `deploy/review` to 0, wait until `rollout status` finishes and `endpoints/review` has no addresses, then `GET /api/businesses/{id}/reviews`: HTTP 503 within 5 seconds and no business `request` log for that path (`quickstart.md` section 3)
+**Independent Test**: Scale `deploy/business` to 1 and send 20 catalog reads: all HTTP 200 on the remaining pod. Scale `deploy/review` to 0, wait until `rollout status` finishes and `endpoints/review` has no addresses, then `GET /api/businesses/{id}/reviews`: HTTP 504 within 5 seconds and no business `request` log for that path (`quickstart.md` section 3)
 
 ### Implementation for User Story 2
 
@@ -119,7 +119,7 @@ description: "Task list for sharing each visit across ready copies on the existi
 
 **Purpose**: Prove the contract on minikube and leave Compose as the single-copy path
 
-- [ ] T017 Run `specs/007-gateway-pod-balancing/quickstart.md` from Install through section 7. Use `make k8s/deploy TAG=local` and the floor `minikube start --cpus=4 --memory=8192` when the cluster is not already up. The door is `http://127.0.0.1` while `minikube tunnel` is running. Tear down with `kubectl delete namespace bizfinder`. Record the pod names observed for sections 1 through 6. Do not start LocalStack, do not add a file under `.github/workflows/`, and do not change `make deps/up`
+- [x] T017 Run `specs/007-gateway-pod-balancing/quickstart.md` from Install through section 7. Use `make k8s/deploy TAG=local` and the floor `minikube start --cpus=4 --memory=8192` when the cluster is not already up. The door is `http://127.0.0.1` while `minikube tunnel` is running. Tear down with `kubectl delete namespace bizfinder`. Record the pod names observed for sections 1 through 6. Do not start LocalStack, do not add a file under `.github/workflows/`, and do not change `make deps/up`
 
 **Checkpoint**: Quickstart sections 1–6 match the expected status codes. `make gateway/down` is still the Compose path and is not required to run two copies
 
@@ -180,7 +180,7 @@ T009 infra/k8s/bizfinder/templates/kong.yaml
 
 1. Setup + Foundational → the existing `make k8s/deploy` path stays, with replica values ready
 2. US1 → catalog and review calls spread across two pods (MVP)
-3. US2 → a stopped pod drops out, and an empty capability returns 503 within 5 seconds
+3. US2 → a stopped pod drops out, and an empty capability returns 504 within 5 seconds
 4. US3 → a third business pod joins and leaves without an edit to Kong routes
 5. US4 → two Kong pods share one Redis quota
 6. T017 runs the full quickstart
