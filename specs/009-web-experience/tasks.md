@@ -56,13 +56,13 @@
 
 > **NOTE: Write this test FIRST, ensure it FAILS before implementation**
 
-- [ ] T009 [US1] Add a Vitest test in `personal-bizFinder-front/src/pages/search-page.test.tsx` that feeds two businesses and expects both names on the page
+- [x] T009 [US1] Add a Vitest test in `personal-bizFinder-front/src/pages/search-page.test.tsx` that feeds two businesses and expects both names on the page
 
 ### Implementation for User Story 1
 
-- [ ] T010 [US1] Implement `searchBusinesses` in `personal-bizFinder-front/src/api/businesses.ts` as `GET /api/businesses/search` with optional `q`, `category`, `location`, `page`, and `size`. Treat HTTP 200 and `[]` as an empty success. Do not call `GET /api/businesses`.
-- [ ] T011 [US1] Build `personal-bizFinder-front/src/pages/search-page.tsx` so the first view is the product name, one short supporting line, and the search. Show `name`, `description` (an empty description leaves a blank line, not a placeholder paragraph), `category`, `city`, `state`, `avg_rating` to one decimal, and `review_count` (zero stays visible). Hide `ranking_score`. `page` starts at 1 and `size` stays 10. Show the next page only when the array length equals `size`. A short page is the last page. Loading and failure use `personal-bizFinder-front/src/components/status.tsx`.
-- [ ] T012 [US1] Render the search page on `/` from `personal-bizFinder-front/src/app.tsx` and make the first visit run with the three fields empty so the catalog’s first page appears
+- [x] T010 [US1] Implement `searchBusinesses` in `personal-bizFinder-front/src/api/businesses.ts` as `GET /api/businesses/search` with optional `q`, `category`, `location`, `page`, and `size`. Treat HTTP 200 and `[]` as an empty success. Do not call `GET /api/businesses`.
+- [x] T011 [US1] Build `personal-bizFinder-front/src/pages/search-page.tsx` so the first view is the product name, one short supporting line, and the search. Show `name`, `description` (an empty description leaves a blank line, not a placeholder paragraph), `category`, `city`, `state`, `avg_rating` to one decimal, and `review_count` (zero stays visible). Hide `ranking_score`. `page` starts at 1 and `size` stays 10. Show the next page only when the array length equals `size`. A short page is the last page. Loading and failure use `personal-bizFinder-front/src/components/status.tsx`.
+- [x] T012 [US1] Render the search page on `/` from `personal-bizFinder-front/src/app.tsx` and make the first visit run with the three fields empty so the catalog’s first page appears
 
 **Checkpoint**: User Story 1 is testable alone (`npm test` plus a signed-out search)
 
