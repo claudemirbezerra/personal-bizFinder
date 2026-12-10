@@ -36,11 +36,11 @@
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete
 
-- [ ] T004 Create `personal-bizFinder-front/src/api/types.ts` with the Business and Review fields from `specs/009-web-experience/data-model.md`. Business shows `name`, `description`, `category`, `city`, `state`, `avg_rating`, `review_count` and hides `ranking_score`. Review shows `rating`, `comment`, and `created_at` and hides `user_id`, `business_id`, and `updated_at`. `id` is the route key only.
-- [ ] T005 [P] Create `personal-bizFinder-front/src/api/client.ts` with a `ky` instance whose prefix is `import.meta.env.VITE_API_BASE_URL` plus `/api`. Send no `Authorization` header unless a caller passes one. Never set `X-User-Id`.
-- [ ] T006 [P] Create `personal-bizFinder-front/src/components/status.tsx` with loading, empty, not-found, and failure states. Failure offers a retry or a way back to search and does not render a raw response body as the page.
-- [ ] T007 Create `personal-bizFinder-front/src/app.tsx` and wire it from `personal-bizFinder-front/src/main.tsx` with routes `/`, `/businesses/:id`, and a catch-all not-found route that links back to `/`. Placeholder pages are enough until their story lands.
-- [ ] T008 [P] Add `personal-bizFinder-front/src/styles.css` as one column with no stat strip, no promo block, and no second task on the first view. Import it from `personal-bizFinder-front/src/main.tsx`.
+- [x] T004 Create `personal-bizFinder-front/src/api/types.ts` with the Business and Review fields from `specs/009-web-experience/data-model.md`. Business shows `name`, `description`, `category`, `city`, `state`, `avg_rating`, `review_count` and hides `ranking_score`. Review shows `rating`, `comment`, and `created_at` and hides `user_id`, `business_id`, and `updated_at`. `id` is the route key only.
+- [x] T005 [P] Create `personal-bizFinder-front/src/api/client.ts` with a `ky` instance whose prefix is `import.meta.env.VITE_API_BASE_URL` plus `/api`. Send no `Authorization` header unless a caller passes one. Never set `X-User-Id`.
+- [x] T006 [P] Create `personal-bizFinder-front/src/components/status.tsx` with loading, empty, not-found, and failure states. Failure offers a retry or a way back to search and does not render a raw response body as the page.
+- [x] T007 Create `personal-bizFinder-front/src/app.tsx` and wire it from `personal-bizFinder-front/src/main.tsx` with routes `/`, `/businesses/:id`, and a catch-all not-found route that links back to `/`. Placeholder pages are enough until their story lands.
+- [x] T008 [P] Add `personal-bizFinder-front/src/styles.css` as one column with no stat strip, no promo block, and no second task on the first view. Import it from `personal-bizFinder-front/src/main.tsx`.
 
 **Checkpoint**: Foundation ready — user stories can begin
 
