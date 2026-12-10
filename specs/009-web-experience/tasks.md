@@ -24,9 +24,9 @@
 
 **Purpose**: Empty companion app and the env contract the later stories read
 
-- [ ] T001 Scaffold Vite + React 18 + TypeScript in the companion checkout so `personal-bizFinder-front/package.json`, `personal-bizFinder-front/index.html`, `personal-bizFinder-front/vite.config.ts`, and `personal-bizFinder-front/tsconfig.json` exist. Keep the existing Git remote. Do not add a tree under this lab.
-- [ ] T002 Add `react-router-dom`, `ky`, `keycloak-js`, `vitest`, `@testing-library/react`, and `jsdom` to `personal-bizFinder-front/package.json`, with an `npm test` script that runs Vitest once
-- [ ] T003 [P] Write `personal-bizFinder-front/.env.example` with `VITE_API_BASE_URL`, `VITE_KEYCLOAK_URL`, `VITE_KEYCLOAK_REALM=bizfinder`, and `VITE_KEYCLOAK_CLIENT_ID=web`. Comment that dev uses `http://localhost:8000` and `http://localhost:8080`, and the cluster image uses `http://127.0.0.1` and `http://localhost:8080`.
+- [x] T001 Scaffold Vite + React 18 + TypeScript in the companion checkout so `personal-bizFinder-front/package.json`, `personal-bizFinder-front/index.html`, `personal-bizFinder-front/vite.config.ts`, and `personal-bizFinder-front/tsconfig.json` exist. Keep the existing Git remote. Do not add a tree under this lab.
+- [x] T002 Add `react-router-dom`, `ky`, `keycloak-js`, `vitest`, `@testing-library/react`, and `jsdom` to `personal-bizFinder-front/package.json`, with an `npm test` script that runs Vitest once
+- [x] T003 [P] Write `personal-bizFinder-front/.env.example` with `VITE_API_BASE_URL`, `VITE_KEYCLOAK_URL`, `VITE_KEYCLOAK_REALM=bizfinder`, and `VITE_KEYCLOAK_CLIENT_ID=web`. Comment that dev uses `http://localhost:8000` and `http://localhost:8080`, and the cluster image uses `http://127.0.0.1` and `http://localhost:8080`.
 
 ---
 
