@@ -76,10 +76,10 @@
 
 ### Implementation for User Story 2
 
-- [ ] T013 [P] [US2] Add `getBusiness` to `personal-bizFinder-front/src/api/businesses.ts` as `GET /api/businesses/{id}`. HTTP 404 is the not-found state, not a thrown stack.
-- [ ] T014 [P] [US2] Add `listReviews` to `personal-bizFinder-front/src/api/reviews.ts` as `GET /api/businesses/{id}/reviews` with `limit` 20 and `offset` 0 by default. Render `items` in the order returned (newest first). `items: []` is the empty review state, including an unknown business id. A further page sends a higher `offset`.
-- [ ] T015 [US2] Build `personal-bizFinder-front/src/pages/business-page.tsx` with one business (`name`, `description`, `category`, `city`, `state`, `avg_rating` to one decimal, `review_count`) and each review’s `rating`, `comment`, and `created_at`. Hide `ranking_score`, `user_id`, and `updated_at`. A signed-out visitor is not asked to sign in just to read. Wire the route in `personal-bizFinder-front/src/app.tsx`.
-- [ ] T016 [P] [US2] Link each search result to `/businesses/{id}` from `personal-bizFinder-front/src/pages/search-page.tsx`
+- [x] T013 [P] [US2] Add `getBusiness` to `personal-bizFinder-front/src/api/businesses.ts` as `GET /api/businesses/{id}`. HTTP 404 is the not-found state, not a thrown stack.
+- [x] T014 [P] [US2] Add `listReviews` to `personal-bizFinder-front/src/api/reviews.ts` as `GET /api/businesses/{id}/reviews` with `limit` 20 and `offset` 0 by default. Render `items` in the order returned (newest first). `items: []` is the empty review state, including an unknown business id. A further page sends a higher `offset`.
+- [x] T015 [US2] Build `personal-bizFinder-front/src/pages/business-page.tsx` with one business (`name`, `description`, `category`, `city`, `state`, `avg_rating` to one decimal, `review_count`) and each review’s `rating`, `comment`, and `created_at`. Hide `ranking_score`, `user_id`, and `updated_at`. A signed-out visitor is not asked to sign in just to read. Wire the route in `personal-bizFinder-front/src/app.tsx`.
+- [x] T016 [P] [US2] Link each search result to `/businesses/{id}` from `personal-bizFinder-front/src/pages/search-page.tsx`
 
 **Checkpoint**: User Stories 1 and 2 both work signed out
 
