@@ -93,9 +93,9 @@
 
 ### Implementation for User Story 3
 
-- [ ] T017 [US3] Implement `personal-bizFinder-front/src/auth/session.tsx` with `keycloak-js`: `onLoad: 'check-sso'`, `pkceMethod: 'S256'`, `checkLoginIframe: false`, no silent-check iframe. `login()` and `register()` return to the same origin. Keep the access token on the adapter only. Do not write it to `localStorage` and do not collect a password.
-- [ ] T018 [US3] Add `personal-bizFinder-front/src/components/session-bar.tsx` with Sign in, Create account, the signed-in state, and sign-out. If sign-in cannot be completed, stay signed out and show a plain-language explanation, not a broken page. Mount the bar from `personal-bizFinder-front/src/app.tsx`.
-- [ ] T019 [US3] Wrap the tree in the session provider from `personal-bizFinder-front/src/main.tsx` using `VITE_KEYCLOAK_URL`, `VITE_KEYCLOAK_REALM`, and `VITE_KEYCLOAK_CLIENT_ID`
+- [x] T017 [US3] Implement `personal-bizFinder-front/src/auth/session.tsx` with `keycloak-js`: `onLoad: 'check-sso'`, `pkceMethod: 'S256'`, `checkLoginIframe: false`, no silent-check iframe. `login()` and `register()` return to the same origin. Keep the access token on the adapter only. Do not write it to `localStorage` and do not collect a password.
+- [x] T018 [US3] Add `personal-bizFinder-front/src/components/session-bar.tsx` with Sign in, Create account, the signed-in state, and sign-out. If sign-in cannot be completed, stay signed out and show a plain-language explanation, not a broken page. Mount the bar from `personal-bizFinder-front/src/app.tsx`.
+- [x] T019 [US3] Wrap the tree in the session provider from `personal-bizFinder-front/src/main.tsx` using `VITE_KEYCLOAK_URL`, `VITE_KEYCLOAK_REALM`, and `VITE_KEYCLOAK_CLIENT_ID`
 
 **Checkpoint**: Browsing stays public, and a realm session can sign the product in and out
 
