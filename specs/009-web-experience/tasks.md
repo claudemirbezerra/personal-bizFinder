@@ -111,14 +111,14 @@
 
 > **NOTE: Write these tests FIRST, ensure they FAIL before implementation**
 
-- [ ] T020 [P] [US4] Add a Vitest test in `personal-bizFinder-front/src/pages/business-page.test.tsx` that chooses review while signed out and expects no POST
-- [ ] T021 [P] [US4] Add a Vitest test in `personal-bizFinder-front/src/pages/review-form.test.tsx` that returns HTTP 409 and expects the sentence “You already reviewed this business.”
+- [x] T020 [P] [US4] Add a Vitest test in `personal-bizFinder-front/src/pages/business-page.test.tsx` that chooses review while signed out and expects no POST
+- [x] T021 [P] [US4] Add a Vitest test in `personal-bizFinder-front/src/pages/review-form.test.tsx` that returns HTTP 409 and expects the sentence “You already reviewed this business.”
 
 ### Implementation for User Story 4
 
-- [ ] T022 [US4] Add `createReview` to `personal-bizFinder-front/src/api/reviews.ts`. POST `{ "rating": number, "comment"?: string }` to `/api/businesses/{id}/reviews` with `Content-Type: application/json` and `Authorization: Bearer` from the adapter after `updateToken`. Omit a blank comment. Never send `user_id` or `X-User-Id`.
-- [ ] T023 [US4] Build `personal-bizFinder-front/src/components/review-form.tsx`. Rating is required and is an integer 1 through 5; a missing or out-of-range rating is explained on the form and is not POSTed. Comment is optional; a blank comment becomes absent; longer than 2000 characters is rejected on the form and is not POSTed. Signed out: ask the visitor to sign in and do not POST. HTTP 409 shows “You already reviewed this business.” and leaves the first review. HTTP 401 asks for sign-in again and does not claim the review was saved. HTTP 429 says to wait and try again, and may show `Retry-After` as seconds when that header is present. Any other failure is a plain sentence plus retry, not the response body.
-- [ ] T024 [US4] Mount the form only on `personal-bizFinder-front/src/pages/business-page.tsx`. On 201, show the new review and load the business summary again. Do not put the form on the search page.
+- [x] T022 [US4] Add `createReview` to `personal-bizFinder-front/src/api/reviews.ts`. POST `{ "rating": number, "comment"?: string }` to `/api/businesses/{id}/reviews` with `Content-Type: application/json` and `Authorization: Bearer` from the adapter after `updateToken`. Omit a blank comment. Never send `user_id` or `X-User-Id`.
+- [x] T023 [US4] Build `personal-bizFinder-front/src/components/review-form.tsx`. Rating is required and is an integer 1 through 5; a missing or out-of-range rating is explained on the form and is not POSTed. Comment is optional; a blank comment becomes absent; longer than 2000 characters is rejected on the form and is not POSTed. Signed out: ask the visitor to sign in and do not POST. HTTP 409 shows “You already reviewed this business.” and leaves the first review. HTTP 401 asks for sign-in again and does not claim the review was saved. HTTP 429 says to wait and try again, and may show `Retry-After` as seconds when that header is present. Any other failure is a plain sentence plus retry, not the response body.
+- [x] T024 [US4] Mount the form only on `personal-bizFinder-front/src/pages/business-page.tsx`. On 201, show the new review and load the business summary again. Do not put the form on the search page.
 
 **Checkpoint**: The write path matches the catalog’s one-review rule
 
