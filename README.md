@@ -23,7 +23,7 @@ As pessoas de laboratório são `ada@example.com` e `grace@example.com`, senha `
 
 Na janela fixa de 60 segundos a cota é 30 chamadas por endereço quando não há `Authorization`, e 120 chamadas por valor exato de `Authorization`. Só `POST /api/businesses/{id}/reviews` exige sign-in. `GET /api/businesses`, `GET /api/businesses/search`, `GET /api/businesses/{id}`, `POST /api/businesses`, `GET /api/businesses/{id}/reviews` e `GET /api/reviews/{id}` seguem sem token. A story 13 ainda é dona do sign-in nas escritas de negócio e nas chamadas que pulam o Kong.
 
-A origem padrão do browser é `http://localhost:5173`.
+A origem padrão do browser no dia a dia é `http://localhost:5173`. No cluster a página abre em `http://localhost`, porque esse endereço é um contexto seguro e o PKCE funciona. `http://web.local` continua liberado no Kong e no client `web` para quem trocar o host do chart. Esses endereços podem ser acrescentados num realm que já está no ar, no lugar, como na seção 2 de `specs/009-web-experience/quickstart.md`.
 
 Se `infra/keycloak/bizfinder-realm.json` mudar depois do primeiro import, apague o volume `keycloak_data` e suba de novo. O import não altera um realm que já existe. `make deps/down` é o comando que remove os volumes, inclusive `keycloak_data`.
 

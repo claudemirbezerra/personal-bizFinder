@@ -161,8 +161,8 @@
 
 **Purpose**: Tell this lab about the new origin, then run the proof
 
-- [ ] T032 [P] Update `README.md` next to the line that names `http://localhost:5173`. Add `http://web.local` as the cluster origin allowed by Kong and by client `web`. State that this pair can be added on a running realm in place (quickstart section 2). Leave the existing `keycloak_data` wipe guidance for other realm edits.
-- [ ] T033 Run `specs/009-web-experience/quickstart.md` on the already running minikube. Do not delete the cluster. `npm test` passes the three smoke cases. After `helm uninstall bizfinder-web -n bizfinder`, `GET http://127.0.0.1/api/businesses` still returns HTTP 200. If a command in the quickstart is wrong, correct `specs/009-web-experience/quickstart.md`.
+- [x] T032 [P] Update `README.md` next to the line that names `http://localhost:5173`. Add `http://web.local` as the cluster origin allowed by Kong and by client `web`. State that this pair can be added on a running realm in place (quickstart section 2). Leave the existing `keycloak_data` wipe guidance for other realm edits.
+- [x] T033 Run `specs/009-web-experience/quickstart.md` on the already running minikube. Do not delete the cluster. `npm test` passes the three smoke cases. After `helm uninstall bizfinder-web -n bizfinder`, `GET http://127.0.0.1/api/businesses` still returns HTTP 200. If a command in the quickstart is wrong, correct `specs/009-web-experience/quickstart.md`.
 
 ---
 
