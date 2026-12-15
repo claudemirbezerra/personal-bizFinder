@@ -56,9 +56,9 @@ With `KC_BOOTSTRAP_ADMIN_USERNAME` and `KC_BOOTSTRAP_ADMIN_PASSWORD` from `.env`
 Check CORS without a browser:
 
 ```powershell
-curl.exe -sS -D - -o NUL -H "Origin: http://localhost" http://127.0.0.1/api/businesses?page=1&size=1
-curl.exe -sS -D - -o NUL -H "Origin: http://web.local" http://127.0.0.1/api/businesses?page=1&size=1
-curl.exe -sS -D - -o NUL -H "Origin: http://evil.example" http://127.0.0.1/api/businesses?page=1&size=1
+curl.exe -sS -D - -o NUL -H "Origin: http://localhost" "http://127.0.0.1/api/businesses?page=1&size=1"
+curl.exe -sS -D - -o NUL -H "Origin: http://web.local" "http://127.0.0.1/api/businesses?page=1&size=1"
+curl.exe -sS -D - -o NUL -H "Origin: http://evil.example" "http://127.0.0.1/api/businesses?page=1&size=1"
 ```
 
 Expected: the first response allows `http://localhost` and the second allows `http://web.local`. The third does not allow `http://evil.example`. `GET http://127.0.0.1/api/businesses` with no origin still returns HTTP 200. `minikube tunnel` is running for those calls. On this Windows Docker driver the ingress controller service has to be a LoadBalancer or the tunnel never binds port 80.
