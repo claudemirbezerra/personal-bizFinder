@@ -132,8 +132,8 @@
 
 ### Implementation for User Story 5
 
-- [ ] T025 [US5] Finish the layout in `personal-bizFinder-front/src/styles.css` so each route is one column and one job. The first view has the product name, one short supporting line, and the search, and it has no stat strip, promo block, or second task. At a 390-pixel width and at a 1280-pixel width, search, the business page, and the form do not scroll sideways.
-- [ ] T026 [US5] Keep loading, empty, not-found, and failure inside the same page in `personal-bizFinder-front/src/components/status.tsx`, `personal-bizFinder-front/src/pages/search-page.tsx`, and `personal-bizFinder-front/src/pages/business-page.tsx`. Do not add a second layout for those states.
+- [x] T025 [US5] Finish the layout in `personal-bizFinder-front/src/styles.css` so each route is one column and one job. The first view has the product name, one short supporting line, and the search, and it has no stat strip, promo block, or second task. At a 390-pixel width and at a 1280-pixel width, search, the business page, and the form do not scroll sideways.
+- [x] T026 [US5] Keep loading, empty, not-found, and failure inside the same page in `personal-bizFinder-front/src/components/status.tsx`, `personal-bizFinder-front/src/pages/search-page.tsx`, and `personal-bizFinder-front/src/pages/business-page.tsx`. Do not add a second layout for those states.
 
 **Checkpoint**: The three tasks fit both widths
 
