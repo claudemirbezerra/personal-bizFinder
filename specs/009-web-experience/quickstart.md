@@ -51,16 +51,17 @@ Point the realm client at the new origin. Import will not do this if the realm i
 kubectl -n bizfinder port-forward svc/keycloak 8080:8080
 ```
 
-With `KC_BOOTSTRAP_ADMIN_USERNAME` and `KC_BOOTSTRAP_ADMIN_PASSWORD` from `.env`, request an admin token from `http://localhost:8080/realms/master` for client `admin-cli`, GET client `00000000-0000-4000-8000-0000000000c1` on realm `bizfinder`, add redirect `http://web.local/*` and web origin `http://web.local` if they are missing, and PUT the client. Leave `http://localhost:5173/*` and `http://localhost:5173` in place.
+With `KC_BOOTSTRAP_ADMIN_USERNAME` and `KC_BOOTSTRAP_ADMIN_PASSWORD` from `.env`, request an admin token from `http://localhost:8080/realms/master` for client `admin-cli`, GET client `00000000-0000-4000-8000-0000000000c1` on realm `bizfinder`, add redirect `http://localhost/*` and web origin `http://localhost` if they are missing, and also add `http://web.local/*` and `http://web.local` if they are missing, then PUT the client. Leave `http://localhost:5173/*` and `http://localhost:5173` in place.
 
 Check CORS without a browser:
 
 ```powershell
-curl.exe -sS -D - -o NUL -H "Origin: http://web.local" http://127.0.0.1/api/businesses?page=1&size=1
-curl.exe -sS -D - -o NUL -H "Origin: http://evil.example" http://127.0.0.1/api/businesses?page=1&size=1
+curl.exe -sS -D - -o NUL -H "Origin: http://localhost" "http://127.0.0.1/api/businesses?page=1&size=1"
+curl.exe -sS -D - -o NUL -H "Origin: http://web.local" "http://127.0.0.1/api/businesses?page=1&size=1"
+curl.exe -sS -D - -o NUL -H "Origin: http://evil.example" "http://127.0.0.1/api/businesses?page=1&size=1"
 ```
 
-Expected: the first response allows `http://web.local`. The second does not allow `http://evil.example`. `GET http://127.0.0.1/api/businesses` with no origin still returns HTTP 200. `minikube tunnel` is running for those calls.
+Expected: the first response allows `http://localhost` and the second allows `http://web.local`. The third does not allow `http://evil.example`. `GET http://127.0.0.1/api/businesses` with no origin still returns HTTP 200. `minikube tunnel` is running for those calls. On this Windows Docker driver the ingress controller service has to be a LoadBalancer or the tunnel never binds port 80.
 
 ## 3. Load the web image
 
@@ -72,11 +73,11 @@ minikube image load bizfinder-web:local
 helm upgrade --install bizfinder-web deploy/helm/bizfinder-web --namespace bizfinder
 ```
 
-The Dockerfile passes the four `VITE_` values from [cluster-web.md](./contracts/cluster-web.md) into `npm run build`. The chart’s host is `web.local`.
+The Dockerfile passes the four `VITE_` values from [cluster-web.md](./contracts/cluster-web.md) into `npm run build`. The chart host is `localhost`, not `web.local`. A browser treats `http://localhost` as a secure context, so PKCE (`crypto.subtle`) works. `http://web.local` stays allowed for a host override, but it is not the default proof.
 
-Add a hosts entry for `127.0.0.1 web.local` if it is not there. Open `http://web.local/`.
+Open `http://localhost/`.
 
-1. Search, open a business, sign in, and submit one review, the same way as section 1. Sign-in comes back to `http://web.local/`.
+1. Search, open a business, sign in, and submit one review, the same way as section 1. Sign-in comes back to `http://localhost/`.
 2. Repeat the review. The same sentence appears.
 3. `curl.exe -fsS http://127.0.0.1/api/businesses` still returns HTTP 200.
 4. At a 390-pixel width and at a 1280-pixel width, search, the business page, and the form do not scroll sideways.
@@ -87,4 +88,4 @@ Add a hosts entry for `127.0.0.1 web.local` if it is not there. Open `http://web
 helm uninstall bizfinder-web -n bizfinder
 ```
 
-Expected: `http://web.local/` stops serving the product. `GET http://127.0.0.1/api/businesses` still returns HTTP 200. Namespace `bizfinder` and release `bizfinder` remain.
+Expected: `http://localhost/` stops serving the product. `GET http://127.0.0.1/api/businesses` still returns HTTP 200. Namespace `bizfinder` and release `bizfinder` remain.
