@@ -38,4 +38,5 @@
 - User clarifications encoded as decisions: logs/metrics/traces for business + review only; Compose `obs` acceptance; minikube follow-along is documentation only; no Go auth service.
 - Story divergence recorded in Assumptions: STORY-12 “auth” log wording superseded by constitution + clarification.
 - Review follow-ups encoded: readiness gated on required deps only (aligns with Redis fail-open and ES catalog fallback); gateway correlation/metrics are in-scope config work; correlation id must be searchable trace metadata; alert thresholds/windows/5xx classification documented; SC log coverage scoped to edge-forwarded requests; collector ingest endpoints documented.
+- Copilot pass 2 (2026-12-16): exact log JSON keys in FR-003; `/health` vs `/ready` + Helm probe split (FR-013/FR-013a); Keycloak metrics enablement + scrape target (FR-010).
 - No [NEEDS CLARIFICATION] markers. Ready for `/speckit-plan` (clarify optional).
