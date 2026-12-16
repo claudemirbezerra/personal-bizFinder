@@ -9,7 +9,7 @@ import (
 
 var config = map[string]string{
 	"POSTGRES_USER":                   "admin",
-	"POSTGRES_PASSWORD":               "personalbizfinder",
+	"POSTGRES_PASSWORD":               "changeme",
 	"POSTGRES_DB":                     "bizfinder",
 	"DATABASE_URL":                    "",
 	"HTTP_PORT":                       "8081",

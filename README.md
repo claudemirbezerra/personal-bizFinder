@@ -1,6 +1,15 @@
 # Personal bizfinder
 - Projeto para simular uma arquitetura que atende o system design da bizfinder (busca e ranqueamento de empresas na região)
 
+# Segurança / só laboratório
+
+Este repositório é um **lab local de portfólio**, não um template de produção.
+
+- Credenciais reais ficam só no `.env` (gitignored). Use `.env.example` como modelo.
+- O realm em `infra/keycloak/bizfinder-realm.json` inclui um par de chaves RSA fixo para o Kong validar JWT no localhost. Trate essa chave como **queimada** assim que o repo for público: não reutilize em ambiente compartilhado; regenere antes de qualquer uso fora deste lab.
+- Usuários de demo (`ada@example.com`, `grace@example.com`, senha `password`) e defaults de Compose/Helm são só para máquina local.
+- Elasticsearch no Compose sobe sem autenticação (`xpack.security.enabled=false`). Não exponha essa stack na internet.
+
 # Create local infra
 - `make deps/up` sobe Postgres, Redis e Elasticsearch e aplica as migrations. Kafka e Connect ficam desligados.
 - `make deps/cdc` sobe essa stack e o profile `cdc` (Kafka, Debezium Connect e o registro dos conectores).
