@@ -32,8 +32,10 @@
 ## Notes
 
 - Validation iteration 1 (2026-12-16): PASS
-- Content Quality “no implementation details”: Functional requirements and scenarios stay capability-oriented (edge, domain services, correlation identifier, observability profile). Concrete local stack names (Compose profile `obs`, Prometheus, Grafana, OTel Collector, Jaeger, slog/Fiber) are confined to **Assumptions** and Input, which matches Spec Kit guidance for lab choices.
-- Success Criteria use operator outcomes (bring-up time, correlation match rate, dashboard readability, trace findability, readiness vs liveness) without naming frameworks.
+- Validation iteration 2 (2026-12-16): PASS after Copilot review on PR #99
+- Content Quality “no implementation details”: Criterion applies to stakeholder-facing Functional Requirements, scenarios, and Success Criteria (capability-oriented). Named lab stack terms in **Input** and **Assumptions** (Compose `obs`, Prometheus, Grafana, OTel Collector, Jaeger, example ports, OTLP ingest) are intentional planning anchors for this lab, not a checklist failure.
+- Success Criteria use operator outcomes (bring-up time, correlation match rate for forwarded requests, dashboard readability, trace findability via searchable correlation metadata, readiness vs optional-dependency degradation) without naming frameworks in the SC wording.
 - User clarifications encoded as decisions: logs/metrics/traces for business + review only; Compose `obs` acceptance; minikube follow-along is documentation only; no Go auth service.
 - Story divergence recorded in Assumptions: STORY-12 “auth” log wording superseded by constitution + clarification.
+- Review follow-ups encoded: readiness gated on required deps only (aligns with Redis fail-open and ES catalog fallback); gateway correlation/metrics are in-scope config work; correlation id must be searchable trace metadata; alert thresholds/windows/5xx classification documented; SC log coverage scoped to edge-forwarded requests; collector ingest endpoints documented.
 - No [NEEDS CLARIFICATION] markers. Ready for `/speckit-plan` (clarify optional).

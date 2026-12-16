@@ -38,8 +38,9 @@ An operator reproduces a request through the public edge. From the edge access l
 
 1. **Given** both domain services and the edge are running with the observability profile, **When** a request is sent through the edge, **Then** the edge records a correlation identifier and the destination Go domain service emits a structured JSON log that includes that same identifier plus method, path, status, and latency.
 2. **Given** an authenticated write through the edge, **When** the destination service logs the request, **Then** the structured log includes the authenticated user identifier when present.
-3. **Given** a request through the edge completed, **When** the operator searches the local trace UI by the correlation identifier, **Then** a trace for the destination domain service is visible and includes that same identifier.
+3. **Given** a request the edge forwarded completed at a domain service, **When** the operator searches the local trace UI by the correlation identifier, **Then** a destination-service trace is findable because that identifier was recorded as searchable trace metadata (not only because it may equal an opaque trace id).
 4. **Given** a domain-service request that touches persistence, **When** the operator inspects that request’s trace, **Then** the trace shows both the HTTP handling span and the persistence work for that request.
+5. **Given** the edge rejects a request before proxying (for example unauthenticated write or rate limit), **When** the operator looks for a destination domain-service structured log for that request, **Then** none is required; diagnosis stays on the edge access log and edge metrics.
 
 ---
 
@@ -55,7 +56,7 @@ An operator opens the provisioned dashboards and can see overall API health (req
 
 1. **Given** the observability profile and domain services are running with traffic, **When** the operator opens the API overview dashboard, **Then** request rate, error rate, and latency percentiles are visible per domain service.
 2. **Given** search traffic that exercises cache hits and misses on the business capability, **When** the operator opens the search and cache dashboard, **Then** search latency and cache hit versus miss counts are visible.
-3. **Given** the metrics store is running with the documented local rules, **When** the operator inspects loaded alert rules, **Then** rules exist for elevated error rate and high latency (p95), and external notification routing is documented as future evolution only.
+3. **Given** the metrics store is running with the documented local rules, **When** the operator inspects loaded alert rules, **Then** rules match the documented parameters (5xx error rate above 5% over 5 minutes; HTTP p95 above 1 second over 5 minutes for the edge and/or business service), and external notification routing is documented as future evolution only.
 
 ---
 
@@ -79,10 +80,12 @@ A developer who was not part of the instrumentation work can follow a single run
 
 - Observability profile is off: the day-to-day lab still runs; metrics scrape, dashboards, and local traces are unavailable until the profile is started.
 - Identity: exposes a metrics endpoint for scrape only; it does not emit domain-style structured request logs or participate in domain request traces.
-- Edge: provides the correlation identifier and its own metrics surface; including the edge as a full participant in distributed traces is evolution. MVP correlation is the shared request identifier between edge access logs and destination service logs/traces.
-- A domain dependency (database, cache, or search store) is down: the readiness signal for that service fails while the liveness signal can still report the process as alive.
+- Edge: must assign or propagate a correlation identifier and expose its own metrics surface as part of this feature when not already configured; including the edge as a full participant in distributed traces is evolution. MVP correlation is the shared request identifier between edge access logs and destination service logs/traces (with the identifier also recorded as searchable trace metadata).
+- Edge rejects before proxy (unauthenticated write, rate limit, and similar): there is no destination domain-service structured log for that request; correlation and diagnosis stay on the edge access log and edge metrics only. Success criteria that require destination logs apply only to requests the edge forwards.
+- A dependency required for supported traffic is down (for business and review: the shared database): the readiness signal for that service fails while the liveness signal can still report the process as alive.
+- An optional dependency used only for degraded-but-supported paths is down (cache fail-open; search index with catalog fallback): readiness MUST remain ready when the shared database is healthy, so the edge keeps routing. Degradation of those optional dependencies is reported via metrics and/or structured logs, not by failing readiness.
 - Unauthenticated public read: structured logs omit or leave empty the user identifier field; correlation identifier, method, path, status, and latency still appear.
-- Trace UI has no matching span: the runbook states how to verify the collector is reachable and that the destination service is exporting traces; absence of a span is a failed diagnosis path, not silent success.
+- Trace UI has no matching span: the runbook states how to verify the collector endpoint is reachable and that the destination service is exporting traces with the correlation identifier as searchable metadata; absence of a span is a failed diagnosis path, not silent success.
 - Local Kubernetes lab without the Compose observability profile: operators use the runbook’s follow-along section only; this feature does not require deploying the full observability stack into the cluster for acceptance.
 - Alert rules fire locally with no notification channel configured: rules are visible in the metrics store; external notification delivery remains documented evolution.
 
@@ -90,56 +93,58 @@ A developer who was not part of the instrumentation work can follow a single run
 
 ### Functional Requirements
 
-- **FR-001**: Operators MUST be able to start a local observability lab profile that brings up a metrics store, a visualization UI, a telemetry collector, and a trace UI together, with documented ports.
+- **FR-001**: Operators MUST be able to start a local observability lab profile that brings up a metrics store, a visualization UI, a telemetry collector, and a trace UI together. Operator-facing UI ports (metrics UI, visualization UI, trace UI) MUST be documented. The telemetry collector’s ingest endpoint(s) MUST also be documented for service exporters, even when those endpoints are intended for lab-internal traffic rather than browser use.
 - **FR-002**: Acceptance of this feature MUST be demonstrable on the Compose observability profile alone. Deploying the full observability stack onto the local Kubernetes lab MUST NOT be required for acceptance.
 - **FR-003**: Both Go domain services (business and review) MUST emit structured JSON logs for handled HTTP requests, including correlation identifier, method, path, status, latency, and authenticated user identifier when present.
-- **FR-004**: The public edge MUST assign or propagate a correlation request identifier to domain services so that edge access logs and domain service logs for the same request share that identifier.
+- **FR-004**: This feature MUST ensure the public edge assigns or propagates a correlation request identifier to domain services (including any edge configuration needed if that behavior is not already present) so that edge access logs and domain service logs for the same forwarded request share that identifier.
 - **FR-005**: Each Go domain service MUST expose an internal metrics endpoint that can be scraped by the local metrics store.
-- **FR-006**: Scraped metrics MUST include RED-style signals (request rate, error rate, and duration distribution) for domain HTTP traffic.
+- **FR-006**: Scraped metrics MUST include RED-style signals (request rate, error rate, and duration distribution) for domain HTTP traffic. The public edge MUST also expose a scrapeable metrics surface as part of this feature when not already configured.
 - **FR-007**: The business domain service MUST expose cache hit and cache miss counters so operators can diagnose search-path cache behavior.
-- **FR-008**: Both Go domain services MUST export request traces to the local telemetry collector so that HTTP handling and persistence work for a request are visible in the local trace UI.
+- **FR-008**: Both Go domain services MUST export request traces to the local telemetry collector so that HTTP handling and persistence work for a request are visible in the local trace UI. The destination service MUST record the propagated correlation identifier as searchable trace metadata (for example a span attribute) so an operator can find that trace from the edge correlation identifier alone.
 - **FR-009**: Local tracing MUST sample all requests so lab diagnosis does not depend on probabilistic sampling.
 - **FR-010**: Identity MUST be scrapeable for metrics only. Identity MUST NOT be required to emit domain-style request traces from application instrumentation.
-- **FR-011**: Including the edge as a full span in distributed traces MUST be documented as evolution. MVP MUST rely on the shared correlation identifier between edge and destination service.
+- **FR-011**: Including the edge as a full span in distributed traces MUST be documented as evolution. MVP MUST rely on the shared correlation identifier between edge and destination service, plus searchable correlation metadata on destination traces.
 - **FR-012**: The visualization UI MUST ship with provisioned datasources for metrics and traces, plus at least two provisioned dashboards: an API overview (rate, errors, latency) and a search-and-cache view (search latency and cache hit versus miss).
-- **FR-013**: Each Go domain service MUST keep a liveness health endpoint and MUST add a readiness endpoint that reflects critical dependencies applicable to that service (shared database, and cache or search store when that service uses them).
-- **FR-014**: The local metrics store MUST load minimal alert rules for elevated error rate and high latency (p95). External notification routing MUST be documented as evolution only.
-- **FR-015**: An observability runbook MUST document how to start the Compose observability profile, open the visualization UI, and find a trace from a correlation identifier.
+- **FR-013**: Each Go domain service MUST keep a liveness health endpoint and MUST add a readiness endpoint that reflects only dependencies required for supported traffic. For business and review, the shared database is required for readiness. Optional dependencies that already have degraded-but-supported behavior (cache fail-open; search index with catalog fallback) MUST NOT fail readiness when the shared database is healthy; their degradation MUST be reported separately via metrics and/or structured logs so Kong does not stop routing while those supported degraded paths remain available.
+- **FR-014**: The local metrics store MUST load minimal alert rules with documented parameters for acceptance. Default local values: 5xx error rate above 5% over a 5-minute window, and HTTP latency p95 above 1 second over a 5-minute window, evaluated for the public edge and/or the business domain service. Error classification for these rules is 5xx (server errors), not all non-2xx. External notification routing MUST be documented as evolution only.
+- **FR-015**: An observability runbook MUST document how to start the Compose observability profile, open the visualization UI, and find a trace from a correlation identifier (including how that identifier is searched in the trace UI).
 - **FR-016**: The same runbook MUST include a section on monitoring domain services already running on the local Kubernetes lab (reaching metrics, liveness, and readiness endpoints, and correlating via the edge request identifier), and MUST state what Compose provides versus what is expected on the cluster without deploying the full observability stack there.
 - **FR-017**: There MUST be no Go authentication service introduced for logging, metrics, or tracing. Domain instrumentation applies only to the business and review Go services.
 
 ### Key Entities
 
-- **Correlation identifier**: The request-scoped identifier assigned or propagated at the edge and carried into domain service logs and traces so one request can be found across components.
+- **Correlation identifier**: The request-scoped identifier assigned or propagated at the edge and carried into domain service logs and searchable trace metadata so one forwarded request can be found across components.
 - **Structured request log**: A machine-readable log record for one handled HTTP request, including correlation identifier, method, path, status, latency, and optional user identifier.
 - **Domain metrics scrape target**: A per-service metrics surface exposing RED signals and, for business, cache hit/miss counts, intended for internal scrape only.
 - **Request trace**: A per-request timing tree covering HTTP handling and persistence work on a domain service, exportable to the local collector and viewable in the local trace UI.
 - **Observability profile**: The optional local lab profile that runs the metrics store, visualization UI, telemetry collector, and trace UI without changing the default day-to-day path.
-- **Readiness signal**: A per-service signal that reports whether critical dependencies are usable, distinct from process liveness.
+- **Readiness signal**: A per-service signal that reports whether dependencies required for supported traffic are usable, distinct from process liveness and from optional-dependency degradation signals.
 - **Provisioned dashboard**: A versioned visualization layout (API overview; search and cache) available when the observability profile starts, without manual UI setup.
-- **Local alert rule**: A metrics-store rule that flags elevated error rate or high latency in the lab; delivery to external channels is out of scope.
+- **Local alert rule**: A metrics-store rule with documented threshold, window, and 5xx classification that flags elevated error rate or high p95 latency in the lab; delivery to external channels is out of scope.
 
 ## Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
 
-- **SC-001**: An operator can bring up the local observability lab with one documented profile start and reach the metrics UI, visualization UI, and trace UI within five minutes on a machine that already runs the day-to-day lab.
-- **SC-002**: For 100% of requests sent through the public edge during acceptance, the destination domain service’s structured log includes the same correlation identifier recorded in the edge access log.
+- **SC-001**: An operator can bring up the local observability lab with one documented profile start and reach the metrics UI, visualization UI, and trace UI within five minutes on a machine that already runs the day-to-day lab. The collector ingest endpoint used by services is documented in the same bring-up material.
+- **SC-002**: For 100% of requests the public edge successfully forwards to a domain service during acceptance, the destination domain service’s structured log includes the same correlation identifier recorded in the edge access log. Requests rejected by the edge before proxy are out of scope for this destination-log criterion.
 - **SC-003**: After generating representative traffic, an operator can open the provisioned overview dashboard and read current request rate and latency for both domain services without writing a custom query.
-- **SC-004**: For a request completed through the public edge, an operator can locate a destination-service trace in the local trace UI using the edge correlation identifier within two minutes, following only the runbook.
+- **SC-004**: For a request the edge successfully forwards and completes at a domain service, an operator can locate that destination-service trace in the local trace UI using the edge correlation identifier within two minutes, following only the runbook.
 - **SC-005**: With search traffic that produces both cache hits and misses, the search-and-cache dashboard shows both hit and miss activity so an operator can tell whether the cache path is working without inspecting code.
-- **SC-006**: When a critical dependency for a domain service is unavailable, the readiness check for that service fails while the liveness check can still succeed, so operators can distinguish “process up” from “ready for traffic.”
+- **SC-006**: When the shared database for a domain service is unavailable, the readiness check for that service fails while the liveness check can still succeed. When only an optional dependency (cache or search index) is unavailable and the shared database is healthy, readiness stays ready and degradation remains visible via metrics and/or logs.
 - **SC-007**: A developer new to the lab can complete the Compose bring-up and “find a trace from correlation id” path using only the observability runbook, and can find documented steps for following metrics and health on services already running in the local Kubernetes lab without deploying a full in-cluster observability stack.
+- **SC-008**: Loaded local alert rules match the documented parameters (5xx error-rate threshold, p95 latency threshold, and 5-minute evaluation window) so acceptance can verify the rule definitions, not only that “some” alerts exist.
 
 ## Assumptions
 
 - Source story: `stories/12-observability.md` (STORY-12). Story acceptance text that mentions an “auth” Go service emitting JSON logs is superseded by the constitution and by user clarification: instrumentation targets are **business** and **review** only. There is no Go auth service.
 - Story mentions of a legacy HTTP router are treated as outdated relative to the live codebase; this specification stays capability-focused. Implementation planning may record the existing structured-logging and HTTP stack standards from the constitution.
-- Local lab choices for this feature (recorded for planning, not as stakeholder success wording): Docker Compose profile `obs`; Prometheus as metrics store; Grafana as visualization UI; OpenTelemetry Collector as telemetry collector; Jaeger all-in-one as local trace UI; AlwaysOn sampling in local; documented example ports Grafana `3000`, Prometheus `9090`, Jaeger UI `16686`.
-- Edge behavior assumed available from prior gateway work: correlation-id (for example `X-Request-Id`) and a Prometheus metrics plugin on Kong OSS.
+- Local lab choices for this feature (recorded for planning, not as stakeholder success wording): Docker Compose profile `obs`; Prometheus as metrics store; Grafana as visualization UI; OpenTelemetry Collector as telemetry collector; Jaeger all-in-one as local trace UI; AlwaysOn sampling in local; documented example operator UI ports Grafana `3000`, Prometheus `9090`, Jaeger UI `16686`; documented collector ingest examples OTLP gRPC `4317` and OTLP HTTP `4318` (lab-internal for exporters; still required in the runbook).
+- Edge correlation and edge metrics are **in scope for this feature**, not assumed already configured. Current gateway config does not ship `correlation-id` or Prometheus plugins; planning MUST include the gateway changes needed for FR-004 and FR-006, and MUST verify the correlation header actually reaches upstream services.
 - Identity (Keycloak) already exposes `/metrics` for scrape; this feature scrapes it where useful and does not add Go OTel tracing for Keycloak.
 - Full observability on minikube / Prometheus Operator remains documented evolution after the local cluster deploy story; this feature only adds Compose acceptance plus runbook guidance for monitoring services already on minikube.
-- Alertmanager, Slack, Loki, and paid cloud observability are out of scope for acceptance.
-- Redis cache hit/miss metrics assume the search cache path from prior cache work is present or land together with that path; if cache is absent in a given environment, those series may stay at zero without failing the rest of observability acceptance.
-- `/health` already exists on domain services; this feature adds `/ready` semantics appropriate to each service’s dependencies.
+- Alertmanager, Slack, Loki, and paid cloud observability are out of scope for acceptance. Default local alert parameters are recorded in FR-014 so planning does not invent conflicting thresholds.
+- Redis cache hit/miss metrics assume the search cache path from prior cache work is present or land together with that path; if cache is absent in a given environment, those series may stay at zero without failing the rest of observability acceptance. Cache unavailability MUST NOT fail readiness (aligns with fail-open in `specs/004-redis-search-cache`). Search-index unavailability MUST NOT fail readiness when catalog fallback remains available (aligns with `specs/003-cdc-business-search`).
+- `/health` already exists on domain services; this feature adds `/ready` semantics gated on required dependencies only (shared database for domain services).
 - Paid cloud observability products are not an MVP gate (constitution: free/local lab preference).
+- Named lab stack terms in Input and Assumptions are intentional planning anchors; stakeholder Functional Requirements and Success Criteria stay capability-oriented.
