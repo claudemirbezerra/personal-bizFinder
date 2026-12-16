@@ -55,7 +55,7 @@ If Redis is disabled in an environment, series MAY remain at zero without failin
 | Rule | Detail |
 |------|--------|
 | Export | OTLP to Collector (`OTEL_EXPORTER_OTLP_ENDPOINT` or equivalent documented env) |
-| Sampler (local) | AlwaysOn |
+| Sampler (local) | Unconditional AlwaysOn / AlwaysSample (not ParentBased) |
 | Spans | HTTP server span + persistence child span(s) when DB work runs |
 | Searchable metadata | Span attribute `request_id` = correlation id used in logs |
 | Services | business and review only |

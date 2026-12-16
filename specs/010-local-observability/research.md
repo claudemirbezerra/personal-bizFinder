@@ -26,13 +26,14 @@
 
 ## R3 — Correlation: Kong `correlation-id` → `X-Request-Id`
 
-**Decision**: Enable Kong plugin `correlation-id` (service or global) with header `X-Request-Id`, generate when missing, and echo downstream so the access log and upstream share the same id. Domain middleware reads `X-Request-Id` for `request_id`; if absent (direct probe / port-forward), generate a UUID locally. Record the same value as searchable span attribute `request_id` (and/or `http.request.header.x-request-id`) on destination traces. Kong OpenTelemetry plugin stays evolution (FR-011).
+**Decision**: Enable Kong plugin `correlation-id` (service or global) with header `X-Request-Id`, generate when missing, propagate to upstream, and echo to the client. Separately configure Kong **proxy access logs** (Compose env and Helm Kong Deployment) so the same `X-Request-Id` value is written to the access log operators read — the plugin alone does not add that header to the default access-log format. Domain middleware reads `X-Request-Id` for `request_id`; if absent (direct probe / port-forward), generate a UUID locally. Record the same value as searchable span attribute `request_id` (and/or `http.request.header.x-request-id`) on destination traces. Kong OpenTelemetry plugin stays evolution (FR-011).
 
-**Rationale**: Current `infra/kong/kong.yml` has neither `correlation-id` nor Prometheus. Spec FR-004/FR-006 put both in this feature. MVP correlation is the shared identifier, not a Kong span in the distributed trace.
+**Rationale**: Current `infra/kong/kong.yml` has neither `correlation-id` nor Prometheus. Spec FR-004/FR-006 put both in this feature. MVP correlation is the shared identifier, not a Kong span in the distributed trace. SC-002 requires reading the id from the edge access log, so log format must record it explicitly.
 
 **Alternatives considered**:
 
 - Rely on Kong’s internal `ngx.var.request_id` only — not forwarded to upstream by default; operators cannot match destination logs without a header.
+- Assume `correlation-id` alone appears in default access logs — plugin forwards/echoes the header but does not change access-log format; T026 / SC-002 would fail.
 - Kong OTel plugin in MVP — FR-011 defers full edge tracing.
 - Application-only UUID without edge participation — breaks SC-002 for edge-forwarded traffic.
 
@@ -50,13 +51,14 @@
 
 ## R5 — Tracing: OTel → Collector → Jaeger; AlwaysOn local
 
-**Decision**: Instrument business and review with OpenTelemetry Go SDK. Export traces over OTLP (gRPC preferred to Collector `:4317`). Sampler: `AlwaysOn` (or `ParentBased(AlwaysOn)` with AlwaysOn root) in the local lab. Spans: one HTTP server span per request plus child span(s) for persistence work (`database/sql` via `otelsql`, or equivalent light pgx instrumentation). Set searchable attribute `request_id` from the correlation header. No Go OTel for Keycloak. No Kong span in MVP. Env-driven endpoint (e.g. `OTEL_EXPORTER_OTLP_ENDPOINT=otel-collector:4317`) so Compose wires exporters without code forks.
+**Decision**: Instrument business and review with OpenTelemetry Go SDK. Export traces over OTLP (gRPC preferred to Collector `:4317`). Sampler: unconditional `AlwaysOn` / `AlwaysSample` in the local lab — **not** `ParentBased(AlwaysOn)`, which drops spans when an incoming `traceparent` has the sampled flag cleared. Spans: one HTTP server span per request plus child span(s) for persistence work (`database/sql` via `otelsql`, or equivalent light pgx instrumentation). Set searchable attribute `request_id` from the correlation header. No Go OTel for Keycloak. No Kong span in MVP. Env-driven endpoint (e.g. `OTEL_EXPORTER_OTLP_ENDPOINT=otel-collector:4317`) so Compose wires exporters without code forks.
 
-**Rationale**: Spec FR-008/FR-009. Contrib has no first-party Fiber package in the official table; use Fiber middleware (custom or `github.com/gofiber/contrib/otelfiber`) that starts/ends spans around `c.Next()`, not a chi/`otelhttp` rewrite. Replace the dormant Datadog TODO path for DB with OTel, gated so local lab does not require Datadog.
+**Rationale**: Spec FR-008/FR-009. Contrib has no first-party Fiber package in the official table; use Fiber middleware (custom or `github.com/gofiber/contrib/otelfiber`) that starts/ends spans around `c.Next()`, not a chi/`otelhttp` rewrite. Replace the dormant Datadog TODO path for DB with OTel, gated so local lab does not require Datadog. Local acceptance needs every forwarded request visible in Jaeger regardless of upstream sampling hints.
 
 **Alternatives considered**:
 
 - Datadog APM as the local trace path — TODOs exist, but constitution/story standardize on OTel + Jaeger for the free lab.
+- `ParentBased(AlwaysOn)` — respects unsampled parents and can omit traces despite FR-009; rejected for local.
 - Probabilistic sampling in local — fails FR-009 / lab diagnosis.
 - Tracing only HTTP, no DB child spans — fails FR-008 persistence visibility.
 
@@ -97,7 +99,7 @@
 
 ## R9 — Runbook: Compose acceptance + minikube follow-along
 
-**Decision**: Add an observability runbook under `infra/` (path finalized in tasks; candidate `infra/observability/README.md` or section in `infra/k8s/README.md` plus Compose-focused doc). Cover: `docker compose --profile obs up -d`, UI URLs, scrape health, finding a trace by `request_id` in Jaeger, and a minikube section for port-forward to `/metrics`, `/health`, `/ready`, and correlation via Kong `X-Request-Id` **without** deploying the obs stack into the cluster. Evolution note: Prometheus Operator / in-cluster Grafana after story 10.
+**Decision**: Add an observability runbook under `infra/` (path finalized in tasks; candidate `infra/observability/README.md` or section in `infra/k8s/README.md` plus Compose-focused doc). Cover: `docker compose --env-file ../.env --profile obs up -d` from `infra/`, UI URLs, scrape health, finding a trace by `request_id` in Jaeger (from Kong access log that records `X-Request-Id`), the FR-013b cold-start drill with `--no-deps` when Postgres is down, and a minikube section for port-forward to `/metrics`, `/health`, `/ready`, and correlation via Kong `X-Request-Id` **without** deploying the obs stack into the cluster. Evolution note: Prometheus Operator / in-cluster Grafana after story 10.
 
 **Rationale**: FR-015/FR-016/SC-007. Acceptance remains Compose-only.
 

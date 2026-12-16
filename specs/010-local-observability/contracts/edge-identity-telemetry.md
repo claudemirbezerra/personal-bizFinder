@@ -8,7 +8,8 @@ Rules for Kong and Keycloak in this feature. Decisions: [research.md](../researc
 |------|------|
 | Plugin | `correlation-id` |
 | Header | `X-Request-Id` |
-| Behavior | Generate when missing; propagate to upstream; echo so access logs and clients can see it |
+| Behavior | Generate when missing; propagate to upstream; echo to clients |
+| Access log | Compose + Helm MUST configure proxy access-log format so the same `X-Request-Id` appears in the edge access log (plugin alone does not add it to the default format) |
 | MVP tracing | Kong is **not** required as a span in the distributed trace |
 | Evolution | Kong OpenTelemetry plugin documented as future |
 

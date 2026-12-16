@@ -54,7 +54,7 @@ Per-request timing tree on the destination domain service.
 | Root/server span | HTTP handling for the request |
 | Child span(s) | Persistence work for that request when DB is touched |
 | Export | OTLP to local Collector; viewable in Jaeger UI |
-| Sampling (local) | AlwaysOn |
+| Sampling (local) | Unconditional AlwaysOn / AlwaysSample (not ParentBased) |
 | Correlation | `request_id` attribute searchable in the trace UI |
 | Non-participants (MVP) | Kong (no edge span required); Keycloak (no app OTel) |
 

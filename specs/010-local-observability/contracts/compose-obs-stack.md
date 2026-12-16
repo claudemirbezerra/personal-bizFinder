@@ -4,10 +4,10 @@ Caller-visible rules for the local `obs` profile. Shapes: [data-model.md](../dat
 
 ## Profile start
 
-Supported bring-up (from `infra/` with the lab’s usual env file):
+Supported bring-up (from `infra/`). Always pass the repo-root env file — Compose does not load `../.env` automatically (the Makefile already uses `--env-file ../.env`):
 
 ```text
-docker compose --profile obs up -d
+docker compose --env-file ../.env --profile obs up -d
 ```
 
 The day-to-day dependency stack may already be running. Profile `obs` MUST NOT be required for deps/gateway happy path. Stopping or omitting `obs` leaves metrics UI, dashboards, and local traces unavailable until started.
