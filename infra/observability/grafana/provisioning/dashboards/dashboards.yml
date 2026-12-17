@@ -1,3 +1,11 @@
-# Stub: dashboard provider filled in Phase 3 (US1 / T015).
 apiVersion: 1
-providers: []
+providers:
+  - name: bizfinder
+    orgId: 1
+    folder: BizFinder
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 30
+    allowUiUpdates: true
+    options:
+      path: /var/lib/grafana/dashboards

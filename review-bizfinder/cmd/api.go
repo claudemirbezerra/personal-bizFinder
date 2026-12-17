@@ -134,6 +134,7 @@ func CreateApp() *fiber.App {
 	})
 
 	app.Use(requestLog)
+	app.Use(httpMetrics)
 	app.Use(cors.New(corsConfig))
 
 	if common.GetEnvBool("ENABLE_GO_PROFILING") {

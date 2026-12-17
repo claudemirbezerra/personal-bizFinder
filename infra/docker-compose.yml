@@ -195,6 +195,9 @@ services:
       ELASTICSEARCH_URL: http://elasticsearch:9200
       REDIS_URL: redis://redis:6379/0
       HTTP_PORT: "8080"
+      # Wired for US2 OTLP exporters; not required for US1 scrape acceptance.
+      OTEL_EXPORTER_OTLP_ENDPOINT: otel-collector:4317
+      OTEL_SERVICE_NAME: business-bizfinder
     ports:
       - "18080:8080"
     depends_on:
@@ -217,6 +220,9 @@ services:
       ELASTICSEARCH_URL: http://elasticsearch:9200
       REDIS_URL: redis://redis:6379/0
       HTTP_PORT: "8081"
+      # Wired for US2 OTLP exporters; not required for US1 scrape acceptance.
+      OTEL_EXPORTER_OTLP_ENDPOINT: otel-collector:4317
+      OTEL_SERVICE_NAME: review-bizfinder
     ports:
       - "18081:8081"
     depends_on:
