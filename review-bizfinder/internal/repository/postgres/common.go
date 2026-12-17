@@ -11,6 +11,8 @@ import (
 	"github.com/claudemirbezera/review-bizfinder/internal/common"
 	"github.com/claudemirbezera/review-bizfinder/internal/repository"
 	pgx "github.com/jackc/pgx/v5/stdlib"
+	"github.com/XSAM/otelsql"
+	semconv "go.opentelemetry.io/otel/semconv/v1.24.0"
 	sqltrace "gopkg.in/DataDog/dd-trace-go.v1/contrib/database/sql"
 )
 
@@ -128,13 +130,16 @@ func closePoolsLocked() {
 }
 
 func openDbInstance(connectionString string) (db *sql.DB, err error) {
-	// TODO enable Datadog tracing later
 	if common.GetEnvBool("ENABLE_DD_DATABASE_TRACE") {
 		sqltrace.Register("pgx", &pgx.Driver{},
 			sqltrace.WithServiceName("review-bizfinder-db"))
 		db, err = sqltrace.Open("pgx", connectionString)
 	} else {
-		db, err = sql.Open("pgx", connectionString)
+		// otelsql wraps database/sql so DB work shows as child spans under the HTTP span.
+		db, err = otelsql.Open("pgx", connectionString,
+			otelsql.WithAttributes(semconv.DBSystemPostgreSQL),
+			otelsql.WithSpanOptions(otelsql.SpanOptions{Ping: true}),
+		)
 	}
 	if err != nil {
 		return nil, err
