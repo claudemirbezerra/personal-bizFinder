@@ -1,0 +1,3 @@
+# Stub: FR-014 alert rules filled in Phase 5 (US3 / T030).
+# Alertmanager / notification routing is evolution only.
+groups: []
