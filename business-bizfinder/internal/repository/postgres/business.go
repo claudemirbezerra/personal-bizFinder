@@ -75,7 +75,12 @@ func (r businessRepositoryImpl) GetBusinesses(ctx context.Context, queryParams B
 	if tx != nil {
 		rows, err = tx.QueryContext(ctx, query, values...)
 	} else {
-		rows, err = dbInstanceRead.QueryContext(ctx, query, values...)
+		var db *sql.DB
+		db, err = readDB()
+		if err != nil {
+			return nil, err
+		}
+		rows, err = db.QueryContext(ctx, query, values...)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("get businesses, error: %v", err)
@@ -106,7 +111,11 @@ func (r businessRepositoryImpl) GetBusinessById(ctx context.Context, id string, 
 	if tx != nil {
 		row = tx.QueryRowContext(ctx, query, id)
 	} else {
-		row = dbInstanceRead.QueryRowContext(ctx, query, id)
+		db, dbErr := readDB()
+		if dbErr != nil {
+			return business, dbErr
+		}
+		row = db.QueryRowContext(ctx, query, id)
 	}
 
 	business, err = scanBusiness(row)
@@ -144,7 +153,11 @@ func (r businessRepositoryImpl) InsertBusiness(ctx context.Context, business dom
 	if tx != nil {
 		row = tx.QueryRowContext(ctx, insertQuery, args...)
 	} else {
-		row = dbInstanceWrite.QueryRowContext(ctx, insertQuery, args...)
+		db, dbErr := writeDB()
+		if dbErr != nil {
+			return businessResponse, dbErr
+		}
+		row = db.QueryRowContext(ctx, insertQuery, args...)
 	}
 	businessResponse, err = scanBusiness(row)
 	if err != nil {
@@ -173,7 +186,11 @@ func (r businessRepositoryImpl) ExportBusinesses(ctx context.Context, page, size
 		size = DefaultBusinessPageSize
 	}
 
-	rows, err := dbInstanceRead.QueryContext(ctx, exportBusinessesSQL, size, (page-1)*size)
+	db, err := readDB()
+	if err != nil {
+		return nil, err
+	}
+	rows, err := db.QueryContext(ctx, exportBusinessesSQL, size, (page-1)*size)
 	if err != nil {
 		return nil, fmt.Errorf("export businesses: %v", err)
 	}

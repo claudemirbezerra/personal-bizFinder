@@ -148,28 +148,31 @@ func queryRow(ctx context.Context, tx repository.Transaction, query string, args
 	if tx != nil {
 		return tx.QueryRowContext(ctx, query, args...), nil
 	}
-	if dbInstanceWrite == nil {
-		return nil, fmt.Errorf("database is not initialized")
+	db, err := writeDB()
+	if err != nil {
+		return nil, err
 	}
-	return dbInstanceWrite.QueryRowContext(ctx, query, args...), nil
+	return db.QueryRowContext(ctx, query, args...), nil
 }
 
 func queryRows(ctx context.Context, tx repository.Transaction, query string, args ...any) (*sql.Rows, error) {
 	if tx != nil {
 		return tx.QueryContext(ctx, query, args...)
 	}
-	if dbInstanceWrite == nil {
-		return nil, fmt.Errorf("database is not initialized")
+	db, err := writeDB()
+	if err != nil {
+		return nil, err
 	}
-	return dbInstanceWrite.QueryContext(ctx, query, args...)
+	return db.QueryContext(ctx, query, args...)
 }
 
 func exec(ctx context.Context, tx repository.Transaction, query string, args ...any) (sql.Result, error) {
 	if tx != nil {
 		return tx.ExecContext(ctx, query, args...)
 	}
-	if dbInstanceWrite == nil {
-		return nil, fmt.Errorf("database is not initialized")
+	db, err := writeDB()
+	if err != nil {
+		return nil, err
 	}
-	return dbInstanceWrite.ExecContext(ctx, query, args...)
+	return db.ExecContext(ctx, query, args...)
 }

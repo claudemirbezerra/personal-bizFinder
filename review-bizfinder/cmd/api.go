@@ -55,11 +55,7 @@ var corsConfig = cors.Config{
 func startHttp() error {
 	configureLogger()
 
-	// Listen even if Postgres is down; /ready and DB handlers evaluate the pool (FR-013b).
-	if err := postgres.Setup(); err != nil {
-		slog.Warn("postgres unavailable at startup; serving /health until ready", "err", err)
-	}
-
+	// Do not block listen on Postgres; /ready and DB paths acquire the pool lazily (FR-013b).
 	app := CreateApp()
 	addr := listenAddr()
 
