@@ -249,6 +249,32 @@ func assertNoPodInHeader(t *testing.T, header http.Header, podName string) {
 	}
 }
 
+func TestHTTPMetricsOnHealth(t *testing.T) {
+	app := cmd.CreateApp()
+	healthResp, err := app.Test(httptest.NewRequest(http.MethodGet, cmd.HealthHandlerPath, nil))
+	if err != nil {
+		t.Fatalf("request health: %v", err)
+	}
+	healthResp.Body.Close()
+
+	metricsResp, err := app.Test(httptest.NewRequest(http.MethodGet, "/metrics", nil))
+	if err != nil {
+		t.Fatalf("request metrics: %v", err)
+	}
+	defer metricsResp.Body.Close()
+	body, err := io.ReadAll(metricsResp.Body)
+	if err != nil {
+		t.Fatalf("read metrics: %v", err)
+	}
+	text := string(body)
+	if !strings.Contains(text, "http_requests_total") {
+		t.Fatalf("metrics missing http_requests_total: %s", text)
+	}
+	if !strings.Contains(text, "http_request_duration_seconds") {
+		t.Fatalf("metrics missing http_request_duration_seconds: %s", text)
+	}
+}
+
 func TestSwaggerDocs(t *testing.T) {
 	app := cmd.CreateApp()
 

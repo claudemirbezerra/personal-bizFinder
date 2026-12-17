@@ -1,4 +1,4 @@
-# Stub: OTLP receive + export to Jaeger filled in Phase 3 (US1 / T012).
+# Receive OTLP from domain services; forward traces to Jaeger all-in-one on the Compose network.
 receivers:
   otlp:
     protocols:
@@ -11,11 +11,14 @@ processors:
   batch: {}
 
 exporters:
-  nop: {}
+  otlp/jaeger:
+    endpoint: jaeger:4317
+    tls:
+      insecure: true
 
 service:
   pipelines:
     traces:
       receivers: [otlp]
       processors: [batch]
-      exporters: [nop]
+      exporters: [otlp/jaeger]

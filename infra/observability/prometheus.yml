@@ -1,4 +1,4 @@
-# Stub: scrape jobs and rule_files filled in Phase 3 (US1 / T011).
+# Lab scrape config for Compose profile obs (contracts/compose-obs-stack.md).
 global:
   scrape_interval: 15s
   evaluation_interval: 15s
@@ -6,4 +6,24 @@ global:
 rule_files:
   - /etc/prometheus/alerts.yml
 
-scrape_configs: []
+scrape_configs:
+  - job_name: business
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["business:8080"]
+
+  - job_name: review
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["review:8081"]
+
+  - job_name: kong
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["kong:8100"]
+
+  # Keycloak management /metrics (KC_METRICS_ENABLED); same port family as health TCP.
+  - job_name: keycloak
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["keycloak:9000"]
