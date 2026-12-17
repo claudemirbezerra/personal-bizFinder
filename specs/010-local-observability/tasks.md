@@ -32,7 +32,7 @@ description: "Task list for local observability (logs, metrics, traces) on Compo
 **Purpose**: Observability config tree the Compose `obs` profile will mount
 
 - [X] T001 Create `infra/observability/` with empty/stub files: `prometheus.yml`, `alerts.yml`, `otel-collector-config.yaml`, `grafana/provisioning/datasources/datasources.yml`, `grafana/provisioning/dashboards/dashboards.yml`, and placeholder JSON under `infra/observability/grafana/dashboards/` for **API Overview** and **Search & Cache** (contracts/compose-obs-stack.md; plan.md structure)
-- [X] T002 [P] Add a one-line pointer in `infra/observability/README.md` that the full runbook lands in US4 (T036); list planned operator ports Grafana `3000`, Prometheus `9090`, Jaeger `16686`, OTLP gRPC `4317`, OTLP HTTP `4318`
+- [X] T002 [P] Add a one-line pointer in `infra/observability/README.md` that the full runbook lands in US4 (T032–T033; T034 for the k8s cross-link); list planned operator ports Grafana `3000`, Prometheus `9090`, Jaeger `16686`, OTLP gRPC `4317`, OTLP HTTP `4318`
 
 **Checkpoint**: `infra/observability/` exists and is ready for Compose mounts
 
