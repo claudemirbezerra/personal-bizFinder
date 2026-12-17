@@ -81,7 +81,7 @@ spec:
             failureThreshold: 6
           livenessProbe:
             httpGet:
-              path: {{ .Values.probe.readyPath | quote }}
+              path: {{ .Values.probe.livePath | quote }}
               port: http
             initialDelaySeconds: 15
             periodSeconds: 10

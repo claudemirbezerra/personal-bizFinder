@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/claudemirbezera/business-bizfinder/cmd"
+	"github.com/claudemirbezera/business-bizfinder/internal/common"
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/go-cmp/cmp"
 )
@@ -61,6 +62,58 @@ func TestDefaultHandler(t *testing.T) {
 		if diff := cmp.Diff(test.expectedResponseBody, b); diff != "" {
 			t.Errorf("Response body mismatch for %s (-want +got):\n%s", test.handlerPath, diff)
 		}
+	}
+}
+
+// CreateApp has no Postgres pool: /health stays up; /ready must report not ready (FR-013 / FR-013b).
+func TestHealthAndReadyWithoutDB(t *testing.T) {
+	// common.GetEnv reads an in-memory map; SetEnv keeps the unreachable target stable.
+	prev := map[string]string{
+		"DATABASE_URL":                common.GetEnv("DATABASE_URL"),
+		"DB_HOST_POSTGRES_WRITE":      common.GetEnv("DB_HOST_POSTGRES_WRITE"),
+		"DB_HOST_POSTGRES_READ":       common.GetEnv("DB_HOST_POSTGRES_READ"),
+		"DB_PORT_POSTGRES":            common.GetEnv("DB_PORT_POSTGRES"),
+		"DB_TIMEOUT_SECONDS_POSTGRES": common.GetEnv("DB_TIMEOUT_SECONDS_POSTGRES"),
+	}
+	t.Cleanup(func() {
+		for k, v := range prev {
+			common.SetEnv(k, v)
+		}
+	})
+	common.SetEnv("DATABASE_URL", "")
+	common.SetEnv("DB_HOST_POSTGRES_WRITE", "127.0.0.1")
+	common.SetEnv("DB_HOST_POSTGRES_READ", "127.0.0.1")
+	common.SetEnv("DB_PORT_POSTGRES", "1")
+	common.SetEnv("DB_TIMEOUT_SECONDS_POSTGRES", "1")
+
+	app := cmd.CreateApp()
+
+	healthResp, err := app.Test(httptest.NewRequest(http.MethodGet, cmd.HealthHandlerPath, nil))
+	if err != nil {
+		t.Fatalf("request health: %v", err)
+	}
+	defer healthResp.Body.Close()
+	if healthResp.StatusCode != http.StatusOK {
+		t.Fatalf("health status = %d, want %d", healthResp.StatusCode, http.StatusOK)
+	}
+	healthBody, err := io.ReadAll(healthResp.Body)
+	if err != nil {
+		t.Fatalf("read health body: %v", err)
+	}
+	if diff := cmp.Diff("OK", string(healthBody)); diff != "" {
+		t.Fatalf("health body mismatch (-want +got):\n%s", diff)
+	}
+
+	readyResp, err := app.Test(httptest.NewRequest(http.MethodGet, cmd.ReadyHandlerPath, nil))
+	if err != nil {
+		t.Fatalf("request ready: %v", err)
+	}
+	defer readyResp.Body.Close()
+	if readyResp.StatusCode == http.StatusOK {
+		t.Fatalf("ready status = %d, want non-ready while DB pool is unavailable", readyResp.StatusCode)
+	}
+	if readyResp.StatusCode != http.StatusServiceUnavailable {
+		t.Fatalf("ready status = %d, want %d", readyResp.StatusCode, http.StatusServiceUnavailable)
 	}
 }
 

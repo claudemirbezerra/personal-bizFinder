@@ -31,22 +31,60 @@ func (e *ErrUnchanged) Error() string {
 }
 
 var (
-	setupDb         sync.Once
+	setupMu         sync.Mutex
 	dbInstanceWrite *sql.DB
 	dbInstanceRead  *sql.DB
 
 	psql = sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
 )
 
-func Setup() (err error) {
-	setupDb.Do(func() {
-		dbInstanceWrite, err = setupDbInstance(getWriteConnectionString())
-		if err != nil {
-			return
-		}
-		dbInstanceRead, err = setupDbInstance(getReadConnectionString())
-	})
-	return
+// Setup opens the write/read pools. Safe to call again after a failed attempt
+// so /ready can recover once Postgres comes up (FR-013b).
+func Setup() error {
+	setupMu.Lock()
+	defer setupMu.Unlock()
+	if dbInstanceWrite != nil && dbInstanceRead != nil {
+		return nil
+	}
+	if dbInstanceWrite != nil {
+		_ = dbInstanceWrite.Close()
+		dbInstanceWrite = nil
+	}
+	if dbInstanceRead != nil {
+		_ = dbInstanceRead.Close()
+		dbInstanceRead = nil
+	}
+
+	write, err := setupDbInstance(getWriteConnectionString())
+	if err != nil {
+		return err
+	}
+	read, err := setupDbInstance(getReadConnectionString())
+	if err != nil {
+		_ = write.Close()
+		return err
+	}
+	dbInstanceWrite = write
+	dbInstanceRead = read
+	return nil
+}
+
+// Ready reports whether shared Postgres is usable for traffic.
+func Ready(ctx context.Context) error {
+	if err := Setup(); err != nil {
+		return err
+	}
+	setupMu.Lock()
+	write := dbInstanceWrite
+	read := dbInstanceRead
+	setupMu.Unlock()
+	if write == nil || read == nil {
+		return fmt.Errorf("postgres pools not initialized")
+	}
+	if err := write.PingContext(ctx); err != nil {
+		return err
+	}
+	return read.PingContext(ctx)
 }
 
 func Query(query string, args ...any) (rows *sql.Rows, err error) {

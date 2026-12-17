@@ -46,7 +46,8 @@ kong:
   configChecksum: ""
 
 probe:
-  readyPath: /health
+  livePath: /health
+  readyPath: /ready
 
 # Official tags match infra/docker-compose.yml. Elasticsearch is unused while search.enabled is false.
 images:
