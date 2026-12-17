@@ -94,18 +94,18 @@ description: "Task list for local observability (logs, metrics, traces) on Compo
 
 > **NOTE: Write these tests FIRST, ensure they FAIL before implementation**
 
-- [ ] T018 [P] [US2] Extend `business-bizfinder/cmd/api_test.go` so a handled request’s JSON log includes exact keys `request_id`, `method`, `path`, `status` (int), `latency_ms` (int); `user_id` present when `X-User-Id` is set and omitted/empty when absent; `request_id` equals incoming `X-Request-Id` when provided (FR-003). Assertions must fail until T020 completes the field set
-- [ ] T019 [P] [US2] Extend `review-bizfinder/cmd/api_test.go` with the same structured-log field assertions as T018
+- [X] T018 [P] [US2] Extend `business-bizfinder/cmd/api_test.go` so a handled request’s JSON log includes exact keys `request_id`, `method`, `path`, `status` (int), `latency_ms` (int); `user_id` present when `X-User-Id` is set and omitted/empty when absent; `request_id` equals incoming `X-Request-Id` when provided (FR-003). Assertions must fail until T020 completes the field set
+- [X] T019 [P] [US2] Extend `review-bizfinder/cmd/api_test.go` with the same structured-log field assertions as T018
 
 ### Implementation for User Story 2
 
-- [ ] T020 [P] [US2] In `business-bizfinder/cmd/api.go`, extend Fiber `requestLog` so every handled request (including `/health`, `/ready`, `/metrics`) emits one JSON line with FR-003 keys. Read `request_id` from `X-Request-Id` or generate a UUID; read optional `user_id` from `X-User-Id`; keep optional `pod` when `POD_NAME` is set. Start after T018 fails (research R2)
-- [ ] T021 [P] [US2] Apply the same structured request-log rules in `review-bizfinder/cmd/api.go`. Start after T019 fails
-- [ ] T022 [P] [US2] Add OpenTelemetry Go SDK + OTLP exporter dependencies to `business-bizfinder/go.mod`. Instrument HTTP with Fiber OTel middleware (custom or `gofiber/contrib/otelfiber`) using unconditional AlwaysOn / AlwaysSample — do **not** use ParentBased(AlwaysOn), which drops spans when an incoming `traceparent` is unsampled. Set searchable span attribute `request_id` from the correlation id. Export to `OTEL_EXPORTER_OTLP_ENDPOINT` (FR-008, FR-009, research R5). No Datadog requirement for local acceptance
-- [ ] T023 [P] [US2] Mirror OTel HTTP instrumentation in `review-bizfinder` (`go.mod` + `cmd/api.go`) under the same unconditional AlwaysOn + `request_id` attribute rules as T022
-- [ ] T024 [US2] Wire persistence child spans for DB work in `business-bizfinder` (prefer `otelsql` or equivalent light instrumentation on the shared `database/sql` pool) so a request that touches Postgres shows HTTP + persistence spans in Jaeger (FR-008)
-- [ ] T025 [US2] Wire the same persistence child-span approach in `review-bizfinder` for DB work on the request path
-- [ ] T026 [US2] With gateway + domain + `obs` running, execute quickstart §2: one public read through Kong; match Kong correlation id → destination JSON `request_id` → Jaeger search by `request_id`. Confirm edge-reject paths need no destination log. Fix exporter endpoint, sampling, or attribute naming until SC-002 and SC-004 hold
+- [X] T020 [P] [US2] In `business-bizfinder/cmd/api.go`, extend Fiber `requestLog` so every handled request (including `/health`, `/ready`, `/metrics`) emits one JSON line with FR-003 keys. Read `request_id` from `X-Request-Id` or generate a UUID; read optional `user_id` from `X-User-Id`; keep optional `pod` when `POD_NAME` is set. Start after T018 fails (research R2)
+- [X] T021 [P] [US2] Apply the same structured request-log rules in `review-bizfinder/cmd/api.go`. Start after T019 fails
+- [X] T022 [P] [US2] Add OpenTelemetry Go SDK + OTLP exporter dependencies to `business-bizfinder/go.mod`. Instrument HTTP with Fiber OTel middleware (custom or `gofiber/contrib/otelfiber`) using unconditional AlwaysOn / AlwaysSample — do **not** use ParentBased(AlwaysOn), which drops spans when an incoming `traceparent` is unsampled. Set searchable span attribute `request_id` from the correlation id. Export to `OTEL_EXPORTER_OTLP_ENDPOINT` (FR-008, FR-009, research R5). No Datadog requirement for local acceptance
+- [X] T023 [P] [US2] Mirror OTel HTTP instrumentation in `review-bizfinder` (`go.mod` + `cmd/api.go`) under the same unconditional AlwaysOn + `request_id` attribute rules as T022
+- [X] T024 [US2] Wire persistence child spans for DB work in `business-bizfinder` (prefer `otelsql` or equivalent light instrumentation on the shared `database/sql` pool) so a request that touches Postgres shows HTTP + persistence spans in Jaeger (FR-008)
+- [X] T025 [US2] Wire the same persistence child-span approach in `review-bizfinder` for DB work on the request path
+- [X] T026 [US2] With gateway + domain + `obs` running, execute quickstart §2: one public read through Kong; match Kong correlation id → destination JSON `request_id` → Jaeger search by `request_id`. Confirm edge-reject paths need no destination log. Fix exporter endpoint, sampling, or attribute naming until SC-002 and SC-004 hold
 
 **Checkpoint**: Edge ↔ log ↔ trace correlation works on Compose; both domain services emit FR-003 JSON logs and AlwaysOn OTLP traces
 

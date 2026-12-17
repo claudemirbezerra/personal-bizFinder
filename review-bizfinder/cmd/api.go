@@ -22,6 +22,7 @@ import (
 	"github.com/gofiber/fiber/v2/middleware/pprof"
 	"github.com/gofiber/fiber/v2/middleware/recover"
 	"github.com/gofiber/swagger"
+	"github.com/google/uuid"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/spf13/cobra"
 	"golang.org/x/sync/errgroup"
@@ -55,6 +56,12 @@ var corsConfig = cors.Config{
 func startHttp() error {
 	configureLogger()
 
+	traceShutdown, err := initTracing(context.Background())
+	if err != nil {
+		slog.Warn("tracing init failed; continuing without OTLP export", "err", err)
+		traceShutdown = func(context.Context) error { return nil }
+	}
+
 	// Do not block listen on Postgres; /ready and DB paths acquire the pool lazily (FR-013b).
 	app := CreateApp()
 	addr := listenAddr()
@@ -63,7 +70,9 @@ func startHttp() error {
 		slog.Info("http server listening", "addr", addr)
 		return app.Listen(addr)
 	}, func(ctx context.Context) error {
-		return app.Shutdown()
+		shutdownErr := app.Shutdown()
+		_ = traceShutdown(ctx)
+		return shutdownErr
 	})
 
 	return nil
@@ -98,11 +107,24 @@ func ReadyHandler(c *fiber.Ctx) error {
 }
 
 func requestLog(c *fiber.Ctx) error {
+	start := time.Now()
+	requestID := strings.TrimSpace(c.Get("X-Request-Id"))
+	if requestID == "" {
+		requestID = uuid.NewString()
+	}
+	c.Locals("request_id", requestID)
+
 	err := c.Next()
+
 	args := []any{
+		"request_id", requestID,
 		"method", c.Method(),
 		"path", c.Path(),
 		"status", requestStatus(c, err),
+		"latency_ms", int(time.Since(start).Milliseconds()),
+	}
+	if userID := strings.TrimSpace(c.Get("X-User-Id")); userID != "" {
+		args = append(args, "user_id", userID)
 	}
 	if pod := os.Getenv("POD_NAME"); pod != "" {
 		args = append(args, "pod", pod)
@@ -134,14 +156,13 @@ func CreateApp() *fiber.App {
 	})
 
 	app.Use(requestLog)
+	app.Use(otelHTTP)
 	app.Use(httpMetrics)
 	app.Use(cors.New(corsConfig))
 
 	if common.GetEnvBool("ENABLE_GO_PROFILING") {
 		app.Use(pprof.New())
 	}
-
-	// TODO add Datadog tracing later
 
 	app.Use(compress.New())
 	app.Use(recover.New())

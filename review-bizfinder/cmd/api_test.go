@@ -2,6 +2,7 @@ package cmd_test
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"io"
 	"log/slog"
@@ -286,6 +287,86 @@ func TestMetricsHandler(t *testing.T) {
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("status = %d, want %d", resp.StatusCode, http.StatusOK)
 	}
+}
+
+func TestStructuredRequestLog(t *testing.T) {
+	t.Setenv("POD_NAME", "")
+
+	t.Run("incoming request id and no user", func(t *testing.T) {
+		fields := structuredHealthLog(t, map[string]string{"X-Request-Id": "corr-abc-123"})
+		if fields["request_id"] != "corr-abc-123" {
+			t.Fatalf("request_id = %v, want corr-abc-123", fields["request_id"])
+		}
+		if fields["method"] != http.MethodGet {
+			t.Fatalf("method = %v", fields["method"])
+		}
+		if fields["path"] != cmd.HealthHandlerPath {
+			t.Fatalf("path = %v", fields["path"])
+		}
+		status, ok := fields["status"].(float64)
+		if !ok || int(status) != http.StatusOK {
+			t.Fatalf("status = %v (%T), want 200", fields["status"], fields["status"])
+		}
+		latency, ok := fields["latency_ms"].(float64)
+		if !ok || latency < 0 {
+			t.Fatalf("latency_ms = %v (%T), want non-negative number", fields["latency_ms"], fields["latency_ms"])
+		}
+		if _, hasUser := fields["user_id"]; hasUser {
+			t.Fatalf("user_id present when X-User-Id absent: %v", fields["user_id"])
+		}
+	})
+
+	t.Run("user id when header set", func(t *testing.T) {
+		fields := structuredHealthLog(t, map[string]string{
+			"X-Request-Id": "corr-user-1",
+			"X-User-Id":    "11111111-1111-1111-1111-111111111111",
+		})
+		if fields["user_id"] != "11111111-1111-1111-1111-111111111111" {
+			t.Fatalf("user_id = %v", fields["user_id"])
+		}
+	})
+
+	t.Run("generates request id when header missing", func(t *testing.T) {
+		fields := structuredHealthLog(t, nil)
+		id, _ := fields["request_id"].(string)
+		if id == "" {
+			t.Fatal("expected generated request_id")
+		}
+	})
+}
+
+func structuredHealthLog(t *testing.T, headers map[string]string) map[string]any {
+	t.Helper()
+
+	var buf bytes.Buffer
+	previous := slog.Default()
+	slog.SetDefault(slog.New(slog.NewJSONHandler(&buf, &slog.HandlerOptions{Level: slog.LevelInfo})))
+	t.Cleanup(func() { slog.SetDefault(previous) })
+
+	app := cmd.CreateApp()
+	req := httptest.NewRequest(http.MethodGet, cmd.HealthHandlerPath, nil)
+	for k, v := range headers {
+		req.Header.Set(k, v)
+	}
+	resp, err := app.Test(req)
+	if err != nil {
+		t.Fatalf("request health: %v", err)
+	}
+	defer resp.Body.Close()
+	_, _ = io.Copy(io.Discard, resp.Body)
+
+	line := strings.TrimSpace(buf.String())
+	if line == "" {
+		t.Fatal("expected a JSON request log line")
+	}
+	if i := strings.LastIndex(line, "\n"); i >= 0 {
+		line = strings.TrimSpace(line[i+1:])
+	}
+	var fields map[string]any
+	if err := json.Unmarshal([]byte(line), &fields); err != nil {
+		t.Fatalf("parse log JSON %q: %v", line, err)
+	}
+	return fields
 }
 
 func TestHTTPMetricsOnHealth(t *testing.T) {
