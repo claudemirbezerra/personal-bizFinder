@@ -21,6 +21,8 @@ func TestDetailCacheHitSkipsCatalog(t *testing.T) {
 	svc, _ := newSearchWithRedis(t, &fakeIndex{}, detailRepo(&calls, row, nil))
 	logs := captureSearchLogs(t)
 
+	beforeMiss := cacheCounterValue(t, "business_cache_miss_total")
+	beforeHit := cacheCounterValue(t, "business_cache_hit_total")
 	for i := 0; i < 2; i++ {
 		got, err := svc.GetBusinessById(t.Context(), "7")
 		if err != nil {
@@ -32,6 +34,12 @@ func TestDetailCacheHitSkipsCatalog(t *testing.T) {
 	}
 	if calls != 1 {
 		t.Fatalf("catalog calls = %d, want 1", calls)
+	}
+	if delta := cacheCounterValue(t, "business_cache_miss_total") - beforeMiss; delta != 1 {
+		t.Fatalf("business_cache_miss_total delta = %v, want 1", delta)
+	}
+	if delta := cacheCounterValue(t, "business_cache_hit_total") - beforeHit; delta != 1 {
+		t.Fatalf("business_cache_hit_total delta = %v, want 1", delta)
 	}
 	line := lastDetailLog(t, logs)
 	if !strings.Contains(line, `msg="business detail"`) || !strings.Contains(line, "cache_result=hit") || !strings.Contains(line, "business_id=7") {

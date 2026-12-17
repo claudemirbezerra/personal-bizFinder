@@ -1,3 +1,70 @@
-# Stub: FR-014 alert rules filled in Phase 5 (US3 / T030).
-# Alertmanager / notification routing is evolution only.
-groups: []
+# FR-014 local alert rules (SC-008).
+# Alertmanager / Slack / notification routing is evolution only — acceptance
+# checks that these rules are loaded in Prometheus, not that notifications fire.
+#
+# Scope: Kong (edge) and business domain. Error classification is 5xx only
+# (not all non-2xx). Windows and thresholds match the feature defaults.
+groups:
+  - name: bizfinder-local-obs
+    rules:
+      # Business: 5xx error rate > 5% over 5 minutes
+      - alert: BusinessHigh5xxRate
+        expr: |
+          (
+            sum(rate(http_requests_total{job="business",status=~"5.."}[5m]))
+            /
+            clamp_min(sum(rate(http_requests_total{job="business"}[5m])), 1e-9)
+          ) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+          service: business
+        annotations:
+          summary: "Business 5xx error rate above 5% (5m)"
+          description: "business http_requests_total 5xx ratio > 5% over 5 minutes (FR-014)."
+
+      # Kong: 5xx error rate > 5% over 5 minutes (code label from prometheus plugin)
+      - alert: KongHigh5xxRate
+        expr: |
+          (
+            sum(rate(kong_http_requests_total{code=~"5.."}[5m]))
+            /
+            clamp_min(sum(rate(kong_http_requests_total[5m])), 1e-9)
+          ) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+          service: kong
+        annotations:
+          summary: "Kong 5xx error rate above 5% (5m)"
+          description: "kong_http_requests_total 5xx ratio > 5% over 5 minutes (FR-014)."
+
+      # Business: HTTP p95 > 1s over 5 minutes
+      - alert: BusinessHighLatencyP95
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le) (rate(http_request_duration_seconds_bucket{job="business"}[5m]))
+          ) > 1
+        for: 5m
+        labels:
+          severity: warning
+          service: business
+        annotations:
+          summary: "Business HTTP p95 above 1s (5m)"
+          description: "business http_request_duration_seconds p95 > 1s over 5 minutes (FR-014)."
+
+      # Kong: request latency p95 > 1s (histogram is milliseconds)
+      - alert: KongHighLatencyP95
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le) (rate(kong_request_latency_ms_bucket[5m]))
+          ) > 1000
+        for: 5m
+        labels:
+          severity: warning
+          service: kong
+        annotations:
+          summary: "Kong HTTP p95 above 1s (5m)"
+          description: "kong_request_latency_ms p95 > 1000ms over 5 minutes (FR-014)."

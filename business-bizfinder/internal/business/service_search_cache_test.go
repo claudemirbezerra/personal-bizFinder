@@ -12,6 +12,7 @@ import (
 	"github.com/claudemirbezera/business-bizfinder/internal/repository/postgres"
 	"github.com/claudemirbezera/business-bizfinder/internal/search"
 	"github.com/google/go-cmp/cmp"
+	"github.com/prometheus/client_golang/prometheus"
 )
 
 func TestSearchCacheHitSkipsIndex(t *testing.T) {
@@ -23,6 +24,8 @@ func TestSearchCacheHitSkipsIndex(t *testing.T) {
 
 	req := domain.SearchBusinessesRequest{Term: "cafe", Category: "bakery", Location: "São Paulo", Page: 1, Size: 10}
 	before := counterValue(t, search.BackendElasticsearch)
+	beforeMiss := cacheCounterValue(t, "business_cache_miss_total")
+	beforeHit := cacheCounterValue(t, "business_cache_hit_total")
 	first, err := svc.SearchBusinesses(t.Context(), req)
 	if err != nil {
 		t.Fatalf("first search: %v", err)
@@ -36,6 +39,12 @@ func TestSearchCacheHitSkipsIndex(t *testing.T) {
 	if delta := counterValue(t, search.BackendElasticsearch) - before; delta != 1 {
 		t.Fatalf("elasticsearch counter delta = %v, want 1", delta)
 	}
+	if delta := cacheCounterValue(t, "business_cache_miss_total") - beforeMiss; delta != 1 {
+		t.Fatalf("business_cache_miss_total delta = %v, want 1", delta)
+	}
+	if delta := cacheCounterValue(t, "business_cache_hit_total") - beforeHit; delta != 0 {
+		t.Fatalf("business_cache_hit_total delta on miss = %v, want 0", delta)
+	}
 	miss := lastSearchLog(t, logs)
 	if !strings.Contains(miss, "cache_result=miss") || !strings.Contains(miss, "search_backend=elasticsearch") {
 		t.Fatalf("miss log = %s", miss)
@@ -43,6 +52,8 @@ func TestSearchCacheHitSkipsIndex(t *testing.T) {
 
 	before = counterValue(t, search.BackendElasticsearch)
 	beforeCatalog := counterValue(t, search.BackendCatalog)
+	beforeMiss = cacheCounterValue(t, "business_cache_miss_total")
+	beforeHit = cacheCounterValue(t, "business_cache_hit_total")
 	second, err := svc.SearchBusinesses(t.Context(), req)
 	if err != nil {
 		t.Fatalf("second search: %v", err)
@@ -62,10 +73,35 @@ func TestSearchCacheHitSkipsIndex(t *testing.T) {
 	if delta := counterValue(t, search.BackendCatalog) - beforeCatalog; delta != 0 {
 		t.Fatalf("catalog counter delta on hit = %v, want 0", delta)
 	}
+	if delta := cacheCounterValue(t, "business_cache_hit_total") - beforeHit; delta != 1 {
+		t.Fatalf("business_cache_hit_total delta = %v, want 1", delta)
+	}
+	if delta := cacheCounterValue(t, "business_cache_miss_total") - beforeMiss; delta != 0 {
+		t.Fatalf("business_cache_miss_total delta on hit = %v, want 0", delta)
+	}
 	hit := lastSearchLog(t, logs)
 	if !strings.Contains(hit, "cache_result=hit") || strings.Contains(hit, "search_backend") {
 		t.Fatalf("hit log = %s", hit)
 	}
+}
+
+func cacheCounterValue(t *testing.T, name string) float64 {
+	t.Helper()
+	families, err := prometheus.DefaultGatherer.Gather()
+	if err != nil {
+		t.Fatalf("gather metrics: %v", err)
+	}
+	for _, fam := range families {
+		if fam.GetName() != name {
+			continue
+		}
+		for _, metric := range fam.GetMetric() {
+			if metric.GetCounter() != nil {
+				return metric.GetCounter().GetValue()
+			}
+		}
+	}
+	return 0
 }
 
 func TestSearchCacheEmptyListHit(t *testing.T) {

@@ -124,9 +124,11 @@ func (b *BusinessServiceImpl) SearchBusinesses(ctx context.Context, request doma
 				cached = []domain.BusinessResponse{}
 			}
 			slog.Info("business search", "cache_result", "hit")
+			cache.RecordHit()
 			return cached, nil
 		} else {
 			cacheResult = "miss"
+			cache.RecordMiss()
 		}
 	}
 
@@ -221,9 +223,11 @@ func (b *BusinessServiceImpl) GetBusinessById(ctx context.Context, id string) (d
 			cacheReason = "error"
 		} else if hit {
 			slog.Info("business detail", "cache_result", "hit", "business_id", id)
+			cache.RecordHit()
 			return cached, nil
 		} else {
 			cacheResult = "miss"
+			cache.RecordMiss()
 		}
 	}
 
