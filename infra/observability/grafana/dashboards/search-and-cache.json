@@ -1,0 +1,12 @@
+{
+  "title": "Search & Cache",
+  "uid": "bizfinder-search-cache",
+  "schemaVersion": 39,
+  "version": 1,
+  "timezone": "browser",
+  "panels": [],
+  "templating": { "list": [] },
+  "annotations": { "list": [] },
+  "editable": true,
+  "tags": ["bizfinder", "obs", "stub"]
+}

@@ -1,0 +1,3 @@
+# Stub: Prometheus + Jaeger datasources filled in Phase 3 (US1 / T015).
+apiVersion: 1
+datasources: []
