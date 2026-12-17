@@ -29,29 +29,103 @@ func (e *ErrUnchanged) Error() string {
 }
 
 var (
-	setupDb         sync.Once
+	setupMu         sync.Mutex
 	dbInstanceWrite *sql.DB
 	dbInstanceRead  *sql.DB
 
 	psql = sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
+
+	errPostgresUnavailable = fmt.Errorf("postgres unavailable")
 )
 
-func Setup() (err error) {
-	setupDb.Do(func() {
-		dbInstanceWrite, err = setupDbInstance(getWriteConnectionString())
-		if err != nil {
-			return
-		}
-		dbInstanceRead, err = setupDbInstance(getReadConnectionString())
-	})
-	return
+// Setup opens the write/read pools without blocking on connectivity.
+// Safe to call again after a failed attempt so /ready and handlers can recover (FR-013b).
+func Setup() error {
+	setupMu.Lock()
+	defer setupMu.Unlock()
+	if dbInstanceWrite != nil && dbInstanceRead != nil {
+		return nil
+	}
+	closePoolsLocked()
+
+	write, err := openDbInstance(getWriteConnectionString())
+	if err != nil {
+		return err
+	}
+	read, err := openDbInstance(getReadConnectionString())
+	if err != nil {
+		_ = write.Close()
+		return err
+	}
+	dbInstanceWrite = write
+	dbInstanceRead = read
+	return nil
+}
+
+// Ready reports whether shared Postgres is usable for traffic.
+// Connectivity checks use ctx so the readiness probe deadline is respected.
+func Ready(ctx context.Context) error {
+	if err := Setup(); err != nil {
+		return err
+	}
+	write, err := writeDB()
+	if err != nil {
+		return err
+	}
+	read, err := readDB()
+	if err != nil {
+		return err
+	}
+	if err := write.PingContext(ctx); err != nil {
+		return err
+	}
+	return read.PingContext(ctx)
 }
 
 func Query(query string, args ...any) (rows *sql.Rows, err error) {
-	return dbInstanceWrite.Query(query, args...)
+	db, err := writeDB()
+	if err != nil {
+		return nil, err
+	}
+	return db.Query(query, args...)
 }
 
-func setupDbInstance(connectionString string) (db *sql.DB, err error) {
+func writeDB() (*sql.DB, error) {
+	if err := Setup(); err != nil {
+		return nil, err
+	}
+	setupMu.Lock()
+	defer setupMu.Unlock()
+	if dbInstanceWrite == nil {
+		return nil, errPostgresUnavailable
+	}
+	return dbInstanceWrite, nil
+}
+
+func readDB() (*sql.DB, error) {
+	if err := Setup(); err != nil {
+		return nil, err
+	}
+	setupMu.Lock()
+	defer setupMu.Unlock()
+	if dbInstanceRead == nil {
+		return nil, errPostgresUnavailable
+	}
+	return dbInstanceRead, nil
+}
+
+func closePoolsLocked() {
+	if dbInstanceWrite != nil {
+		_ = dbInstanceWrite.Close()
+		dbInstanceWrite = nil
+	}
+	if dbInstanceRead != nil {
+		_ = dbInstanceRead.Close()
+		dbInstanceRead = nil
+	}
+}
+
+func openDbInstance(connectionString string) (db *sql.DB, err error) {
 	// TODO enable Datadog tracing later
 	if common.GetEnvBool("ENABLE_DD_DATABASE_TRACE") {
 		sqltrace.Register("pgx", &pgx.Driver{},
@@ -59,17 +133,15 @@ func setupDbInstance(connectionString string) (db *sql.DB, err error) {
 		db, err = sqltrace.Open("pgx", connectionString)
 	} else {
 		db, err = sql.Open("pgx", connectionString)
-		if err != nil {
-			return
-		}
+	}
+	if err != nil {
+		return nil, err
 	}
 
 	db.SetMaxIdleConns(common.GetEnvInt("DB_MAX_IDLE_CONNS_POSTGRES"))
 	db.SetMaxOpenConns(common.GetEnvInt("DB_MAX_OPEN_CONNS_POSTGRES"))
 	db.SetConnMaxLifetime(common.GetEnvDurationSeconds("DB_CONN_MAX_LIFETIME_POSTGRES"))
-
-	err = db.Ping()
-	return
+	return db, nil
 }
 
 func getWriteConnectionString() string {
@@ -102,7 +174,11 @@ func getConnectionString(host, port string) string {
 type DatabaseCommonsImpl struct{}
 
 func (d *DatabaseCommonsImpl) BeginTransaction() (repository.Transaction, error) {
-	tx, err := dbInstanceWrite.Begin()
+	db, err := writeDB()
+	if err != nil {
+		return nil, err
+	}
+	tx, err := db.Begin()
 	if err != nil {
 		return nil, err
 	}
@@ -111,7 +187,11 @@ func (d *DatabaseCommonsImpl) BeginTransaction() (repository.Transaction, error)
 }
 
 func (d *DatabaseCommonsImpl) BeginTransactionContext(ctx context.Context) (repository.Transaction, error) {
-	tx, err := dbInstanceWrite.BeginTx(ctx, nil)
+	db, err := writeDB()
+	if err != nil {
+		return nil, err
+	}
+	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, err
 	}

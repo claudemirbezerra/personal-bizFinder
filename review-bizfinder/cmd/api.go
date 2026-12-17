@@ -8,6 +8,7 @@ import (
 	"os/signal"
 	"strings"
 	"syscall"
+	"time"
 
 	"github.com/claudemirbezera/review-bizfinder/docs"
 	"github.com/claudemirbezera/review-bizfinder/internal/common"
@@ -43,6 +44,7 @@ func init() {
 
 const (
 	HealthHandlerPath = "/health"
+	ReadyHandlerPath  = "/ready"
 )
 
 var corsConfig = cors.Config{
@@ -53,12 +55,7 @@ var corsConfig = cors.Config{
 func startHttp() error {
 	configureLogger()
 
-	// TODO add Datadog tracing later
-	err := postgres.Setup()
-	if err != nil {
-		return err
-	}
-
+	// Do not block listen on Postgres; /ready and DB paths acquire the pool lazily (FR-013b).
 	app := CreateApp()
 	addr := listenAddr()
 
@@ -80,6 +77,23 @@ func startHttp() error {
 //	@Success		200
 //	@Router			/health [get]
 func HealthHandler(c *fiber.Ctx) error {
+	return c.SendStatus(fiber.StatusOK)
+}
+
+// ReadyHandler godoc
+//
+//	@Summary		Readiness
+//	@Description	Returns 200 when shared Postgres is usable; 503 otherwise.
+//	@Tags			ops
+//	@Success		200
+//	@Failure		503
+//	@Router			/ready [get]
+func ReadyHandler(c *fiber.Ctx) error {
+	ctx, cancel := context.WithTimeout(c.UserContext(), 2*time.Second)
+	defer cancel()
+	if err := postgres.Ready(ctx); err != nil {
+		return c.Status(fiber.StatusServiceUnavailable).SendString("not ready")
+	}
 	return c.SendStatus(fiber.StatusOK)
 }
 
@@ -133,6 +147,7 @@ func CreateApp() *fiber.App {
 
 	app.Get("/metrics", adaptor.HTTPHandler(promhttp.Handler()))
 	app.Get(HealthHandlerPath, HealthHandler)
+	app.Get(ReadyHandlerPath, ReadyHandler)
 
 	app.Post(review.PostReviewHandlerPath, review.PostReview)
 	app.Get(review.GetReviewsByBusinessHandlerPath, review.GetReviewsByBusiness)
@@ -195,5 +210,5 @@ func configureLogger() {
 	case "error":
 		level = slog.LevelError
 	}
-	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: level})))
+	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stderr, &slog.HandlerOptions{Level: level})))
 }

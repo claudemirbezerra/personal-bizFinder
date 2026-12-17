@@ -53,7 +53,11 @@ func (r reviewRepositoryImpl) CreateReview(ctx context.Context, userID string, b
 	if tx != nil {
 		row = tx.QueryRowContext(ctx, insertQuery, args...)
 	} else {
-		row = dbInstanceWrite.QueryRowContext(ctx, insertQuery, args...)
+		db, dbErr := writeDB()
+		if dbErr != nil {
+			return domain.ReviewResponse{}, dbErr
+		}
+		row = db.QueryRowContext(ctx, insertQuery, args...)
 	}
 
 	review, err := scanReview(row)
@@ -82,7 +86,12 @@ func (r reviewRepositoryImpl) ListByBusinessID(ctx context.Context, businessID i
 	if tx != nil {
 		rows, err = tx.QueryContext(ctx, query, args...)
 	} else {
-		rows, err = dbInstanceRead.QueryContext(ctx, query, args...)
+		var db *sql.DB
+		db, err = readDB()
+		if err != nil {
+			return nil, err
+		}
+		rows, err = db.QueryContext(ctx, query, args...)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("list reviews: %w", err)
@@ -113,7 +122,11 @@ func (r reviewRepositoryImpl) GetByID(ctx context.Context, id string, tx reposit
 	if tx != nil {
 		row = tx.QueryRowContext(ctx, query, id)
 	} else {
-		row = dbInstanceRead.QueryRowContext(ctx, query, id)
+		db, dbErr := readDB()
+		if dbErr != nil {
+			return domain.ReviewResponse{}, dbErr
+		}
+		row = db.QueryRowContext(ctx, query, id)
 	}
 
 	review, err := scanReview(row)

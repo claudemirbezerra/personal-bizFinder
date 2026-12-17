@@ -57,6 +57,9 @@ spec:
               value: "true"
             - name: KC_HEALTH_ENABLED
               value: "true"
+            # Management /metrics on port 9000 (scrape target for Compose obs / future operator).
+            - name: KC_METRICS_ENABLED
+              value: "true"
             - name: KC_DB
               value: postgres
             - name: KC_DB_URL

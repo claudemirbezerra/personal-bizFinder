@@ -56,10 +56,19 @@ spec:
               value: 0.0.0.0:8000
             - name: KONG_ADMIN_LISTEN
               value: 127.0.0.1:8001
+            - name: KONG_STATUS_LISTEN
+              value: 0.0.0.0:8100
             - name: KONG_UNTRUSTED_LUA_SANDBOX_REQUIRES
               value: cjson.safe,resty.redis
             - name: KONG_UPSTREAM_KEEPALIVE_MAX_REQUESTS
               value: {{ .Values.share.upstreamKeepaliveRequests | quote }}
+            # Same X-Request-Id the correlation-id plugin forwards must appear in access logs.
+            - name: KONG_PROXY_ACCESS_LOG
+              value: /dev/stdout custom
+            - name: KONG_NGINX_HTTP_LOG_FORMAT
+              value: >-
+                custom '$remote_addr - $remote_user [$time_local] "$request" $status $body_bytes_sent
+                "$http_referer" "$http_user_agent" x_request_id="$http_x_request_id"'
           volumeMounts:
             - name: declarative
               mountPath: /etc/kong/kong.yml
