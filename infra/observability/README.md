@@ -181,7 +181,7 @@ kubectl -n bizfinder logs deploy/kong --tail 50
 Copy `x_request_id="..."`. Match it in domain logs:
 
 ```powershell
-kubectl -n bizfinder logs deploy/business --tail 100
+kubectl -n bizfinder logs -l app.kubernetes.io/name=business --all-containers --prefix --tail 100
 ```
 
 Look for JSON `"request_id":"<same value>"`.
