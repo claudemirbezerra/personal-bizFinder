@@ -77,6 +77,10 @@ No current workload needs a cloud API. If a later proof step cannot be shown wit
 
 metrics-server is not required. A remote kind dry-run is not required.
 
+## Observability (follow-along)
+
+This chart does **not** deploy Prometheus, Grafana, or Jaeger. For Compose profile `obs` (acceptance path) and for port-forward / Kong `X-Request-Id` correlation on services already in this namespace, see [../observability/README.md](../observability/README.md) — especially the **minikube follow-along** section. Full in-cluster obs (operator, dashboards) is evolution after the local cluster deploy story, not part of this chart.
+
 ## Later cloud
 
 A later cloud is not delivered here. The same chart would change only `image.registry`, `image.tag`, `ingress.className`, and `storageClass`.
