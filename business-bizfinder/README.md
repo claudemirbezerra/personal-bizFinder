@@ -75,7 +75,16 @@ business_search_requests_total{backend="elasticsearch"}
 business_search_requests_total{backend="catalog"}
 ```
 
+Cache hit and miss on search/detail also increment:
+
+```text
+business_cache_hit_total
+business_cache_miss_total
+```
+
 A search that fails on both backends is not counted. It is logged as an error from the catalog attempt.
+
+Local scrape, dashboards, and correlation (Compose `--profile obs`) are in [`../infra/observability/README.md`](../infra/observability/README.md).
 
 ## Rebuild the index
 

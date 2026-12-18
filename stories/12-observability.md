@@ -55,15 +55,15 @@ Instrumentar cedo o **business service** (busca/cache); review service na sequê
    - Em local: só regras carregadas; notificação (Alertmanager/Slack) documentada como evolução.
 
 8. **Documentar runbook**  
-   - Como subir `docker compose --profile obs up -d`, abrir Grafana, achar um trace a partir de `request_id`.
+   - Runbook: [`infra/observability/README.md`](../infra/observability/README.md) — `docker compose --env-file ../.env --profile obs up -d` from `infra/`, abrir Grafana, achar um trace a partir de `request_id` (e follow-along minikube).
 
 ## Critérios de aceite
 
 - [ ] Profile `obs` sobe Prometheus, Grafana, Collector e Jaeger.
-- [ ] Auth e business emitem logs JSON com `request_id`.
+- [ ] Business e review emitem logs JSON com `request_id` (sem serviço Go de auth).
 - [ ] `/metrics` scrapeado; dashboard mostra RPS e latência.
 - [ ] Request pelo Kong gera trace visível no Jaeger no service de destino, com o mesmo `X-Request-Id` do access log do Kong.
-- [ ] Runbook de observabilidade no README de infra/services.
+- [ ] Runbook de observabilidade em [`infra/observability/README.md`](../infra/observability/README.md).
 
 ## Definition of Done
 

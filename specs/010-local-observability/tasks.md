@@ -154,9 +154,9 @@ description: "Task list for local observability (logs, metrics, traces) on Compo
 
 **Purpose**: Align docs with contracts and prove the full quickstart path
 
-- [ ] T035 [P] Ensure root or infra docs that mention observability point at `infra/observability/README.md` and Compose `--profile obs` (update `README.md` only if it already discusses metrics/logs/traces; do not invent a large new top-level section)
-- [ ] T036 Run `go test` for the touched packages in `business-bizfinder` and `review-bizfinder` (at least `./cmd`, plus business cache/search packages touched by T027/T028). Confirm FR-003 log keys, `/health` vs `/ready`, and cache counter assertions pass
-- [ ] T037 Execute `specs/010-local-observability/quickstart.md` end-to-end on Compose (bring-up, correlate, dashboards, alert rules loaded, health vs ready drill). If a documented command or port is wrong, fix the runbook and/or quickstart. Do not require minikube obs stack; minikube section is documentation-only
+- [X] T035 [P] Ensure root or infra docs that mention observability point at `infra/observability/README.md` and Compose `--profile obs` (update `README.md` only if it already discusses metrics/logs/traces; do not invent a large new top-level section)
+- [X] T036 Run `go test` for the touched packages in `business-bizfinder` and `review-bizfinder` (at least `./cmd`, plus business cache/search packages touched by T027/T028). Confirm FR-003 log keys, `/health` vs `/ready`, and cache counter assertions pass
+- [X] T037 Execute `specs/010-local-observability/quickstart.md` end-to-end on Compose (bring-up, correlate, dashboards, alert rules loaded, health vs ready drill). If a documented command or port is wrong, fix the runbook and/or quickstart. Do not require minikube obs stack; minikube section is documentation-only
 
 **Checkpoint**: Quickstart path is green; unit smoke green; acceptance remains Compose `obs` only
 
