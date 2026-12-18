@@ -175,7 +175,7 @@ kubectl -n bizfinder port-forward svc/review 18081:8081
 Send traffic through the ingress path documented in the k8s README (`minikube tunnel` + `http://127.0.0.1/api/...`). Then:
 
 ```powershell
-kubectl -n bizfinder logs deploy/kong --tail 50
+kubectl -n bizfinder logs -l app.kubernetes.io/name=kong --all-containers --prefix --tail 50
 ```
 
 Copy `x_request_id="..."`. Match it in domain logs:
