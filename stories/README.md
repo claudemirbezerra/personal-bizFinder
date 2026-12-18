@@ -27,7 +27,7 @@ Backlog executável derivado de [`plan.md`](../plan.md). Cada arquivo é **autoc
 3. Review service (04) em paralelo ou em seguida; ranking (05).
 4. CDC → ES (06) → cache (07).
 5. Kong no edge + Keycloak (08); rate limit no Kong. Em seguida, access token em toda rota que altera negócio ou review (13).
-6. **Observabilidade** (12) assim que 03/08 respondem HTTP — profile `obs` no Compose.
+6. **Observabilidade** (12) assim que 03/08 respondem HTTP — Compose `--profile obs`; runbook em [`infra/observability/README.md`](../infra/observability/README.md).
 7. Minikube/K8s (10) quando a imagem já sobe via Actions (GHCR).
 8. Frontend por último (11).
 

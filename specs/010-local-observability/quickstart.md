@@ -1,6 +1,6 @@
 # Quickstart: Local Observability
 
-Proves [compose-obs-stack.md](./contracts/compose-obs-stack.md), [domain-telemetry.md](./contracts/domain-telemetry.md), and [edge-identity-telemetry.md](./contracts/edge-identity-telemetry.md). Use the observability runbook under `infra/observability/` once implementation lands; this quickstart is the acceptance path the runbook must cover.
+Proves [compose-obs-stack.md](./contracts/compose-obs-stack.md), [domain-telemetry.md](./contracts/domain-telemetry.md), and [edge-identity-telemetry.md](./contracts/edge-identity-telemetry.md). Operator runbook: [`infra/observability/README.md`](../../infra/observability/README.md) (`docker compose --env-file ../.env --profile obs` from `infra/`). This quickstart is the acceptance path the runbook must cover.
 
 Prerequisites: Docker Compose lab already used for day-to-day deps; gateway profile available for Kong + Keycloak + domain services (as in prior gateway stories). Do not require minikube obs stack for acceptance.
 
@@ -32,7 +32,7 @@ With gateway + domain services + `obs` running, send a public read through Kong 
 curl.exe -sS -D - "http://localhost:8000/api/businesses?page=1&size=1" -o NUL
 ```
 
-1. Read Kong’s access log and copy `X-Request-Id` / correlation id.
+1. Read Kong’s access log (`docker logs personal-bizfinder-kong --tail 50`) and copy the value in `x_request_id="..."` (same as header `X-Request-Id`).
 2. Inspect business (or review) container logs: one JSON line with that `request_id`, plus `method`, `path`, `status`, `latency_ms`.
 3. In Jaeger, search by tag/attribute `request_id` = that value.
 4. Open the trace: HTTP span present; if the handler touched Postgres, a persistence child span is present.
@@ -68,7 +68,7 @@ curl.exe -sS -o NUL -w "%{http_code}" http://localhost:18080/ready
 
 Simulate Postgres unavailability (stop/pause `db` or break credentials in a controlled drill). Expected: `/health` still `200`, `/ready` not ready. With only Redis or Elasticsearch down and Postgres healthy: `/ready` stays ready.
 
-Cold start with Postgres down (FR-013b): Compose still gates `business`/`review` on `db` `service_healthy`, so a normal `up` with Postgres stopped never starts those containers. Bypass the gate for this drill only — stop `db`, then recreate the domain containers with `--no-deps` (still from `infra/` with `--env-file ../.env`), e.g. `docker compose --env-file ../.env up -d --no-deps --force-recreate business review`. Expected: process still listens; `/health` succeeds; `/ready` fails.
+Cold start with Postgres down (FR-013b): Compose still gates `business`/`review` on `db` `service_healthy`, so a normal `up` with Postgres stopped never starts those containers. Bypass the gate for this drill only — stop `db`, then recreate the domain containers with `--no-deps` and the gateway profile (still from `infra/` with `--env-file ../.env`), e.g. `docker compose --env-file ../.env --profile gateway up -d --no-deps --force-recreate business review`. Expected: process still listens; `/health` succeeds; `/ready` fails.
 
 ## 6. Minikube follow-along (documentation only)
 
@@ -81,4 +81,12 @@ Using only the runbook’s minikube section (no full in-cluster obs deploy):
 
 ## 7. Unit smoke (implementation branch)
 
-In each Go module, run the package tests that cover request log JSON keys, `/ready` behavior, and metrics registration (exact commands land with tasks). Expected: existing `/health` tests still pass; new assertions for FR-003 fields and probe split hold.
+```powershell
+cd business-bizfinder
+go test ./cmd/ ./internal/business/ ./internal/cache/ -count=1
+
+cd ../review-bizfinder
+go test ./cmd/ -count=1
+```
+
+Expected: FR-003 request-log keys, `/health` vs `/ready`, and business cache counter assertions pass.
