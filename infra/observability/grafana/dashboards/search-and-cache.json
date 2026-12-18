@@ -1,12 +1,113 @@
 {
-  "title": "Search & Cache",
-  "uid": "bizfinder-search-cache",
-  "schemaVersion": 39,
-  "version": 1,
-  "timezone": "browser",
-  "panels": [],
-  "templating": { "list": [] },
   "annotations": { "list": [] },
   "editable": true,
-  "tags": ["bizfinder", "obs", "stub"]
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "id": 1,
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{job=\"business\",path=\"/businesses/search\"}[5m])))",
+          "legendFormat": "search p95",
+          "refId": "A"
+        },
+        {
+          "expr": "histogram_quantile(0.50, sum by (le) (rate(http_request_duration_seconds_bucket{job=\"business\",path=\"/businesses/search\"}[5m])))",
+          "legendFormat": "search p50",
+          "refId": "B"
+        }
+      ],
+      "title": "Search latency",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "id": 2,
+      "targets": [
+        {
+          "expr": "rate(business_cache_hit_total[5m])",
+          "legendFormat": "hit",
+          "refId": "A"
+        },
+        {
+          "expr": "rate(business_cache_miss_total[5m])",
+          "legendFormat": "miss",
+          "refId": "B"
+        }
+      ],
+      "title": "Cache hit vs miss rate",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "id": 3,
+      "targets": [
+        {
+          "expr": "business_cache_hit_total",
+          "legendFormat": "hit total",
+          "refId": "A"
+        },
+        {
+          "expr": "business_cache_miss_total",
+          "legendFormat": "miss total",
+          "refId": "B"
+        }
+      ],
+      "title": "Cache hit vs miss totals",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "id": 4,
+      "targets": [
+        {
+          "expr": "sum by (backend) (rate(business_search_requests_total[5m]))",
+          "legendFormat": "{{backend}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Search backend rate",
+      "type": "timeseries"
+    }
+  ],
+  "schemaVersion": 39,
+  "tags": ["bizfinder", "obs", "search", "cache"],
+  "templating": { "list": [] },
+  "time": { "from": "now-15m", "to": "now" },
+  "timezone": "browser",
+  "title": "Search & Cache",
+  "uid": "bizfinder-search-cache",
+  "version": 1
 }

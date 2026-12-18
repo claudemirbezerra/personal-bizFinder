@@ -121,14 +121,14 @@ description: "Task list for local observability (logs, metrics, traces) on Compo
 
 > **NOTE: Write these tests FIRST, ensure they FAIL before implementation**
 
-- [ ] T027 [US3] Extend business cache/search tests (prefer existing patterns under `business-bizfinder/internal/business/` or `cmd/api_test.go`) so a cache hit increments `business_cache_hit_total` and a miss increments `business_cache_miss_total`. Assertions must fail until T028 registers and increments the counters (FR-007, contracts/domain-telemetry.md)
+- [X] T027 [US3] Extend business cache/search tests (prefer existing patterns under `business-bizfinder/internal/business/` or `cmd/api_test.go`) so a cache hit increments `business_cache_hit_total` and a miss increments `business_cache_miss_total`. Assertions must fail until T028 registers and increments the counters (FR-007, contracts/domain-telemetry.md)
 
 ### Implementation for User Story 3
 
-- [ ] T028 [US3] In `business-bizfinder`, register Prometheus counters `business_cache_hit_total` and `business_cache_miss_total` and increment them on the search/detail cache path (where `cache_result=hit|miss` is logged today). Keep `business_search_requests_total{backend=...}`. Series may stay at zero when Redis is disabled without failing other obs acceptance (FR-007, research R4)
-- [ ] T029 [P] [US3] Complete **Search & Cache** dashboard JSON under `infra/observability/grafana/dashboards/` for search latency and cache hit vs miss panels; ensure Grafana provisioning loads it beside API Overview (FR-012, SC-005)
-- [ ] T030 [P] [US3] Fill `infra/observability/alerts.yml` with local rules: 5xx error rate > 5% over 5 minutes (5xx only, not all non-2xx), and HTTP p95 > 1s over 5 minutes, evaluated for Kong and/or business. Comment that Alertmanager/Slack/notification routing is evolution only (FR-014, SC-008)
-- [ ] T031 [US3] Generate search traffic with hit and miss; confirm Search & Cache panels and that Prometheus has loaded the FR-014 rules. Adjust metric names in dashboards/rules to match the RED and cache series from T013/T028 until the independent test passes
+- [X] T028 [US3] In `business-bizfinder`, register Prometheus counters `business_cache_hit_total` and `business_cache_miss_total` and increment them on the search/detail cache path (where `cache_result=hit|miss` is logged today). Keep `business_search_requests_total{backend=...}`. Series may stay at zero when Redis is disabled without failing other obs acceptance (FR-007, research R4)
+- [X] T029 [P] [US3] Complete **Search & Cache** dashboard JSON under `infra/observability/grafana/dashboards/` for search latency and cache hit vs miss panels; ensure Grafana provisioning loads it beside API Overview (FR-012, SC-005)
+- [X] T030 [P] [US3] Fill `infra/observability/alerts.yml` with local rules: 5xx error rate > 5% over 5 minutes (5xx only, not all non-2xx), and HTTP p95 > 1s over 5 minutes, evaluated for Kong and/or business. Comment that Alertmanager/Slack/notification routing is evolution only (FR-014, SC-008)
+- [X] T031 [US3] Generate search traffic with hit and miss; confirm Search & Cache panels and that Prometheus has loaded the FR-014 rules. Adjust metric names in dashboards/rules to match the RED and cache series from T013/T028 until the independent test passes
 
 **Checkpoint**: Dashboards and alert rule definitions are acceptance-checkable without notification channels
 
