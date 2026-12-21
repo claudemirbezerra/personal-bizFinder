@@ -24,7 +24,7 @@ An operator who wants a new establishment in the catalog signs in to the product
 2. **Given** no sign-in, **When** a caller submits a business create through the public entry, **Then** the entry refuses the call as not signed in and no business is stored.
 3. **Given** a sign-in that is expired, altered, or issued for another realm, **When** the caller submits a business create through the public entry, **Then** the entry refuses the call as not signed in and no business is stored.
 4. **Given** Ada's current sign-in and a caller-supplied author that names Grace (in a header or in the body), **When** the business is submitted through the public entry, **Then** the catalog sees Ada's subject identifier as the caller, never Grace's.
-5. **Given** a visitor who just registered and holds a current sign-in with no assigned role, **When** they submit a valid business create through the public entry, **Then** the business is created under their subject identifier.
+5. **Given** a visitor who just registered and holds a current sign-in with no assigned role, **When** they submit a valid business create through the public entry, **Then** the business is created and the catalog sees their subject identifier as the caller on that request. The created business remains ownerless: no owner is stored or exposed in the business contract.
 
 ---
 
