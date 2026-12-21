@@ -24,7 +24,7 @@ description: "Task list for authenticating every business and review write (stor
 - Business: `business-bizfinder/cmd/`, `business-bizfinder/internal/common/`, `business-bizfinder/internal/business/`, `business-bizfinder/docs/`
 - Review: `review-bizfinder/cmd/`, `review-bizfinder/internal/common/`, `review-bizfinder/internal/review/`
 - Docs: `README.md`, `stories/03-business-service.md`, `business-bizfinder/README.md`, `specs/011-auth-on-writes/`
-- Commands from the repo root use bash (the `Makefile` requires it). On Windows run them in Git Bash.
+- Commands from the repo root use bash (the `Makefile` requires it). On Windows run them in Git Bash. A command that needs another directory runs in a subshell, `(cd business-bizfinder && go test ./...)`, so the shell stays in the repo root for the next `make` command.
 
 ---
 
@@ -32,7 +32,7 @@ description: "Task list for authenticating every business and review write (stor
 
 **Purpose**: Start from a known-green baseline so any later failure is attributable to this feature
 
-- [ ] T001 Confirm branch `011-auth-on-writes` is current with `origin/main`, then run the untagged tests in both modules and record that they pass before any change: `cd business-bizfinder && go test ./... -count=1` and `cd review-bizfinder && go test ./... -count=1`
+- [ ] T001 Confirm branch `011-auth-on-writes` is current with `origin/main`, then run the untagged tests in both modules and record that they pass before any change: `(cd business-bizfinder && go test ./... -count=1)` and `(cd review-bizfinder && go test ./... -count=1)`
 
 **Checkpoint**: Both modules are green on the untouched code
 
@@ -126,7 +126,7 @@ description: "Task list for authenticating every business and review write (stor
 - [ ] T024 [US4] In `business-bizfinder/internal/business/handler_test.go` (tag `e2e`): make `newBusinessApp()` mount `app.Use(common.RequireUserIDOnWrites)`; define one valid test UUID constant; make the test request helper set `X-User-Id` on `POST` (used by `postBusiness` and `TestE2EPostBusinessRejectsInvalidBody`, whose `400` assertions must still pass); add `TestE2EPostBusinessRequiresUserID`: no header returns `401` with `{"message":"X-User-Id header is required"}` and a following `GET /businesses` is still the empty `404`; a valid header with extra body fields `user_id` and `owner` returns `201` and the response keeps exactly the keys `assertBusinessKeys` expects (no owner or author) (depends on T018)
 - [ ] T025 [P] [US4] In `business-bizfinder/internal/business/handler.go`, update the Swaggo block of `PostBusiness`: add `@Param X-User-Id header string true "Realm subject UUID"` and `@Failure 401 {object} common.DefaultResponse`, and extend `@Description` with "Requires the X-User-Id header (the realm subject UUID the gateway sets). No owner is stored." The handler body and `domain.BusinessDTO` do not change (contracts/capability-identity.md)
 - [ ] T026 [US4] Regenerate Swagger with `make docs/business` and `make docs/review`, then confirm `business-bizfinder/docs/docs.go`, `swagger.json` and `swagger.yaml` show the `X-User-Id` header and `401` on `POST /businesses`, and that `review-bizfinder/docs/` has no unexpected diff (depends on T025)
-- [ ] T027 [US4] Run the tests: `cd business-bizfinder && go test ./... -count=1 && go vet ./...`, the same in `review-bizfinder`, then `make test/e2e` and `make test/e2e-review`. All tests, including T014 to T017, T023 and T024, pass (depends on T020 to T024, T026)
+- [ ] T027 [US4] Run the tests: `(cd business-bizfinder && go test ./... -count=1 && go vet ./...)`, the same in `review-bizfinder`, then `make test/e2e` and `make test/e2e-review`. All tests, including T014 to T017, T023 and T024, pass (depends on T020 to T024, T026)
 - [ ] T028 [US4] Rebuild the lab with `make gateway/up` and run `specs/011-auth-on-writes/quickstart.md` section 8 (direct calls on `18080` and `18081`): business `401`, `401`, `401`, `201`; review `401`, `401`, `201`; the capability reads and `/health` return `200` with no header. Then repeat section 4 through Kong once more to confirm the full chain (token, stamped header, middleware, `201`) still works (depends on T027)
 
 **Checkpoint**: Writes that skip the entry are refused by both services, and the signed-in path through Kong still works end to end
@@ -137,7 +137,7 @@ description: "Task list for authenticating every business and review write (stor
 
 **Goal**: An operator can read the write contract in the README and run the whole proof on Compose and on the local minikube with no paid service or cloud account.
 
-**Independent Test**: Follow `specs/011-auth-on-writes/quickstart.md` from section 2 to section 10 in one session. Every expected result matches, and the README table lists each business and review method and path as public or authenticated.
+**Independent Test**: Follow `specs/011-auth-on-writes/quickstart.md` from section 2 to section 11 in one session. Every expected result matches, and the README table lists each business and review method and path as public or authenticated.
 
 ### Documentation for User Story 5
 
@@ -148,8 +148,9 @@ description: "Task list for authenticating every business and review write (stor
 ### Proof for User Story 5
 
 - [ ] T032 [US5] Run `specs/011-auth-on-writes/quickstart.md` sections 2 to 9 in one fresh session on Compose, from `make gateway/down` then `make gateway/up`, and record pass/fail per section. Include section 9 (`\d business.businesses` shows no owner, author or `user_id` column). This is the SC-008 session and also checks that nothing paid is needed (depends on T028, T029)
-- [ ] T033 [US5] Run the minikube pass, `specs/011-auth-on-writes/quickstart.md` section 10, on the minikube that is already running (do not delete it). Steps: `make gateway/down` (frees port 8080), `make k8s/deploy`, `kubectl -n bizfinder rollout status deploy/kong deploy/business deploy/review`. Then four long-running processes, each in its own terminal: `minikube tunnel`, `kubectl -n bizfinder port-forward svc/keycloak 8080:8080`, `kubectl -n bizfinder port-forward svc/business 18080:8080`, `kubectl -n bizfinder port-forward svc/review 18081:8081`. `minikube tunnel` may need elevated permission, so ask the user to start it and the port-forwards if they cannot be started from this session. Then repeat sections 3 to 8 against `http://127.0.0.1`, reading the business log with `kubectl -n bizfinder logs deploy/business --tail=20`. Expected: the same status codes and the same `user_id` as on Compose (depends on T032)
-- [ ] T034 [US5] Fold any correction found in T032 or T033 (a command, a status code, a field name, a timing note) back into `specs/011-auth-on-writes/quickstart.md`, so the guide matches what actually ran (depends on T033)
+- [ ] T033 [US5] Run the sampled proof, `specs/011-auth-on-writes/quickstart.md` section 10, on the Compose lab. It collects the samples that `spec.md` SC-001 to SC-007 require (20 calls for the create, read, forged-author and direct-call checks; at least 10 anonymous trials per write method and address; no sign-in, altered, foreign-issuer and expired sign-ins for US1 scenario 3), measures the row totals before and after so "nothing stored" is checked, and handles the 30-per-minute anonymous quota by waiting for a fresh window before the read sample. Every printed line must be `PASS`; paste the output in the pull request description as the recorded outcome. These acceptance gates are not met by the single calls in T008, T010, T011 and T028 alone (depends on T032)
+- [ ] T034 [US5] Run the minikube pass, `specs/011-auth-on-writes/quickstart.md` section 11, on the minikube that is already running (do not delete it). Steps: `make gateway/down` (frees port 8080), then deploy with a tag that is new for this run, `make k8s/deploy TAG="auth13-$(date +%s)"` (with the default `TAG=local` on an existing release the Pod templates are unchanged, so `rollout status` can pass while the old service processes keep running), then `kubectl -n bizfinder rollout status deploy/kong deploy/business deploy/review` and confirm both Deployments use the new image tag. Then four long-running processes, each in its own terminal: `minikube tunnel`, `kubectl -n bizfinder port-forward svc/keycloak 8080:8080`, `kubectl -n bizfinder port-forward svc/business 18080:8080`, `kubectl -n bizfinder port-forward svc/review 18081:8081`. `minikube tunnel` may need elevated permission, so ask the user to start it and the port-forwards if they cannot be started from this session. Then repeat sections 3 to 8 and the sampled proof of section 10 against `http://127.0.0.1`. The chart runs two business replicas, so read the business log from all Pods, `kubectl -n bizfinder logs -l app.kubernetes.io/name=business --prefix --tail=50`, never `logs deploy/business`. Expected: the same status codes and the same `user_id` as on Compose (depends on T033)
+- [ ] T035 [US5] Fold any correction found in T032, T033 or T034 (a command, a status code, a field name, a timing note) back into `specs/011-auth-on-writes/quickstart.md`, so the guide matches what actually ran (depends on T034)
 
 **Checkpoint**: The full flow is proven on Compose and on minikube, and the docs describe the final behavior
 
@@ -159,8 +160,8 @@ description: "Task list for authenticating every business and review write (stor
 
 **Purpose**: Make the design documents match the shipped behavior and confirm nothing out of scope moved
 
-- [ ] T035 [P] Re-read `specs/011-auth-on-writes/contracts/write-routes.md` and `specs/011-auth-on-writes/contracts/capability-identity.md` against the final code and the T032/T033 results (status codes, the two `401` messages, which methods are guarded, the route table). Fix any wording that no longer matches, and update `specs/011-auth-on-writes/plan.md` only if a file or route listed there changed
-- [ ] T036 Final scope review of `git diff origin/main`: confirm there is no change to quotas, CORS origins, the realm file `infra/keycloak/bizfinder-realm.json`, any migration under `infra/migrate/migrations/`, the Helm chart, or `domain.BusinessDTO`; confirm no token parsing was added to either service; tick every completed task in this file as `[X]`; then push the branch and update the open pull request
+- [ ] T036 [P] Re-read `specs/011-auth-on-writes/contracts/write-routes.md` and `specs/011-auth-on-writes/contracts/capability-identity.md` against the final code and the T032 to T034 results (status codes, the two `401` messages, which methods are guarded, the route table). Fix any wording that no longer matches, and update `specs/011-auth-on-writes/plan.md` only if a file or route listed there changed
+- [ ] T037 Final scope review of `git diff origin/main`: confirm there is no change to quotas, CORS origins, the realm file `infra/keycloak/bizfinder-realm.json`, any migration under `infra/migrate/migrations/`, the Helm chart, or `domain.BusinessDTO`; confirm no token parsing was added to either service; tick every completed task in this file as `[X]`; then push the branch and update the open pull request
 
 ---
 
@@ -187,7 +188,7 @@ description: "Task list for authenticating every business and review write (stor
 - US4 tests: T014, T015, T016, T017 touch four different files
 - US4 implementation: T018 and T019 are different modules; T025 is independent of the middleware work
 - US5 docs: T029, T030, T031 are three different files
-- Polish: T035 is a read-and-fix pass that does not conflict with T036's review
+- Polish: T036 is a read-and-fix pass that does not conflict with T037's review
 
 ---
 
