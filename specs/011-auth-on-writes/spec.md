@@ -12,18 +12,18 @@
 
 ### User Story 1 - Create a business only when signed in (Priority: P1)
 
-An operator who wants a new establishment in the catalog signs in to the product realm and submits the create through the public entry. The entry checks the sign-in and tells the catalog who the caller is. The business is created under that person as owner. A caller who is not signed in cannot create a business through the entry. A caller cannot name another person as owner on the request body or by forging an author header.
+An operator who wants a new establishment in the catalog signs in to the product realm and submits the create through the public entry. The entry checks the sign-in and tells the catalog who the caller is. The catalog sees that person's subject identifier on the request, and the business is created exactly as it is today; no owner is stored with the business. A caller who is not signed in cannot create a business through the entry. A caller cannot make the catalog see a different person by forging an author header, and the business body has no field for naming an owner.
 
 **Why this priority**: Story 08 already protects review create. Story 03 left business create open. Closing that hole is the main product outcome of story 13.
 
-**Independent Test**: Sign in as a lab person, create a business through the public entry, and confirm the stored owner is that person's subject identifier. Repeat with no sign-in, with a bad sign-in, and with a forged author header on a valid sign-in.
+**Independent Test**: Sign in as a lab person, create a business through the public entry, and confirm the business is stored and the catalog saw that person's subject identifier on the request (observable in the catalog's request log). Repeat with no sign-in, with a bad sign-in, and with a forged author header on a valid sign-in.
 
 **Acceptance Scenarios**:
 
-1. **Given** Ada holds a current sign-in from the product realm, **When** she submits a valid business create through the public entry, **Then** the business is created and the owner stored is Ada's subject identifier.
+1. **Given** Ada holds a current sign-in from the product realm, **When** she submits a valid business create through the public entry, **Then** the business is created and the catalog sees Ada's subject identifier as the caller on that request.
 2. **Given** no sign-in, **When** a caller submits a business create through the public entry, **Then** the entry refuses the call as not signed in and no business is stored.
 3. **Given** a sign-in that is expired, altered, or issued for another realm, **When** the caller submits a business create through the public entry, **Then** the entry refuses the call as not signed in and no business is stored.
-4. **Given** Ada's current sign-in and a caller-supplied author that names Grace (in a header or in the body), **When** the business is submitted through the public entry, **Then** the stored owner is Ada's subject identifier.
+4. **Given** Ada's current sign-in and a caller-supplied author that names Grace (in a header or in the body), **When** the business is submitted through the public entry, **Then** the catalog sees Ada's subject identifier as the caller, never Grace's.
 5. **Given** a visitor who just registered and holds a current sign-in with no assigned role, **When** they submit a valid business create through the public entry, **Then** the business is created under their subject identifier.
 
 ---
@@ -75,7 +75,7 @@ A caller who reaches the catalog or review capability directly, without the publ
 
 1. **Given** a direct call to business create with no trusted author, **When** the request is submitted, **Then** the catalog refuses it as not signed in and stores nothing.
 2. **Given** a direct call to business create with a trusted author that is not a universal identifier, **When** the request is submitted, **Then** the catalog refuses it as not signed in and stores nothing.
-3. **Given** a direct call to business create with a valid subject identifier as trusted author, **When** the body is otherwise valid, **Then** the business is created under that subject. The body does not supply the owner.
+3. **Given** a direct call to business create with a valid subject identifier as trusted author, **When** the body is otherwise valid, **Then** the business is created as it is today. The body does not supply an author or owner, and no owner is stored.
 4. **Given** a direct call to review create with no trusted author or an invalid author, **When** the request is submitted, **Then** the review capability refuses it as not signed in and stores nothing.
 5. **Given** a direct call to review create with a valid subject identifier as trusted author, **When** the body is otherwise valid, **Then** the existing review rules apply (including conflict on a second review).
 6. **Given** a direct read of businesses or reviews, **When** no trusted author is sent, **Then** the read succeeds.
@@ -115,7 +115,7 @@ An operator can demonstrate every write protected, every listed read still publi
 - **FR-001**: Every HTTP address that creates, updates, or deletes a business or a review through the public entry requires a current sign-in issued by the product realm. A missing, expired, altered, or foreign-issuer sign-in is refused as not signed in, and no mutation is stored.
 - **FR-002**: The inventory of mutating addresses includes at least business create and review create. Any update or delete address for business or review that exists when this feature is delivered is included. Addresses that only read (search, list, detail, review list, single review) and health checks are not in that inventory.
 - **FR-003**: On every catalog or review request the public entry forwards, the entry removes a caller-supplied trusted author. On a protected write with a current sign-in, the entry sets the trusted author to that sign-in's subject before the capability sees the request.
-- **FR-004**: Business create does not accept an owner from the request body. The stored owner is the trusted author subject. Review create continues to take the author only from the trusted author, not from the body.
+- **FR-004**: Business create does not accept an owner or author from the request body, and this feature adds no owner to the stored business or to its JSON; business data and contract stay as they are today. The trusted author is required on the request and is the only caller identity the catalog uses (for example in its request log). Review create continues to take the author only from the trusted author, not from the body, and keeps storing it as the review author.
 - **FR-005**: The catalog and review capabilities do not validate sign-ins. On mutating addresses they require a present trusted author that is a universal identifier (realm subject). Absent or invalid trusted author → refused as not signed in, nothing stored. Read addresses on those capabilities do not require the trusted author.
 - **FR-006**: Public reads through the public entry succeed with no sign-in: business list, business search, business detail, review list, and single review, as already exposed.
 - **FR-007**: There are no roles for this feature: any current sign-in from the product realm authorizes any authenticated write covered here.
@@ -132,16 +132,16 @@ An operator can demonstrate every write protected, every listed read still publi
 - **Mutating address**: An HTTP method and path that creates, updates, or deletes a business or a review.
 - **Public entry**: The single visitor door that checks sign-in on mutating addresses, strips caller-supplied authors, and stamps the trusted author.
 - **Product realm**: Where accounts and sign-ins live. Unchanged by this feature except as already used for sign-in proofs.
-- **Business**: An establishment in the catalog. Create (and any update/delete that exists) becomes authenticated; owner identity comes from the trusted author.
+- **Business**: An establishment in the catalog. Create (and any update/delete that exists) becomes authenticated. The business record is unchanged: it has no owner, and the caller identity comes only from the trusted author on the request.
 - **Review**: An evaluation of one business by one author. Create (and any update/delete that exists) remains or becomes authenticated; author identity comes from the trusted author.
 
 ## Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
 
-- **SC-001**: In a sample of at least 20 business creates through the public entry with a current lab sign-in, 100% store an owner equal to that sign-in's subject. A checker can complete one such create in under 2 minutes from a running lab.
+- **SC-001**: In a sample of at least 20 business creates through the public entry with a current lab sign-in, 100% are stored with the catalog seeing that sign-in's subject as the caller. A checker can complete one such create in under 2 minutes from a running lab.
 - **SC-002**: In a sample of at least 20 business creates that lack a sign-in, use an expired sign-in, or use an altered sign-in, 100% are refused as not signed in and 0 businesses are stored.
-- **SC-003**: In a sample of at least 20 business creates that send a current sign-in and a different caller-supplied author, 100% store the sign-in subject and 0 store the caller-supplied author.
+- **SC-003**: In a sample of at least 20 business creates that send a current sign-in and a different caller-supplied author, 100% reach the catalog with the sign-in subject as the caller and 0 reach it with the caller-supplied author.
 - **SC-004**: In a sample of at least 20 review creates through the public entry without a sign-in, 100% are refused as not signed in. With a current sign-in, review create and conflict behavior match the gateway feature.
 - **SC-005**: In a sample of at least 20 public business and review reads through the entry with no sign-in, 100% succeed.
 - **SC-006**: In a sample of at least 20 direct mutating calls to each capability without a trusted author, 100% are refused as not signed in and 0 mutations are stored.
@@ -154,7 +154,7 @@ An operator can demonstrate every write protected, every listed read still publi
 - Story 13 (`stories/13-auth-on-writes.md`) is the backlog source. This spec governs Spec Kit delivery for that story. It builds on the public entry, product realm, and trusted-author contract from the gateway feature (`specs/005-api-gateway`, story 08) and on the catalog and review capabilities from stories 03 and 04.
 - The lab constitution already fixes the boundaries: public reads, authenticated writes at the edge, capabilities that do not parse sign-ins and require the trusted author on mutations, and the local lab as the acceptance environment. Client libraries, declarative route files, middleware package names, and container tags belong to planning.
 - Today the mutating HTTP surface is business create and review create. Update and delete for business or review are not required product features of this story; if they exist at delivery they inherit FR-001 through FR-005. Planning invents neither new update/delete product behavior nor new paid infrastructure.
-- The trusted author is the realm subject UUID already used for review authorship after the identity move. Business owner uses the same identifier shape.
+- The trusted author is the realm subject UUID already used for review authorship after the identity move. Businesses do not gain an owner: `specs/005-api-gateway/data-model.md` fixes the business record as unchanged, and story 13 asks only that the catalog require and see the caller identity on writes. Persisting business ownership would be a separate, later feature.
 - Lab proofs reuse the existing realm fixtures (`ada@example.com`, `grace@example.com`, lab password) and the issuer already documented for the gateway feature. Obtaining a sign-in for checks uses the realm token endpoint, not the public entry.
 - “Local lab” means the project's everyday Compose stack and, when the operator chooses, the local Kubernetes lab (minikube) already used for cluster stories. Neither path is a paid cloud account. Acceptance does not depend on EKS, a managed identity host, or a commercial gateway tier.
 - Quota, CORS, and origin rules from the gateway feature remain as already specified. This feature does not change quota numbers.

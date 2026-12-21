@@ -31,6 +31,8 @@
 
 ## Notes
 
-- Validation pass 1 (2026-12-18): All items pass. Spec uses stakeholder language (public entry, product realm, trusted author, sign-in) consistent with `specs/005-api-gateway`. Kong/Keycloak/Compose/minikube appear only in Assumptions as constitution/lab constraints, not as HOW in FRs or success criteria.
+- Validation pass 1 (2026-12-18): All items pass. Spec uses stakeholder language (public entry, product realm, trusted author, sign-in) consistent with `specs/005-api-gateway`.
+- Required lab constraints vs. deferred implementation choices: the operator's constraint that proof runs on the local lab with no paid service is a **requirement** and appears in the Input line, User Story 5, FR-011, SC-008, and Assumptions. "Compose" and "minikube" are named only as the local-lab environments (Input, Assumptions); no FR or success criterion depends on them. Kong, Keycloak, middleware, route files, and tags are deferred to planning and are not named in requirements.
+- PR review fix (2026-12-21): the first draft said business create stores an owner. `business.businesses` has no owner column and `specs/005-api-gateway/data-model.md` keeps the business record unchanged, so the spec now requires the trusted author on business writes without persisting ownership.
 - No `[NEEDS CLARIFICATION]` markers. Story 13 and gateway/constitution context were sufficient; update/delete coverage is conditional on routes existing at delivery.
 - Ready for `/speckit-plan` (or `/speckit-clarify` only if the operator wants to revisit scope before planning).
