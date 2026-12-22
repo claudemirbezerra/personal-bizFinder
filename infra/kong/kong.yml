@@ -259,6 +259,28 @@ services:
           - GET
           - OPTIONS
         strip_path: false
+      # Any non-safe method under /api/reviews must stay on a jwt route, so a
+      # write added later is refused anonymously before it has a handler.
+      - name: review-write
+        paths:
+          - /api/reviews
+        methods:
+          - POST
+          - PUT
+          - PATCH
+          - DELETE
+        strip_path: false
+        plugins:
+          - name: jwt
+            config:
+              key_claim_name: iss
+              claims_to_verify:
+                - exp
+              header_names:
+                - authorization
+              uri_param_names: []
+              cookie_names: []
+              run_on_preflight: false
     plugins:
       # A review read with a bad token still counts: jwt is not on that route.
       # Same bucket ids as business. The stock limits run in stamp-author.

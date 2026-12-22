@@ -77,8 +77,8 @@ description: "Task list for authenticating every business and review write (stor
 
 ### Implementation for User Story 2
 
-- [ ] T009 [US2] In `infra/kong/kong.yml`, add route `review-write` to service `review`, after `review-read`: `paths: [/api/reviews]`, `methods: [POST, PUT, PATCH, DELETE]`, `strip_path: false`, plus plugin `jwt` with the same config block as `review-create`. Leave `review-create`, `review-list` and `review-read` unchanged. Add a comment that any non-safe method under `/api/reviews` must stay on a `jwt` route (depends on T006, same file)
-- [ ] T010 [US2] Reload Kong as in T007 and run `specs/011-auth-on-writes/quickstart.md` sections 5 and 7. Confirm the review create results above, that every `anon=` line in section 7 is `401`, and that every `ada=` line is `404` or `405` (never `401`). The regex route `review-create` must still win `POST /api/businesses/{id}/reviews` over the new prefix routes (depends on T009)
+- [X] T009 [US2] In `infra/kong/kong.yml`, add route `review-write` to service `review`, after `review-read`: `paths: [/api/reviews]`, `methods: [POST, PUT, PATCH, DELETE]`, `strip_path: false`, plus plugin `jwt` with the same config block as `review-create`. Leave `review-create`, `review-list` and `review-read` unchanged. Add a comment that any non-safe method under `/api/reviews` must stay on a `jwt` route (depends on T006, same file)
+- [X] T010 [US2] Reload Kong as in T007 and run `specs/011-auth-on-writes/quickstart.md` sections 5 and 7. Confirm the review create results above, that every `anon=` line in section 7 is `401`, and that every `ada=` line is `404` or `405` (never `401`). The regex route `review-create` must still win `POST /api/businesses/{id}/reviews` over the new prefix routes (depends on T009)
 
 **Checkpoint**: Business create and review create are both authenticated, and the default-deny rule covers the write verbs that have no handler yet
 
