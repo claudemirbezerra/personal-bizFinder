@@ -166,6 +166,7 @@ func CreateApp() *fiber.App {
 
 	app.Use(compress.New())
 	app.Use(recover.New())
+	app.Use(common.RequireUserIDOnWrites)
 
 	app.Get("/metrics", adaptor.HTTPHandler(promhttp.Handler()))
 	app.Get(HealthHandlerPath, HealthHandler)

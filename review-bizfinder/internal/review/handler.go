@@ -13,7 +13,6 @@ import (
 	"github.com/claudemirbezera/review-bizfinder/internal/repository/postgres"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/gofiber/fiber/v2"
-	"github.com/google/uuid"
 )
 
 const (
@@ -53,10 +52,7 @@ func SetOnReviewChanged(hook ReviewChangedHook) {
 //	@Failure		500			{object}	common.DefaultResponse
 //	@Router			/businesses/{businessId}/reviews [post]
 func PostReview(c *fiber.Ctx) error {
-	userID, err := requireUserID(c)
-	if err != nil {
-		return common.Unauthorized(c, err.Error())
-	}
+	userID := common.UserID(c)
 
 	businessID, err := parsePositiveInt64(c.Params("businessId"), "businessId")
 	if err != nil {
@@ -143,18 +139,6 @@ func GetReviewByID(c *fiber.Ctx) error {
 	}
 
 	return common.WriteJSONResponse(c, http.StatusOK, resp)
-}
-
-func requireUserID(c *fiber.Ctx) (string, error) {
-	raw := strings.TrimSpace(c.Get(userIDHeader))
-	if raw == "" {
-		return "", fmt.Errorf("X-User-Id header is required")
-	}
-	id, err := uuid.Parse(raw)
-	if err != nil {
-		return "", fmt.Errorf("X-User-Id is invalid")
-	}
-	return id.String(), nil
 }
 
 func parsePositiveInt64(raw, field string) (int64, error) {

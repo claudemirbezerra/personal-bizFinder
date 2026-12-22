@@ -291,6 +291,7 @@ func TestE2EGetReviewByIDNotFound(t *testing.T) {
 
 func newReviewApp() *fiber.App {
 	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Use(common.RequireUserIDOnWrites)
 	app.Post(PostReviewHandlerPath, PostReview)
 	app.Get(GetReviewsByBusinessHandlerPath, GetReviewsByBusiness)
 	app.Get(GetReviewByIDHandlerPath, GetReviewByID)

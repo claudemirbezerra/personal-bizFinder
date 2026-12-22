@@ -182,13 +182,15 @@ func GetBusinessById(c *fiber.Ctx) error {
 // PostBusiness godoc
 //
 //	@Summary		Create a business
-//	@Description	Inserts a new business. Name, category, city, state and country are required.
+//	@Description	Inserts a new business. Name, category, city, state and country are required. Requires the X-User-Id header (the realm subject UUID the gateway sets). No owner is stored.
 //	@Tags			businesses
 //	@Accept			json
 //	@Produce		json
+//	@Param			X-User-Id	header		string				true	"Realm subject UUID"
 //	@Param			business	body		domain.BusinessDTO	true	"Business payload"
 //	@Success		201			{object}	domain.BusinessResponse
 //	@Failure		400			{object}	common.DefaultResponse
+//	@Failure		401			{object}	common.DefaultResponse
 //	@Failure		500			{object}	common.DefaultResponse
 //	@Router			/businesses [post]
 func PostBusiness(c *fiber.Ctx) error {

@@ -394,3 +394,76 @@ func TestHTTPMetricsOnHealth(t *testing.T) {
 		t.Fatalf("metrics missing http_request_duration_seconds: %s", text)
 	}
 }
+
+const testWriterUUID = "3f2b8c1e-5d4a-4b6f-9a7e-1c2d3e4f5a6b"
+
+// Writes without a UUID X-User-Id are refused before routing, with no database.
+func TestWritesRequireUserID(t *testing.T) {
+	app := cmd.CreateApp()
+
+	cases := []struct {
+		method string
+		path   string
+	}{
+		{http.MethodPost, "/businesses/1/reviews"},
+		{http.MethodPut, "/reviews/1"},
+		{http.MethodPatch, "/reviews/1"},
+		{http.MethodDelete, "/reviews/1"},
+	}
+
+	for _, tc := range cases {
+		for name, headers := range map[string]map[string]string{
+			"no header":      nil,
+			"invalid header": {"X-User-Id": "1"},
+		} {
+			t.Run(tc.method+" "+tc.path+" "+name, func(t *testing.T) {
+				req := httptest.NewRequest(tc.method, tc.path, nil)
+				for k, v := range headers {
+					req.Header.Set(k, v)
+				}
+				resp, err := app.Test(req)
+				if err != nil {
+					t.Fatalf("request: %v", err)
+				}
+				defer resp.Body.Close()
+				if resp.StatusCode != http.StatusUnauthorized {
+					t.Fatalf("status = %d, want %d", resp.StatusCode, http.StatusUnauthorized)
+				}
+			})
+		}
+	}
+}
+
+// A UUID header lets a write continue past the guard: an address with no write
+// route is 404 or 405, never 401 and never a success.
+func TestWriteWithUserIDIsNotRefusedByGuard(t *testing.T) {
+	app := cmd.CreateApp()
+
+	req := httptest.NewRequest(http.MethodPut, "/reviews/1", nil)
+	req.Header.Set("X-User-Id", testWriterUUID)
+	resp, err := app.Test(req)
+	if err != nil {
+		t.Fatalf("request: %v", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusUnauthorized {
+		t.Fatalf("status = 401, want the guard to let a UUID header through")
+	}
+	if resp.StatusCode != http.StatusNotFound && resp.StatusCode != http.StatusMethodNotAllowed {
+		t.Fatalf("status = %d, want 404 or 405", resp.StatusCode)
+	}
+}
+
+func TestHealthStaysOpenWithoutUserID(t *testing.T) {
+	app := cmd.CreateApp()
+
+	resp, err := app.Test(httptest.NewRequest(http.MethodGet, cmd.HealthHandlerPath, nil))
+	if err != nil {
+		t.Fatalf("request health: %v", err)
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(resp.Body)
+	if resp.StatusCode != http.StatusOK || string(body) != "OK" {
+		t.Fatalf("health = %d %q, want 200 OK", resp.StatusCode, body)
+	}
+}
