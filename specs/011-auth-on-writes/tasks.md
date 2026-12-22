@@ -160,8 +160,8 @@ description: "Task list for authenticating every business and review write (stor
 
 **Purpose**: Make the design documents match the shipped behavior and confirm nothing out of scope moved
 
-- [ ] T036 [P] Re-read `specs/011-auth-on-writes/contracts/write-routes.md` and `specs/011-auth-on-writes/contracts/capability-identity.md` against the final code and the T032 to T034 results (status codes, the two `401` messages, which methods are guarded, the route table). Fix any wording that no longer matches, and update `specs/011-auth-on-writes/plan.md` only if a file or route listed there changed
-- [ ] T037 Final scope review of `git diff origin/main`: confirm there is no change to quotas, CORS origins, the realm file `infra/keycloak/bizfinder-realm.json`, any migration under `infra/migrate/migrations/`, the Helm chart, or `domain.BusinessDTO`; confirm no token parsing was added to either service; tick every completed task in this file as `[X]`; then push the branch and update the open pull request
+- [X] T036 [P] Re-read `specs/011-auth-on-writes/contracts/write-routes.md` and `specs/011-auth-on-writes/contracts/capability-identity.md` against the final code and the T032 to T034 results (status codes, the two `401` messages, which methods are guarded, the route table). Fix any wording that no longer matches, and update `specs/011-auth-on-writes/plan.md` only if a file or route listed there changed
+- [X] T037 Final scope review of `git diff origin/main`: confirm there is no change to quotas, CORS origins, the realm file `infra/keycloak/bizfinder-realm.json`, any migration under `infra/migrate/migrations/`, the Helm chart, or `domain.BusinessDTO`; confirm no token parsing was added to either service; tick every completed task in this file as `[X]`; then push the branch and update the open pull request
 
 ---
 
