@@ -101,7 +101,7 @@ const docTemplate = `{
                 }
             },
             "post": {
-                "description": "Inserts a new business. Name, category, city, state and country are required.",
+                "description": "Inserts a new business. Name, category, city, state and country are required. Requires the X-User-Id header (the realm subject UUID the gateway sets). No owner is stored.",
                 "consumes": [
                     "application/json"
                 ],
@@ -113,6 +113,13 @@ const docTemplate = `{
                 ],
                 "summary": "Create a business",
                 "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Realm subject UUID",
+                        "name": "X-User-Id",
+                        "in": "header",
+                        "required": true
+                    },
                     {
                         "description": "Business payload",
                         "name": "business",
@@ -132,6 +139,12 @@ const docTemplate = `{
                     },
                     "400": {
                         "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/common.DefaultResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
                         "schema": {
                             "$ref": "#/definitions/common.DefaultResponse"
                         }

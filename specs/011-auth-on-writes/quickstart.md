@@ -12,6 +12,7 @@ Commands are bash (the `Makefile` needs bash) and assume the repository root as 
 - Repo `.env` from `.env.example`, including `KC_BOOTSTRAP_ADMIN_USERNAME` and `KC_BOOTSTRAP_ADMIN_PASSWORD`
 - Ports free: Postgres `5432`, Redis `6379`, Elasticsearch `9200`, Keycloak `8080`, Kong `8000`, business debug `18080`, review debug `18081`
 - Do not run `make run/business` or `make run/review` while this profile is up (host `8080` belongs to Keycloak)
+- On Windows put the Git Bash that ships with Git for Windows first in `PATH` (`bash --version` should say `msys`). The `bash.exe` in `System32` is WSL and cannot run the `Makefile`. Git Bash may have no `python3`; if only `python` exists, define `python3() { python "$@"; }` in the shell before section 3
 
 ## 1. Automated tests
 
@@ -114,7 +115,7 @@ curl -s -D - -X POST http://localhost:8000/api/businesses \
 Expected: `201`, JSON as today, with no owner or `user_id` field. The business service saw Ada's identity, not the forged one:
 
 ```bash
-docker logs personal-bizfinder-business --tail 5 | grep '"method":"POST"'
+docker logs personal-bizfinder-business --tail 5 2>&1 | grep '"method":"POST"'
 ```
 
 Expected: the last `POST /businesses` line has `"status":201` and `"user_id":"<ADA_SUB>"`. It does not contain `...0099`.
@@ -124,7 +125,7 @@ Grace can create too (no roles): repeat with `$GRACE_TOKEN`; expected `201` and 
 ## 5. Review create is unchanged (User Story 2)
 
 ```bash
-ID=$(curl -s "http://localhost:8000/api/businesses?size=1" | python3 -c 'import sys,json; print(json.load(sys.stdin)[0]["id"])')
+ID=$(curl -s -G "http://localhost:8000/api/businesses" --data-urlencode "q=$NAME" | python3 -c 'import sys,json; print(json.load(sys.stdin)[0]["id"])')
 
 curl -s -o /dev/null -w "%{http_code}\n" -X POST "http://localhost:8000/api/businesses/$ID/reviews" \
   -H 'Content-Type: application/json' -d '{"rating":5,"comment":"sem token"}'
@@ -138,7 +139,7 @@ curl -s -X POST "http://localhost:8000/api/businesses/$ID/reviews" \
   -d '{"rating":5,"comment":"com token"}'
 ```
 
-Expected: `201` and `user_id` equal to `$ADA_SUB`. The same call a second time returns `409`. Grace's token on the same business returns `201`. (If Ada already reviewed that business in an earlier run, the first call is `409`; pick another `ID`.)
+Expected: `201` and `user_id` equal to `$ADA_SUB`. The same call a second time returns `409`. Grace's token on the same business returns `201`. `ID` is the business created in section 4 (it has a fresh $NAME), so Ada has not reviewed it yet. Run section 4 first in the same shell. A business from an earlier run may already have a review from Ada, and then the first call is `409`.
 
 ## 6. Reads stay public (User Story 3)
 
@@ -344,7 +345,7 @@ Expected: every line is `PASS`. If a line is `FAIL` because of a `429`, wait for
 
 ## 11. Same checks on the local minikube
 
-The lab is already deployed (`make k8s/deploy`, spec 008). Do not delete minikube. Stop the Compose gateway first so port `8080` is free:
+The lab is already deployed (`make k8s/deploy`, spec 008). Do not delete minikube. If `minikube status` says `Stopped` (after a reboot, for example), `minikube start` brings the same cluster back without deleting anything; wait until `kubectl -n bizfinder get pods` shows every Pod `Running` and ready. Stop the Compose gateway first so port `8080` is free:
 
 ```bash
 make gateway/down

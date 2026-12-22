@@ -352,6 +352,7 @@ func TestE2EGetBusinessesOrdersByRanking(t *testing.T) {
 
 func newBusinessApp() *fiber.App {
 	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Use(common.RequireUserIDOnWrites)
 	app.Get(GetBusinessesHandlerPath, GetBusinesses)
 	app.Get(SearchBusinessesHandlerPath, SearchBusinesses)
 	app.Get(GetBusinessByIdHandlerPath, GetBusinessById)
@@ -434,7 +435,21 @@ func decodeBusiness(t *testing.T, header http.Header, body []byte) domain.Busine
 	return got
 }
 
+// testUserID is the realm subject UUID the gateway would set on a write.
+const testUserID = "3f2b8c1e-5d4a-4b6f-9a7e-1c2d3e4f5a6b"
+
+// request sends a call with a valid X-User-Id on POST, as the gateway does.
 func request(t *testing.T, method, path, body string) (int, http.Header, []byte) {
+	t.Helper()
+	userID := ""
+	if method == http.MethodPost {
+		userID = testUserID
+	}
+	return requestAs(t, method, path, body, userID)
+}
+
+// requestAs sends a call with the given X-User-Id; an empty value sends none.
+func requestAs(t *testing.T, method, path, body, userID string) (int, http.Header, []byte) {
 	t.Helper()
 
 	var reader io.Reader
@@ -444,6 +459,9 @@ func request(t *testing.T, method, path, body string) (int, http.Header, []byte)
 	req := httptest.NewRequest(method, path, reader)
 	if body != "" {
 		req.Header.Set("Content-Type", "application/json")
+	}
+	if userID != "" {
+		req.Header.Set("X-User-Id", userID)
 	}
 
 	resp, err := app.Test(req, -1)
@@ -573,4 +591,49 @@ func sortedByName(businesses []domain.BusinessResponse) []domain.BusinessRespons
 	out := append([]domain.BusinessResponse(nil), businesses...)
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return out
+}
+func TestE2EPostBusinessRequiresUserID(t *testing.T) {
+	t.Log("A business create without X-User-Id is 401 and stores nothing")
+	resetTables(t)
+
+	payload, err := json.Marshal(sampleBusinessDTO("Padaria Estrela"))
+	if err != nil {
+		t.Fatalf("marshal business: %v", err)
+	}
+
+	status, header, body := requestAs(t, http.MethodPost, PostBusinessHandlerPath, string(payload), "")
+	assertError(t, status, header, body, http.StatusUnauthorized, "X-User-Id header is required")
+
+	status, header, body = requestAs(t, http.MethodPost, PostBusinessHandlerPath, string(payload), "1")
+	assertError(t, status, header, body, http.StatusUnauthorized, "X-User-Id is invalid")
+
+	status, header, body = request(t, http.MethodGet, GetBusinessesHandlerPath, "")
+	assertNotFound(t, status, header, body)
+}
+
+func TestE2EPostBusinessIgnoresBodyAuthor(t *testing.T) {
+	t.Log("Extra author fields in the body are ignored; the response has no owner")
+	resetTables(t)
+
+	var fields map[string]any
+	raw, err := json.Marshal(sampleBusinessDTO("Padaria Estrela"))
+	if err != nil {
+		t.Fatalf("marshal business: %v", err)
+	}
+	if err := json.Unmarshal(raw, &fields); err != nil {
+		t.Fatalf("unmarshal business: %v", err)
+	}
+	fields["user_id"] = "00000000-0000-0000-0000-000000000099"
+	fields["owner"] = "someone-else"
+	payload, err := json.Marshal(fields)
+	if err != nil {
+		t.Fatalf("marshal business with author: %v", err)
+	}
+
+	status, header, body := request(t, http.MethodPost, PostBusinessHandlerPath, string(payload))
+	if status != http.StatusCreated {
+		t.Fatalf("status = %d, want %d, body = %s", status, http.StatusCreated, body)
+	}
+	// decodeBusiness fails if the response carries any key beyond the public ones.
+	decodeBusiness(t, header, body)
 }

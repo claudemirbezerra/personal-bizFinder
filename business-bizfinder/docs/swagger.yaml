@@ -131,8 +131,14 @@ paths:
       consumes:
       - application/json
       description: Inserts a new business. Name, category, city, state and country
-        are required.
+        are required. Requires the X-User-Id header (the realm subject UUID the gateway
+        sets). No owner is stored.
       parameters:
+      - description: Realm subject UUID
+        in: header
+        name: X-User-Id
+        required: true
+        type: string
       - description: Business payload
         in: body
         name: business
@@ -148,6 +154,10 @@ paths:
             $ref: '#/definitions/domain.BusinessResponse'
         "400":
           description: Bad Request
+          schema:
+            $ref: '#/definitions/common.DefaultResponse'
+        "401":
+          description: Unauthorized
           schema:
             $ref: '#/definitions/common.DefaultResponse'
         "500":

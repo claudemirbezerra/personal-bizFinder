@@ -30,7 +30,24 @@ A porta do visitante é `http://localhost:8000`. O issuer é `http://localhost:8
 
 As pessoas de laboratório são `ada@example.com` e `grace@example.com`, senha `password`. O usuário e a senha de administrador do Keycloak ficam só no ambiente (`KC_BOOTSTRAP_ADMIN_USERNAME` e `KC_BOOTSTRAP_ADMIN_PASSWORD` no `.env`, que não vai para o git).
 
-Na janela fixa de 60 segundos a cota é 30 chamadas por endereço quando não há `Authorization`, e 120 chamadas por valor exato de `Authorization`. Só `POST /api/businesses/{id}/reviews` exige sign-in. `GET /api/businesses`, `GET /api/businesses/search`, `GET /api/businesses/{id}`, `POST /api/businesses`, `GET /api/businesses/{id}/reviews` e `GET /api/reviews/{id}` seguem sem token. A story 13 ainda é dona do sign-in nas escritas de negócio e nas chamadas que pulam o Kong.
+Na janela fixa de 60 segundos a cota é 30 chamadas por endereço quando não há `Authorization`, e 120 chamadas por valor exato de `Authorization`.
+
+Toda escrita exige access token do Keycloak (`Authorization: Bearer ...`); toda leitura segue pública. A regra é default-deny: qualquer `PUT`/`PATCH`/`DELETE` e `POST` sob `/api/businesses` e `/api/reviews` exige token, mesmo que ainda não exista rota no serviço (sem token a resposta é `401` no Kong, não `404`).
+
+| Método e caminho | Acesso |
+|------------------|--------|
+| `GET /api/businesses` | público |
+| `GET /api/businesses/search` | público |
+| `GET /api/businesses/{id}` | público |
+| `GET /api/businesses/{id}/reviews` | público |
+| `GET /api/reviews/{id}` | público |
+| `POST /api/businesses` | autenticado |
+| `POST /api/businesses/{id}/reviews` | autenticado |
+| `PUT`, `PATCH`, `DELETE` em `/api/businesses/...` | autenticado |
+| `POST`, `PUT`, `PATCH`, `DELETE` em `/api/reviews/...` | autenticado |
+| `OPTIONS` nas rotas de leitura | respondido pelo Kong (CORS), sem token |
+
+Os serviços não leem o token. Eles esperam `X-User-Id` (o UUID do `sub`, que o Kong grava depois de validar o token) só nas escritas e respondem `401` sem ele, ou se ele não for um UUID. Leituras seguem sem token nem header. Um `X-User-Id` enviado pelo cliente é removido no Kong, então só vale o do token. O negócio não guarda dono; a avaliação guarda o autor. Contrato completo: `specs/011-auth-on-writes/contracts/write-routes.md`.
 
 A origem padrão do browser no dia a dia é `http://localhost:5173`. No cluster a página abre em `http://localhost`, porque esse endereço é um contexto seguro e o PKCE funciona. `http://web.local` continua liberado no Kong e no client `web` para quem trocar o host do chart. Esses endereços podem ser acrescentados num realm que já está no ar, no lugar, como na seção 2 de `specs/009-web-experience/quickstart.md`.
 

@@ -29,15 +29,37 @@ services:
     routes:
       # Prefix, not a regex: /search and /{id} stay on business. The review
       # regex below wins /{id}/reviews because its regex_priority is 200.
-      # No jwt: business create stays open until story 13, and reads stay public.
+      # Public read route: GET and OPTIONS only, no jwt. Every write method
+      # lives on business-write below.
       - name: business-public
         paths:
           - /api/businesses
         methods:
           - GET
-          - POST
           - OPTIONS
         strip_path: false
+      # Any non-safe method under /api/businesses must stay on a jwt route, so
+      # a write added later is refused anonymously before it has a handler.
+      - name: business-write
+        paths:
+          - /api/businesses
+        methods:
+          - POST
+          - PUT
+          - PATCH
+          - DELETE
+        strip_path: false
+        plugins:
+          - name: jwt
+            config:
+              key_claim_name: iss
+              claims_to_verify:
+                - exp
+              header_names:
+                - authorization
+              uri_param_names: []
+              cookie_names: []
+              run_on_preflight: false
     plugins:
       # Kong 3.9 keeps one config per plugin name on a service, so a second
       # rate-limiting instance never runs. quota-keys only chooses the two
@@ -237,6 +259,28 @@ services:
           - GET
           - OPTIONS
         strip_path: false
+      # Any non-safe method under /api/reviews must stay on a jwt route, so a
+      # write added later is refused anonymously before it has a handler.
+      - name: review-write
+        paths:
+          - /api/reviews
+        methods:
+          - POST
+          - PUT
+          - PATCH
+          - DELETE
+        strip_path: false
+        plugins:
+          - name: jwt
+            config:
+              key_claim_name: iss
+              claims_to_verify:
+                - exp
+              header_names:
+                - authorization
+              uri_param_names: []
+              cookie_names: []
+              run_on_preflight: false
     plugins:
       # A review read with a bad token still counts: jwt is not on that route.
       # Same bucket ids as business. The stock limits run in stamp-author.
