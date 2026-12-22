@@ -32,7 +32,7 @@ description: "Task list for authenticating every business and review write (stor
 
 **Purpose**: Start from a known-green baseline so any later failure is attributable to this feature
 
-- [ ] T001 Confirm branch `011-auth-on-writes` is current with `origin/main`, then run the untagged tests in both modules and record that they pass before any change: `(cd business-bizfinder && go test ./... -count=1)` and `(cd review-bizfinder && go test ./... -count=1)`
+- [X] T001 Confirm branch `011-auth-on-writes` is current with `origin/main`, then run the untagged tests in both modules and record that they pass before any change: `(cd business-bizfinder && go test ./... -count=1)` and `(cd review-bizfinder && go test ./... -count=1)`
 
 **Checkpoint**: Both modules are green on the untouched code
 
@@ -44,9 +44,9 @@ description: "Task list for authenticating every business and review write (stor
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete
 
-- [ ] T002 Make sure `.env` has `KC_BOOTSTRAP_ADMIN_USERNAME`, `KC_BOOTSTRAP_ADMIN_PASSWORD` and the Postgres settings (copy from `.env.example` if missing; never commit it), then start the Compose lab with `make gateway/up`. Source the `get_token` and `sub_of` helpers and the `ADA_TOKEN`/`GRACE_TOKEN` variables from `specs/011-auth-on-writes/quickstart.md` section 3. Expected: `curl -s -o /dev/null -w "%{http_code}\n" "http://localhost:8000/api/businesses?size=1"` prints `200`
-- [ ] T003 Record the "before" behavior from `specs/011-auth-on-writes/quickstart.md` (sections 4, 5 and 8) in your notes for the PR description: anonymous `POST http://localhost:8000/api/businesses` returns `201` (the hole), anonymous review `POST` returns `401`, direct `POST http://localhost:18080/businesses` with no header returns `201`, direct review `POST http://localhost:18081/businesses/{id}/reviews` with no header returns `401`. Use a distinctive name such as "Before 13" for the business row created
-- [ ] T004 [P] Run the tagged suites once on the untouched code so later failures are attributable: `make test/e2e` and `make test/e2e-review` (Docker must be running; they use disposable Postgres)
+- [X] T002 Make sure `.env` has `KC_BOOTSTRAP_ADMIN_USERNAME`, `KC_BOOTSTRAP_ADMIN_PASSWORD` and the Postgres settings (copy from `.env.example` if missing; never commit it), then start the Compose lab with `make gateway/up`. Source the `get_token` and `sub_of` helpers and the `ADA_TOKEN`/`GRACE_TOKEN` variables from `specs/011-auth-on-writes/quickstart.md` section 3. Expected: `curl -s -o /dev/null -w "%{http_code}\n" "http://localhost:8000/api/businesses?size=1"` prints `200`
+- [X] T003 Record the "before" behavior from `specs/011-auth-on-writes/quickstart.md` (sections 4, 5 and 8) in your notes for the PR description: anonymous `POST http://localhost:8000/api/businesses` returns `201` (the hole), anonymous review `POST` returns `401`, direct `POST http://localhost:18080/businesses` with no header returns `201`, direct review `POST http://localhost:18081/businesses/{id}/reviews` with no header returns `401`. Use a distinctive name such as "Before 13" for the business row created
+- [X] T004 [P] Run the tagged suites once on the untouched code so later failures are attributable: `make test/e2e` and `make test/e2e-review` (Docker must be running; they use disposable Postgres)
 
 **Checkpoint**: Lab is up and healthy; the open `POST /api/businesses` is demonstrated; e2e suites are green before changes
 
