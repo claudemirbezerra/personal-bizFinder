@@ -12,6 +12,7 @@ Commands are bash (the `Makefile` needs bash) and assume the repository root as 
 - Repo `.env` from `.env.example`, including `KC_BOOTSTRAP_ADMIN_USERNAME` and `KC_BOOTSTRAP_ADMIN_PASSWORD`
 - Ports free: Postgres `5432`, Redis `6379`, Elasticsearch `9200`, Keycloak `8080`, Kong `8000`, business debug `18080`, review debug `18081`
 - Do not run `make run/business` or `make run/review` while this profile is up (host `8080` belongs to Keycloak)
+- On Windows put the Git Bash that ships with Git for Windows first in `PATH` (`bash --version` should say `msys`). The `bash.exe` in `System32` is WSL and cannot run the `Makefile`. Git Bash may have no `python3`; if only `python` exists, define `python3() { python "$@"; }` in the shell before section 3
 
 ## 1. Automated tests
 
@@ -344,7 +345,7 @@ Expected: every line is `PASS`. If a line is `FAIL` because of a `429`, wait for
 
 ## 11. Same checks on the local minikube
 
-The lab is already deployed (`make k8s/deploy`, spec 008). Do not delete minikube. Stop the Compose gateway first so port `8080` is free:
+The lab is already deployed (`make k8s/deploy`, spec 008). Do not delete minikube. If `minikube status` says `Stopped` (after a reboot, for example), `minikube start` brings the same cluster back without deleting anything; wait until `kubectl -n bizfinder get pods` shows every Pod `Running` and ready. Stop the Compose gateway first so port `8080` is free:
 
 ```bash
 make gateway/down
