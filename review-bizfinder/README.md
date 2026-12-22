@@ -1,6 +1,6 @@
 # Review Bizfinder
 
-Go service that creates and lists reviews for a business. The trusted author is the realm subject UUID in the `X-User-Id` header. The service does not parse the access token and does not read a `user_id` in the JSON body.
+Go service that creates and lists reviews for a business. The trusted author is the realm subject UUID in the `X-User-Id` header. The service does not parse the access token and does not read a `user_id` in the JSON body. Every write (`POST`, `PUT`, `PATCH`, `DELETE`) is refused with `401` unless `X-User-Id` is a UUID; reads and `/health` need no header.
 
 On a successful create (`201`), this service also refreshes that business’s ranking aggregates on `business.businesses` in the **same database transaction**.
 

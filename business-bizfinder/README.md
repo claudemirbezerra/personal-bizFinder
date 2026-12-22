@@ -2,6 +2,10 @@
 
 Go service for the public business catalog: list, detail, create, and search.
 
+## Writes
+
+Every write (POST, PUT, PATCH, DELETE) needs an X-User-Id header with the realm subject UUID that the gateway sets after it validates the access token. POST /businesses returns 401 without it, or when it is not a UUID. The service does not parse the access token and stores no owner. Reads and /health need no header.
+
 Search reads an Elasticsearch index when it can answer, and otherwise uses the existing catalog list. Postgres stays the source of truth. `GET /businesses` is unchanged, including `404` when a page is empty.
 
 ## Search (`GET /businesses/search`)
